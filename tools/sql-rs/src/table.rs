@@ -2068,7 +2068,7 @@ pub unsafe extern "C" fn has_tag_fn(ctx: *mut ffi::sqlite3_context, _: c_int, ar
     let exact = !ffi::sqlite3_user_data(ctx).is_null();
     let (Some(tags), Some(tag)) = (text(*argv), text(*argv.add(1))) else { return ffi::sqlite3_result_null(ctx) };
     let mut t = Tag::parse(&tag);
-    if exact {
+    if exact && !matches!(t.want, Want::Folded(_)) {
         if let Some((k, v)) = tag.split_once('=') {
             t = Tag { key: k.into(), want: Want::Is(v.into()) };
         }

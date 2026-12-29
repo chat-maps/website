@@ -8,13 +8,14 @@
 //! (kinds' order, as the pack has them).
 //! A block is its number in the pack: kinds in the pack's order, each's blocks in order.
 //!
-//! A value is a hash: murmur3's 32 bits (x86, seed 0) of its UTF-8, cut to its key's
+//! A value is a hash: murmur3's 32 bits (x86, seed 0) of its UTF-8, folded (tagix.rs fold:
+//! lowercase, its spaces trimmed, a run of them one; hash 2), cut to its key's
 //! length, bits: log2 of the key's values (its whole hashes), rounded up, + F, from 8 to 32. Values with the
 //! same hash share one list: a value that isn't in the data matches one of a key's in
 //! about 2^-F, which reads blocks for nothing (the rows are tested after, as ever).
 //!
 //! The file: its root, then the blocks' pages, then each key's section, each piece packed.
-//!   root: version, hash (1: murmur3, seed 0), F, the count of blocks, PAGE, then each
+//!   root: version, hash (1: murmur3, seed 0; 2: of the value folded), F, the count of blocks, PAGE, then each
 //!   page's length; the count of keys, then each key's: its name (its UTF-8's length, then
 //!   it), its records, (version 2, #789) its records the copy doesn't hold (0: it has them
 //!   all, so has_tag() of it is answered by it alone; a key with none in it isn't here), its values, its bits, and its pieces' lengths: blocks, table (0: one
@@ -240,7 +241,7 @@ pub fn encode(blocks: &[Block], mut sections: Vec<Section>, part_max: usize) -> 
         })
         .collect();
     let mut root = Vec::new();
-    for n in [VERSION, 1, F as u64, blocks.len() as u64, page as u64] {
+    for n in [VERSION, 2, F as u64, blocks.len() as u64, page as u64] {
         put(&mut root, n);
     }
     for p in &pages {

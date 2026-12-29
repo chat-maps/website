@@ -112,6 +112,12 @@ jobs:
           box=$(jq -r '.region.bbox | map(tostring) | join(",")' out/cut/index.json)
           BBOX=$box QRANK=out/cut/qrank.csv AREAS= CROSSINGS=tiles out/before/tools/goblin-rs/target/release/goblin-rs names out/cut-before out/cut-before/names > /dev/null
           jq -r .format out/cut-before/names/index.json out/cut/names/index.json
+          # (A builder before #877's copy's tag index hashes values as they are, and its engine
+          # reads only that: it answers without this one's, hashed folded.)
+          if grep -q 'for n in \[VERSION, 1,' out/before/tools/goblin-rs/src/tagindex.rs; then
+            rm out/cut-before/index.json
+            jq 'del(.kinds.tags)' out/cut/index.json > out/cut-before/index.json
+          fi
       - name: The same answers as the one before, on the cut and live (by id); and as WASM (the SQL page's), on the cut
         run: |
           mkdir -p logs

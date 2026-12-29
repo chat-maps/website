@@ -4,6 +4,7 @@
 # REGION is one of tools/goblin/regions.json; NAME (default REGION-YYYYMMDD, the GOB's
 # date) is where it goes: files.furfle.com/site/goblin/NAME/. Steps: the GOB (sliced,
 # the planet's whole, or an OpenPlanetData region's own: ontario-opd), the sidecar (every shape its own, #608), its packs, their
+# complete tag index (goblin-rs tagix, #877), their
 # by-kind copy (goblin-rs kinds, #333), their head columns
 # (goblin-rs columns, #333), what reaches each smallest square (goblin-rs reach, #1391), its street crossings
 # (goblin-rs crossings, #350), the name index (goblin-rs names, by the areas of
@@ -357,6 +358,11 @@ if ! has kinds 3; then
   # Its parts cut where its tiles' places say, not by size (#432): before what reads them.
   if ! node -e 'process.exit(require(process.argv[1]).cut === "hash" ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
     step cellparts "$B" cellparts "$WORK/themed" > "$WORK/cellparts.log" 2>&1
+  fi
+  # The complete tag index (#877, goblin-rs tagix.rs): every tag of the packs' records, and
+  # their blocks with it; from the packs, once their parts are cut, before tiles.bin.
+  if ! node -e 'process.exit(require(process.argv[1]).tagix ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
+    step tagix "$B" tagix "$WORK/themed" > "$WORK/tagix.log" 2>&1
   fi
   # The by-kind copy (#333), from the sidecar, beside the packs (and listed in their
   # index): before tiles.bin, as it reads the index's tiles.

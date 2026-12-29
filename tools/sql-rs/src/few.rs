@@ -27,6 +27,8 @@ pub enum By {
 pub enum Left {
     Ref(Ref),
     Blocks(VecDeque<u64>),
+    /// The complete tag index's (#877): blocks of the tiles, by their numbers in it.
+    Tix(VecDeque<u32>),
     Tile(Box<TileAt>),
     Whole,
 }
@@ -128,6 +130,13 @@ impl Few {
                 }
                 let at = d.dated_at(d.indexed(&[&some])?.remove(0), &self.dates)?;
                 d.blocks_rows(&[(at.iter().map(|(s, b)| (*s, b)).collect(), &w.tags)], &self.area, &self.points)?.remove(0)
+            }
+            Left::Tix(mut list) => {
+                let some: Vec<u32> = list.drain(..list.len().min(4 * n)).collect();
+                if !list.is_empty() {
+                    w.left.push_front(Left::Tix(list));
+                }
+                vec![d.tix_rows(&some, &w.tags, &self.area, &self.points)?]
             }
             Left::Tile(first) => {
                 let mut tiles = vec![*first];

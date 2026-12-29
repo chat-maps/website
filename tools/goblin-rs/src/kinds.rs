@@ -1720,12 +1720,14 @@ fn counted<'a>(recs: impl Iterator<Item = (u8, Vec<(&'a str, Cow<'a, str>)>)>, k
                 None => first,
             };
             if here {
-                *counted.entry((*k, crate::tagindex::murmur3(v.as_bytes(), 0))).or_default() += 1;
+                // (Its value folded, as the complete tag index's (tagix.rs fold): lower(), upper()
+                // and like find it too.)
+                *counted.entry((*k, crate::tagindex::murmur3(crate::tagix::fold(v).as_bytes(), 0))).or_default() += 1;
                 // (A list key's each part too, under its "key~" (#874): has_tag(tags,
                 // 'vending~cheese') reads the blocks of vending=cheese and of milk;cheese.)
                 if let Some(&(_, parts_key)) = crate::tagindex::LIST_KEYS.iter().find(|(lk, _)| lk == k) {
                     for part in crate::tagindex::parts(v) {
-                        *counted.entry((parts_key, crate::tagindex::murmur3(part.as_bytes(), 0))).or_default() += 1;
+                        *counted.entry((parts_key, crate::tagindex::murmur3(crate::tagix::fold(part).as_bytes(), 0))).or_default() += 1;
                     }
                 }
             }
@@ -2095,8 +2097,8 @@ pub fn run(src: &str, dir: &str) {
     let cover_max = COVER_MAX;
     let read_index = |d: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(format!("{d}/index.json")).unwrap_or_else(|e| panic!("{d}/index.json: {e}"))).unwrap() };
     let mut index = read_index(dir);
-    if !matches!(index["format"].as_str(), Some("goblin-14" | "goblin-15")) {
-        panic!("kinds: {dir}: format {}: goblin-14 and 15 only (#785)", index["format"]);
+    if !matches!(index["format"].as_str(), Some("goblin-14" | "goblin-15" | "goblin-16")) {
+        panic!("kinds: {dir}: format {}: goblin-14 to 16 only (#785)", index["format"]);
     }
     let Some(tiles) = index["tiles"].as_array().cloned() else { panic!("kinds: {dir}: its tiles in tiles.bin: list them in index.json") };
     META_FROM.get_or_init(|| crate::meta::from_index(&index));

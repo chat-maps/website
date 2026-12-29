@@ -60,6 +60,8 @@ mod points;
 mod recbin;
 mod relindex;
 mod tagindex;
+#[allow(dead_code)] // (Its reader's half: tools/sql-rs's, next, #877.)
+mod tagix;
 mod records;
 mod shared;
 mod nodes;
@@ -287,6 +289,11 @@ pub fn main(args: Vec<String>) {
         columns::run(&args[2..]);
         return;
     }
+    if args.len() == 3 && args[1] == "tagix" {
+        dicts::of_packs(&args[2]);
+        tagix::run(&args[2]);
+        return;
+    }
     if args.len() == 4 && args[1] == "kinds" {
         dicts::of_packs(&args[3]);
         kinds::run(&args[2], &args[3]);
@@ -295,6 +302,10 @@ pub fn main(args: Vec<String>) {
     if args.len() == 3 && args[1] == "cutids" {
         dicts::of_packs(&args[2]);
         relindex::cut_run(&args[2]);
+        return;
+    }
+    if args.len() == 3 && args[1] == "tagixcut" {
+        tagix::cut_run(&args[2]);
         return;
     }
     if args.len() == 3 && args[1] == "kindscut" {

@@ -108,7 +108,7 @@ impl Log {
 
 /// Tags as a line says them: those of each read (an in's: one a value).
 pub fn key_of(each: &[(Vec<Tag>, Option<String>)]) -> String {
-    let value = |t: &Tag| match &t.want { Want::Any => "*".into(), Want::Is(v) => v.clone(), Want::Part(v) => format!("~{v}") };
+    let value = |t: &Tag| match &t.want { Want::Any => "*".into(), Want::Is(v) => v.clone(), Want::Part(v) => format!("~{v}"), Want::Folded(v) => format!("^{v}") };
     let one = |t: &Tag| format!("{}={}", t.key, value(t));
     let Some((first, _)) = each.first() else { return "nothing".into() };
     // (A key's any value, beside one of its values: said already.)

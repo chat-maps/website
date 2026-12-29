@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// A goblin sidecar (goblin-rs's tiles: binary records, recbin.rs, or JSON) as "goblin-15": a
+// A goblin sidecar (goblin-rs's tiles: binary records, recbin.rs, or JSON) as "goblin-16": a
 // pack of tiles read by byte range, in parts of at most PART_MAX bytes, each tile a head
 // (js/goblin/themes.js), its records theme by theme (poi in pieces,
 // poi_pieces: t.pieces their sizes), then its huge shapes one by one, each part packed on
@@ -9,6 +9,8 @@
 // with BLOCK (bytes, 16 kB unless set; 0, none; #724), a theme of more than two blocks' bytes in blocks along a Hilbert curve, each
 // packed on its own, t.blocks their sizes and boxes: a small box reads the blocks it meets. One of
 // less is one block, and poi's pieces have boxes too, t.pieceBoxes (#1364).
+// goblin-16: the same tiles; its by-kind copy's tag index's values folded, and the complete tag
+// index, tagix.rs (#877).
 //   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, ROOT, BLOCK, QRANK]
 // TOL_C, a huge shape's coarse outline's error, in degrees (0.0026): each is written apart
 // beside it, kind "c" (#905), for a map zoomed out and a region's cut.
@@ -1528,7 +1530,7 @@ pub fn run(src: &str, out: &str) {
     for (name, ix) in by_id {
         o.insert(name.into(), Value::Object(ix));
     }
-    o.insert("format".into(), "goblin-15".into());
+    o.insert("format".into(), "goblin-16".into());
     o.insert("relations".into(), Value::Object(rel_index));
     if let (Some(files), Some(from)) = (meta_files, meta_from) {
         // (One part: meta.bin, as tiles.pack.)

@@ -75,6 +75,9 @@ mod scan;
 pub mod shapes;
 mod table;
 mod tagindex;
+#[path = "../../goblin-rs/src/tagix.rs"]
+#[allow(dead_code)]
+mod tagix;
 pub mod tagsql;
 pub mod tiles;
 pub mod unpack;
