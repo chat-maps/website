@@ -1,0 +1,69 @@
+# Throwaway: a planet build on a free ARM runner, uploaded beside the others (not made live).
+name: runner planet
+on:
+  push:
+    branches: [claude/runner-planet]
+permissions:
+  contents: read
+jobs:
+  planet:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/share/swift /usr/local/share/powershell /usr/local/share/chromium /usr/local/julia* /opt/az /usr/share/miniconda /opt/google /opt/microsoft /usr/lib/jvm /usr/lib/google-cloud-sdk
+          sudo docker system prune -af > /dev/null 2>&1 || true
+          curl -fsSL -o /tmp/rclone.deb https://downloads.rclone.org/rclone-current-linux-arm64.deb && sudo dpkg -i /tmp/rclone.deb > /dev/null
+          lscpu | grep 'Model name'; free -m; swapon --show; df -h /
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The planet
+        timeout-minutes: 345
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.CHAT_MAPS_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CHAT_MAPS_R2_SECRET_ACCESS_KEY }}
+          UPLOAD_JOBS: 16
+        run: |
+          # (The keys tried now, not hours in.)
+          RCLONE_S3_PROVIDER=Cloudflare RCLONE_S3_ENV_AUTH=true RCLONE_S3_ENDPOINT=https://8bff8eb260187c73b1cbd37122c44312.r2.cloudflarestorage.com RCLONE_S3_NO_CHECK_BUCKET=true \
+            rclone cat :s3:chat-maps/site/goblin/planet-20261228a/index.json | head -c 100 | grep -q . || { echo "R2: the keys do not work"; exit 1; }
+          tools/goblin/fetch-goblin-rs.sh
+          # (Its name: the GOB's day, and the first letter not taken.)
+          d=$(date -u -d "$(curl -sfIL https://download.openplanetdata.com/osm/planet/gob/v1/planet-latest.osm.gob | tr -d '\r' | awk -F': ' 'tolower($1) == "last-modified" { v = $2 } END { print v }')" +%Y%m%d)
+          name=
+          for l in a b c d e f; do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' "https://files.furfle.com/site/goblin/planet-$d$l/index.json?probe=$(date +%s%N)")" = 200 ] || { name=planet-$d$l; break; }
+          done
+          echo "NAME ${name:?no name free}"
+          w=$HOME/w; mkdir -p $w
+          # (Each half minute: disk used and free, goblin-rs's own memory and its mapped files', what's available, swap, the last step done.)
+          cat > $HOME/watch.sh <<'W'
+          w=$1
+          while :; do
+            m=
+            for p in $(pgrep -x goblin-rs); do m="$m$(awk '/RssAnon|RssFile/ { printf "%s %d ", $1, $2 / 1024 }' /proc/$p/status 2> /dev/null)| "; done
+            echo "WATCH $(date -u +%H:%M:%S) disk $(df --output=used,avail -BM / | tail -1 | tr -s ' ') | ${m}avail $(awk '/MemAvailable/ { printf "%d", $2 / 1024 }' /proc/meminfo) swap $(awk '/SwapTotal/ { t = $2 } /SwapFree/ { printf "%d", (t - $2) / 1024 }' /proc/meminfo) | after $(tail -n 1 $w/steps.log 2> /dev/null | cut -d: -f1)" | tee -a $w/watch.log
+            sleep "${2:-30}"
+          done
+          W
+          bash $HOME/watch.sh $w & k=$!
+          s=0; SMALL_DISK=1 WORK=$w tools/goblin/pipeline.sh planet "$name" || s=$?
+          kill $k || true
+          cat $w/steps.log || true
+          exit $s
+      - name: Logs
+        if: always()
+        run: |
+          mkdir -p $HOME/logs; cp $HOME/w/*.log $HOME/w/*.mem $HOME/w/*.rss $HOME/logs/ 2>/dev/null || true
+          (cd $HOME/w && ls -l themed names > $HOME/logs/files.txt 2>/dev/null) || true; df -h /; sudo dmesg | grep -iE 'oom|killed process' | tail -5 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planet-logs
+          path: ~/logs
+          retention-days: 14
