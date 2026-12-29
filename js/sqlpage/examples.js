@@ -329,7 +329,7 @@ where tags ->> 'amenity' = 'fast_food' and within(geom, :viewport)`,
   },
   {
     label: "homes in a place more than a walk from a bus stop",
-    caption: "Fill in your own `:place` and `:metres` in the boxes under the query. Homes from `pois` (`addresses` has no `osm` id): each links to it on openstreetmap.org.",
+    caption: "Fill in your own `:place` and `:metres` in the boxes under the query. Homes from `pois`: each links to it on openstreetmap.org.",
     shows: "map",
     budget: 20,
     params: {":place":"Waterloo, Ontario",":metres":"800"},
@@ -429,7 +429,7 @@ from (select * from crawl order by step)
   },
   {
     label: "Waterloo addresses with nonexistent streets",
-    caption: "Inspect addresses from `pois` (as opposed to `addresses`), so that we can link back to OSM for fixing. Surface objects who seem to refer to a non-existent street in the surrounding city.",
+    caption: "Inspect addresses from `pois`, so that we can link back to OSM for fixing. Surface objects who seem to refer to a non-existent street in the surrounding city.",
     shows: "map",
     budget: 20,
     sql: `select json_extract(a.tags, '$."addr:housenumber"') as number,
