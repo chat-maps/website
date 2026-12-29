@@ -989,13 +989,8 @@ fn rows_of(chunks: &[Tile], at: &[String]) -> Rows {
         let street = truthy("addr:street").or_else(|| truthy("addr:place"));
         // (Its address's words, pois' `address match`: sure ones, of its own tags. A named
         // feature's go with its name's, words_of; another's are its own, of its block.)
-        if let (Some(hn), Some(street), Some(spill)) = (hn.as_ref(), street.as_ref(), WORDS.get()) {
-            // (And its town's and region's, as the addresses table finds them, for an address
-            // whose tags don't say: "35 dekay st kitchener".)
-            let mut text = address_text(hn, street, get("addr:city").as_deref());
-            if let Some(i) = TOWNS.get().and_then(|t| t.of(x, y).map(|i| (t, i as usize))) {
-                text = format!("{text} {} {}", i.0.list[i.1].name, i.0.admins[i.1][0]);
-            }
+        // (Its town's and region's too, themed's @town and @region: "35 dekay st kitchener".)
+        if let (Some(text), Some(spill)) = (crate::words::address_text(&|k| get(k).map(|v| v.into_owned())), WORDS.get()) {
             let ws = crate::words::address_words(&norm(&text));
             if !values.is_empty() {
                 ADDR_WORDS.lock().unwrap().insert((r.t, r.id as i64), ws.join("\u{1}").into());
@@ -1089,13 +1084,6 @@ static WORDS: std::sync::OnceLock<crate::words::Spill> = std::sync::OnceLock::ne
 static ALIAS_WORDS: std::sync::LazyLock<std::sync::Mutex<rustc_hash::FxHashMap<(u8, i64), (Box<str>, bool, bool)>>> = std::sync::LazyLock::new(Default::default);
 /// Each named feature's address's words (by type and id, joined by U+0001), till words_of takes them.
 static ADDR_WORDS: std::sync::LazyLock<std::sync::Mutex<rustc_hash::FxHashMap<(u8, i64), Box<str>>>> = std::sync::LazyLock::new(Default::default);
-/// An address as pois' address column says it (sql-rs table.rs): "35 Dekay Street Kitchener".
-pub fn address_text(number: &str, street: &str, city: Option<&str>) -> String {
-    match city.filter(|c| !c.is_empty()) {
-        Some(c) => format!("{number} {street} {c}"),
-        None => format!("{number} {street}"),
-    }
-}
 fn name_words(v: &str) -> Vec<String> {
     crate::words::tokens(&norm(v))
 }
@@ -1898,6 +1886,53 @@ fn numbered(mut list: Vec<Town>) -> (Vec<Town>, Vec<u64>) {
     }).collect();
     with.par_sort_unstable_by_key(|t| t.0);
     with.into_iter().map(|(n, t)| (t, n)).unzip()
+}
+/// The towns, of a sidecar's place nodes and admin boundaries (as the name index finds them
+/// in its packs): for goblin-rs themed's addresses' @town and @region.
+pub struct AddressTowns(Towns);
+impl AddressTowns {
+    pub fn of_sidecar(src: &str, ext: &str, tips: &[String]) -> AddressTowns {
+        let seen = std::sync::Mutex::new(FxHashSet::default());
+        let got: Vec<(Vec<Town>, Vec<Bnd>, Vec<Admin>)> = tips
+            .par_iter()
+            .map(|tip| {
+                let recs: Vec<crate::codec::Rec> = crate::themed::tile_records_some(src, ext, tip, |t, tags| {
+                    tags.iter().any(|&(k, v)| (t == 0 && k == "place" && TOWN_PLACES.contains(&v)) || (k == "boundary" && v == "administrative"))
+                })
+                .into_iter()
+                .map(|r| r.1)
+                .collect();
+                let mut towns = Vec::new();
+                for r in recs.iter().filter(|r| r.t == 0) {
+                    let get = |k: &str| r.tags.iter().find(|(a, _)| a == k).map(|(_, v)| v.as_str());
+                    let (Some(p), Some(place)) = (r.p, get("place").and_then(|v| TOWN_PLACES.iter().find(|&&t| t == v).copied())) else { continue };
+                    let name = clean(get("name").unwrap_or(""));
+                    if !name.is_empty() {
+                        let (x, y) = to_u(p[0], p[1]);
+                        towns.push(Town { id: r.id, name, place, x, y });
+                    }
+                }
+                let (b, a) = boundaries_of(&boundaries_bin(&recs), &seen);
+                (towns, b, a)
+            })
+            .collect();
+        let (mut list, mut bnds, mut admins) = (Vec::new(), Vec::new(), Vec::new());
+        for (a, b, c) in got {
+            list.extend(a);
+            bnds.extend(b);
+            admins.extend(c);
+        }
+        AddressTowns(Towns::new(list, bnds, admins))
+    }
+    /// A point's town and region (their names, "" none), as the name index finds them.
+    pub fn at(&self, lon: f64, lat: f64) -> Option<(&str, &str)> {
+        let (x, y) = to_u(lon, lat);
+        let i = self.0.of(x, y)? as usize;
+        Some((self.0.list[i].name.as_str(), self.0.admins[i][0].as_str()))
+    }
+    pub fn len(&self) -> usize {
+        self.0.list.len()
+    }
 }
 impl Towns {
     fn new(list: Vec<Town>, mut bnds: Vec<Bnd>, admins: Vec<Admin>) -> Self {

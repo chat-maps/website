@@ -1349,9 +1349,8 @@ impl crate::vtab::Table for Pois {
                 // that isn't by them keeps only what it says.)
                 0 if op == ffi::SQLITE_INDEX_CONSTRAINT_MATCH as c_int && !plan.contains(['M', 'W', 'D']) => { matched = Some(i); ('M', false) }
                 ANY_NAME if op == ffi::SQLITE_INDEX_CONSTRAINT_MATCH as c_int && !plan.contains(['M', 'W', 'D']) => { matched = Some(i); ('W', false) }
-                // (address match: by the lists alone, which are sure of each word, its town's too, that
-                // the column hasn't: SQLite doesn't test it.)
-                ADDRESS if op == ffi::SQLITE_INDEX_CONSTRAINT_MATCH as c_int && !plan.contains(['M', 'W', 'D']) => { matched = Some(i); ('D', true) }
+                // (address match: by the lists of its own words, words::address_words; SQLite tests it too.)
+                ADDRESS if op == ffi::SQLITE_INDEX_CONSTRAINT_MATCH as c_int && !plan.contains(['M', 'W', 'D']) => { matched = Some(i); ('D', false) }
                 0 if [LIKE, ffi::SQLITE_INDEX_CONSTRAINT_GLOB as c_int, ffi::SQLITE_INDEX_CONSTRAINT_ISNOTNULL as c_int].contains(&op) && !plan.contains(['N', 'L']) => ('N', false),
                 TAG if eq && binary(info, i) => (if take_in(info, i) { 'T' } else { 't' }, true),
                 // (SQLite tests it: here, which blocks may have any then, #1264.)
@@ -1920,10 +1919,9 @@ unsafe fn give_edit(ctx: Ctx, col: c_int, m: Option<crate::edited::Meta>) {
 }
 
 /// Whether a row's name (any: its any_name) fits a match, as SQLite's match_fn would say.
-/// Its address, as goblin-rs names.rs address_text says it. None: no number and street.
+/// Its address, words::address_text's. None: no number and street.
 fn address_of(get: &dyn Fn(&str) -> Option<String>) -> Option<String> {
-    let (n, st) = (get("addr:housenumber").filter(|v| !v.is_empty())?, get("addr:street").or_else(|| get("addr:place")).filter(|v| !v.is_empty())?);
-    Some(match get("addr:city").filter(|c| !c.is_empty()) { Some(c) => format!("{n} {st} {c}"), None => format!("{n} {st}") })
+    crate::words::address_text(get)
 }
 /// The tags by_named_blocks keeps a record for (a match's: an address's number; else the
 /// names'), and what it asks of one's value.
@@ -1933,7 +1931,7 @@ fn match_keys(q: &crate::wordsearch::Query, any: bool) -> Vec<&'static str> {
 fn name_fits(q: &crate::wordsearch::Query, any: bool, r: &Row) -> bool {
     let get = |k: &str| r.tile.get(r.rec(), k).map(|v| v.to_string());
     if q.address {
-        return address_of(&get).is_some();
+        return address_of(&get).is_some_and(|a| q.fits(&a));
     }
     if any { q.fits(&crate::wordsearch::names_of(&get).join(";")) } else { get("name").is_some_and(|n| q.fits(&n)) }
 }

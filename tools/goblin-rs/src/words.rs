@@ -69,6 +69,26 @@ pub fn cjk(c: char) -> bool {
 }
 /// A normalized name's words (#1331): by its spaces; and of a run of CJK, each character and
 /// each two side by side, so that any two of a name's ("渋谷" of "渋谷駅前") are words of it.
+/// An address as pois' address column says it, of its tags: its number and street, its city,
+/// and the town and region the build found it in (goblin-rs themed, @town and @region) where
+/// its city isn't that town: "35 Dekay Street, Kitchener, Ontario". None: no number and street.
+pub fn address_text(get: &dyn Fn(&str) -> Option<String>) -> Option<String> {
+    let some = |k: &str| get(k).map(|v| v.trim().to_string()).filter(|v| !v.is_empty());
+    let (n, st) = (some("addr:housenumber")?, some("addr:street").or_else(|| some("addr:place"))?);
+    let city = some("addr:city");
+    let mut out = format!("{n} {st}");
+    if let Some(c) = &city {
+        out.push_str(&format!(", {c}"));
+    }
+    if let Some(t) = some("@town").filter(|t| city.as_ref().is_none_or(|c| !c.eq_ignore_ascii_case(t))) {
+        out.push_str(&format!(", {t}"));
+    }
+    if let Some(r) = some("@region") {
+        out.push_str(&format!(", {r}"));
+    }
+    Some(out)
+}
+
 /// An address word's mark, before it: address words have lists of their own, apart from
 /// names' (pois' `address match`), so that a name's never one of them.
 pub const ADDRESS: char = '\u{2}';
