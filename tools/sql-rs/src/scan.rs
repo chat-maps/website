@@ -155,7 +155,7 @@ impl Part {
         let mut tile = self.at(&self.ids, made == Made::All);
         tile.src = self.src;
         let tile = Arc::new(tile);
-        self.rows = (0..tile.recs.len()).filter_map(|at| if made == Made::All { Row::of(&tile, at, &self.bigs) } else { Some(Row { tile: tile.clone(), at, x: 0, y: 0, huge: None, parts: None }) }).collect();
+        self.rows = (0..tile.recs.len()).filter_map(|at| if made == Made::All { Row::of(&tile, at, &self.bigs) } else { Some(Row::bare(&tile, at)) }).collect();
         assert!(self.rows.len() == self.ids.len(), "a tile's records, read again, aren't those they were");
         self.made = made;
     }
@@ -260,7 +260,7 @@ impl Reader {
         let judges: Vec<Judge> = tiles.par_iter().map(|t| Judge::new(&s.area, &s.points, &t.bbox)).collect();
         // (What tells whether their huge shapes reach it, read together.)
         if let Some(o) = s.area.outline.as_ref().filter(|_| s.area.ring) {
-            let huge: Vec<Row> = raws.par_iter().filter(|r| !r.1.is_empty()).flat_map_iter(|(_, bigs, raw, src, _)| rows_of(raw, *src, &s.tags, bigs, &s.area.bbox, &s.points).into_iter().filter(|r| r.huge.is_some())).collect();
+            let huge: Vec<Row> = raws.par_iter().filter(|r| !r.1.is_empty()).flat_map_iter(|(_, bigs, raw, src, _)| rows_of(raw, *src, &s.tags, bigs, &s.area.bbox, &s.points, false).into_iter().filter(|r| r.huge.is_some())).collect();
             e.huge_ahead(huge.iter(), o)?;
         }
         let mut parts: Vec<Part> = raws.into_par_iter().map(|(i, bigs, raw, src, _)| s.read(e, &judges[i], bigs, raw, src)).collect::<Res<_>>()?;
@@ -279,7 +279,7 @@ impl Reader {
         // (Those that reach it: by their shapes.)
         let reach = self.area.outline.as_ref().filter(|_| self.area.ring);
         if self.made == Made::All {
-            p.rows = rows_of(&p.raw, p.src, &self.tags, &p.bigs, &self.area.bbox, &self.points);
+            p.rows = rows_of(&p.raw, p.src, &self.tags, &p.bigs, &self.area.bbox, &self.points, false);
             p.rows = match reach {
                 Some(o) => e.reaching(std::mem::take(&mut p.rows), o)?,
                 None => p.rows.into_iter().filter(fits).collect(),
@@ -357,7 +357,7 @@ mod tests {
         let points = [-80.6, 43.2, -70.0, 50.0];
         let mut told = [0; 3];
         for outline in [None, Some(place)] {
-            let area = Area { bbox: Area::round(points), outline, ring: false };
+            let area = Area { bbox: Area::round(points), outline, ring: false, bare: false };
             for (x, y) in (0..12).flat_map(|x| (0..12).map(move |y| (x, y))) {
                 let (x, y) = (-81.2 + x as f64 * 0.2, 42.9 + y as f64 * 0.2);
                 let tile = [x, y, x + 0.2, y + 0.2];

@@ -155,7 +155,7 @@ impl Engine {
         }
         let mut ix = Index { rows: vec![Vec::new(); each.len()], by: FxHashMap::default() };
         if let Some(place) = round(&nodes) {
-            let area = Area { bbox: Area::round(place.bbox), outline: Some(Arc::new(place)), ring: true };
+            let area = Area { bbox: Area::round(place.bbox), outline: Some(Arc::new(place)), ring: true, bare: false };
             ix.rows = self.data()?.query_each(&each.iter().map(|t| &t[..]).collect::<Vec<_>>(), area, ANYWHERE, &None)?;
             let huge: Vec<Row> = ix.rows.iter().flatten().filter(|r| r.huge.is_some()).cloned().collect();
             self.bigs_ahead(&huge, crate::log::Fate::Missed)?;
