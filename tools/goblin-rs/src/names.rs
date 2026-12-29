@@ -1708,7 +1708,7 @@ struct Towns {
 /// written), its rings, its m².
 struct Bnd {
     name: String,
-    rings: Vec<Vec<Pt>>,
+    rings: Rings,
     bbox: [f64; 4],
     m2: f64,
 }
@@ -1717,9 +1717,7 @@ struct Bnd {
 /// once, its numbers in each band it crosses: a planet's areas, their edges copied into
 /// every band they crossed, were most of a 16 GB box.)
 /// (Its rings' points one after another, each once: an edge is a point and the next, of
-/// the same ring, numbered by its first. On the tiles' 1e-5° grid as whole numbers where
-/// all of them are, the same f64s again when read: a quarter of the bytes of edges as f64
-/// pairs, #461.)
+/// the same ring, numbered by its first.)
 struct Shape {
     town: u32,
     bbox: [f64; 4],
@@ -1730,26 +1728,66 @@ struct Shape {
     at: Vec<u32>,
     of: Vec<u32>,
 }
+/// A boundary's rings: their points one after another, and where each ends.
+#[derive(Default)]
+struct Rings {
+    pts: Pts,
+    ends: Vec<u32>,
+}
+impl Rings {
+    fn of(rings: &[&Vec<Pt>]) -> Self {
+        let mut n = 0;
+        Rings { pts: Pts::of(rings.iter().copied().flatten()), ends: rings.iter().map(|r| { n += r.len() as u32; n }).collect() }
+    }
+    fn len(&self) -> usize {
+        self.ends.last().map_or(0, |&n| n as usize)
+    }
+}
+/// Points, as the tiles' cells (geometry.rs cell) where all of them are some: half the
+/// bytes, and the same f64s again when read. (A planet's boundaries are gigabytes.)
+#[derive(Clone)]
 enum Pts {
-    Grid(Vec<[i32; 2]>),
+    Cells(Vec<[i32; 2]>),
     Exact(Vec<Pt>),
 }
+impl Default for Pts {
+    fn default() -> Self {
+        Pts::Cells(Vec::new())
+    }
+}
 impl Pts {
-    fn of(rings: &[Vec<Pt>]) -> Self {
-        let q = |v: f64| (v * 1e5).round();
-        let on_grid = rings.iter().flatten().all(|p| p.iter().all(|&v| q(v).abs() < 2e9 && (q(v) as i32) as f64 / 1e5 == v));
-        if on_grid {
-            Pts::Grid(rings.iter().flatten().map(|p| [q(p[0]) as i32, q(p[1]) as i32]).collect())
-        } else {
-            Pts::Exact(rings.iter().flatten().copied().collect())
+    fn of<'a>(pts: impl Iterator<Item = &'a Pt> + Clone) -> Self {
+        let cell = |p: &Pt| {
+            let (x, y) = crate::geometry::cell(p);
+            let same = crate::geometry::from_cell(x, y).map(f64::to_bits) == p.map(f64::to_bits);
+            same.then(|| Some([i32::try_from(x).ok()?, i32::try_from(y).ok()?])).flatten()
+        };
+        match pts.clone().map(cell).collect::<Option<Vec<_>>>() {
+            Some(mut v) => {
+                v.shrink_to_fit();
+                Pts::Cells(v)
+            }
+            None => Pts::Exact(pts.copied().collect()),
         }
     }
     fn get(&self, i: usize) -> Pt {
         match self {
-            Pts::Grid(v) => [v[i][0] as f64 / 1e5, v[i][1] as f64 / 1e5],
+            Pts::Cells(v) => crate::geometry::from_cell(v[i][0] as i64, v[i][1] as i64),
             Pts::Exact(v) => v[i],
         }
     }
+}
+/// The last row of cells whose latitude isn't past y.
+fn row_to(y: f64) -> i64 {
+    let lat = |r: i64| crate::geometry::from_cell(0, r)[1];
+    let mut r = crate::geometry::cell(&[0.0, y]).1;
+    while lat(r) > y {
+        r -= 1;
+    }
+    while lat(r + 1) <= y {
+        r += 1;
+    }
+    r
 }
 /// The most bands a shape's cut into; fewer for a small one (about EDGES_PER_BAND each).
 const BANDS: usize = 256;
@@ -1765,14 +1803,17 @@ fn cap_km2(place: &str) -> f64 {
 }
 impl Shape {
     fn new(town: u32, b: &Bnd) -> Self {
+        Shape::with(town, b, b.rings.pts.clone())
+    }
+    /// (pts: b's, taken from it or not.)
+    fn with(town: u32, b: &Bnd, pts: Pts) -> Self {
         // (Each edge's number: its first point's.)
         let mut starts = Vec::new();
         let mut k = 0u32;
-        for r in &b.rings {
-            starts.extend(k..k + r.len().saturating_sub(1) as u32);
-            k += r.len() as u32;
+        for &end in &b.rings.ends {
+            starts.extend(k..end.saturating_sub(1).max(k));
+            k = end;
         }
-        let pts = Pts::of(&b.rings);
         let edge = |k: u32| (pts.get(k as usize), pts.get(k as usize + 1));
         let n = (starts.len() / EDGES_PER_BAND).clamp(1, BANDS);
         let band = ((b.bbox[3] - b.bbox[1]) / n as f64).max(1e-9);
@@ -1819,11 +1860,21 @@ impl Shape {
         let n = self.at.len() - 1;
         let k = (((y - self.bbox[1]) / self.band) as usize).min(n - 1);
         let mut inside = false;
-        for &ei in &self.of[self.at[k] as usize..self.at[k + 1] as usize] {
+        let mut cross = |ei: u32| {
             let (a, b) = (self.pts.get(ei as usize), self.pts.get(ei as usize + 1));
             if (a[1] > y) != (b[1] > y) && x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) {
                 inside = !inside;
             }
+        };
+        let edges = &self.of[self.at[k] as usize..self.at[k + 1] as usize];
+        match &self.pts {
+            // (By their rows: only those that cross y made into degrees, a few.)
+            Pts::Cells(v) => {
+                let row = row_to(y);
+                let past = |i: usize| v[i][1] as i64 > row;
+                edges.iter().filter(|&&e| past(e as usize) != past(e as usize + 1)).for_each(|&e| cross(e));
+            }
+            Pts::Exact(_) => edges.iter().for_each(|&e| cross(e)),
         }
         inside
     }
@@ -1980,7 +2031,13 @@ impl Towns {
         }
         let mut chosen: Vec<(usize, u32)> = of_bnd.into_iter().collect();
         chosen.sort_unstable();
-        let shapes: Vec<Shape> = chosen.par_iter().map(|&(bi, n)| Shape::new(n, &bnds[bi])).collect();
+        // (Those no town's let go, before.)
+        let mut town_of = chosen.into_iter().peekable();
+        let picked: Vec<(u32, Bnd)> = bnds.into_iter().enumerate().filter_map(|(bi, b)| town_of.next_if(|c| c.0 == bi).map(|c| (c.1, b))).collect();
+        let shapes: Vec<Shape> = picked.into_par_iter().map(|(n, mut b)| {
+            let pts = std::mem::take(&mut b.rings.pts);
+            Shape::with(n, &b, pts)
+        }).collect();
         let mut shape_grid: FxHashMap<(i32, i32), Vec<u32>> = FxHashMap::default();
         for (si, s) in shapes.iter().enumerate() {
             let (c0, c1) = (town_cell_of(s.bbox[0], s.bbox[1]), town_cell_of(s.bbox[2], s.bbox[3]));
@@ -2081,10 +2138,10 @@ fn admins_of(list: &[Town], admins: &[Admin]) -> Vec<([String; 2], bool)> {
         if a.level != 0 {
             return None;
         }
-        let pts: Vec<&Pt> = a.bnd.rings.iter().flatten().collect();
-        let step = pts.len().div_ceil(32).max(1);
+        let n = a.bnd.rings.len();
+        let step = n.div_ceil(32).max(1);
         let mut votes: FxHashMap<u32, usize> = FxHashMap::default();
-        for p in pts.iter().step_by(step) {
+        for p in (0..n).step_by(step).map(|i| a.bnd.rings.pts.get(i)) {
             for &n in grid.get(&cell(p[0], p[1])).map(|v| v.as_slice()).unwrap_or(&[]) {
                 if admins[n as usize].level == 1 && shapes[n as usize].contains(p[0], p[1]) {
                     *votes.entry(n).or_default() += 1;
@@ -2177,7 +2234,7 @@ fn boundary_of(get: &dyn Fn(&str) -> Option<String>, refs: Vec<&Vec<Pt>>, seen: 
             let rings: Vec<Vec<Pt>> = refs.iter().filter(|r| r.len() >= 4).map(|r| crate::simplify::ring(r, ADMIN_TOL_M).0).filter(|r| r.len() >= 4).collect();
             if !rings.is_empty() {
                 let bbox = rings.iter().flatten().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |b, p| [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]);
-                admins.push(Admin { level, bnd: Bnd { name: shown, rings, bbox, m2 }, code: iso_code(get) });
+                admins.push(Admin { level, bnd: Bnd { name: shown, rings: Rings::of(&rings.iter().collect::<Vec<_>>()), bbox, m2 }, code: iso_code(get) });
             }
         }
     }
@@ -2190,8 +2247,7 @@ fn boundary_of(get: &dyn Fn(&str) -> Option<String>, refs: Vec<&Vec<Pt>>, seen: 
         if !seen.lock().unwrap().insert((name.clone(), bbox.map(f64::to_bits), m2.to_bits(), points)) {
             return;
         }
-        let rings: Vec<Vec<Pt>> = refs.into_iter().cloned().collect();
-        bnds.push(Bnd { name, rings, bbox, m2 });
+        bnds.push(Bnd { name, rings: Rings::of(&refs), bbox, m2 });
     }
 }
 
@@ -3383,7 +3439,7 @@ pub fn run(src: &str, out: &str) {
             let rings: Vec<Vec<Pt>> = refs.iter().filter(|r| r.len() >= 4).map(|r| crate::simplify::ring(r, ADMIN_TOL_M).0).filter(|r| r.len() >= 4).collect();
             if !rings.is_empty() {
                 let bbox = rings.iter().flatten().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |b, p| [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]);
-                out.push(Admin { level, bnd: Bnd { name, rings, bbox, m2 }, code });
+                out.push(Admin { level, bnd: Bnd { name, rings: Rings::of(&rings.iter().collect::<Vec<_>>()), bbox, m2 }, code });
             }
         }
         out
@@ -3526,7 +3582,7 @@ pub fn run(src: &str, out: &str) {
         }
         let n_bnds = bnds.len();
         let n_admins = [0, 1].map(|l| admins.iter().filter(|a| a.level == l).count());
-        let admin_points: usize = admins.iter().map(|a| a.bnd.rings.iter().map(|r| r.len()).sum::<usize>()).sum();
+        let admin_points: usize = admins.iter().map(|a| a.bnd.rings.len()).sum();
         let bounds_s = t.elapsed().as_secs_f64();
         let towns = Towns::new(list, bnds, admins);
         let with = [0, 1].map(|l| towns.admins.iter().filter(|a| !a[l].is_empty()).count());
@@ -3902,7 +3958,21 @@ mod tests {
     fn bnd(name: &str, w: f64, s: f64, e: f64, n: f64) -> Bnd {
         let rings = vec![vec![[w, s], [e, s], [e, n], [w, n], [w, s]]];
         let m2 = ring_m2(&rings[0]);
-        Bnd { name: bnd_name(name), rings, bbox: [w, s, e, n], m2 }
+        Bnd { name: bnd_name(name), rings: Rings::of(&rings.iter().collect::<Vec<_>>()), bbox: [w, s, e, n], m2 }
+    }
+    fn with_hole(b: &mut Bnd) {
+        let own: Vec<Pt> = (0..b.rings.len()).map(|i| b.rings.pts.get(i)).collect();
+        b.rings = Rings::of(&[&own, &vec![[0.4, 0.4], [0.6, 0.4], [0.6, 0.6], [0.4, 0.6], [0.4, 0.4]]]);
+    }
+    fn all_of(rings: &[Vec<Pt>], x: f64, y: f64) -> bool {
+        let mut inside = false;
+        for w in rings.iter().flat_map(|r| r.windows(2)) {
+            let (a, b) = (w[0], w[1]);
+            if (a[1] > y) != (b[1] > y) && x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) {
+                inside = !inside;
+            }
+        }
+        inside
     }
     #[test]
     fn shape_contains_as_even_odd_over_all_its_edges() {
@@ -3914,31 +3984,31 @@ mod tests {
             [r * libm::cos(a), r * libm::sin(a)]
         }).collect();
         let hole = vec![[-0.1, -0.1], [0.1, -0.1], [0.1, 0.1], [-0.1, 0.1], [-0.1, -0.1]];
-        let rings = vec![star, hole];
-        let b = Bnd { name: "x".into(), rings: rings.clone(), bbox: [-1.0, -1.0, 1.0, 1.0], m2: 1.0 };
-        let shape = Shape::new(0, &b);
-        let all = |x: f64, y: f64| {
-            let mut inside = false;
-            for w in rings.iter().flat_map(|r| r.windows(2)) {
-                let (a, b) = (w[0], w[1]);
-                if (a[1] > y) != (b[1] > y) && x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) {
-                    inside = !inside;
+        // (As they are, and as cells, whose rows are compared: at a cell's own latitude too.)
+        let to_cells = |r: &Vec<Pt>| r.iter().map(|p| { let c = crate::geometry::cell(p); crate::geometry::from_cell(c.0, c.1) }).collect::<Vec<Pt>>();
+        let rings = [star, hole];
+        for (rings, cells) in [(rings.clone(), false), (rings.each_ref().map(to_cells), true)] {
+            let bbox = rings.iter().flatten().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |b, p| [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]);
+            let b = Bnd { name: "x".into(), rings: Rings::of(&rings.iter().collect::<Vec<_>>()), bbox, m2: 1.0 };
+            let shape = Shape::new(0, &b);
+            assert_eq!(matches!(shape.pts, Pts::Cells(_)), cells);
+            for p in rings.iter().flatten() {
+                assert_eq!(shape.contains(0.2, p[1]), all_of(&rings, 0.2, p[1]));
+            }
+            let all = |x: f64, y: f64| all_of(&rings, x, y);
+            let (mut n, mut ins) = (0, 0);
+            for i in 0..200 {
+                for j in 0..200 {
+                    let (x, y) = (-1.0 + i as f64 / 100.0 + 0.0013, -1.0 + j as f64 / 100.0 + 0.0007);
+                    assert_eq!(shape.contains(x, y), all(x, y), "({x}, {y})");
+                    n += 1;
+                    ins += all(x, y) as usize;
                 }
             }
-            inside
-        };
-        let (mut n, mut ins) = (0, 0);
-        for i in 0..200 {
-            for j in 0..200 {
-                let (x, y) = (-1.0 + i as f64 / 100.0 + 0.0013, -1.0 + j as f64 / 100.0 + 0.0007);
-                assert_eq!(shape.contains(x, y), all(x, y), "({x}, {y})");
-                n += 1;
-                ins += all(x, y) as usize;
-            }
+            assert!(ins > n / 10 && ins < n / 2, "{ins} of {n}");
+            // (Each edge once.)
+            assert_eq!(shape.of.iter().collect::<FxHashSet<_>>().len(), 44);
         }
-        assert!(ins > n / 10 && ins < n / 2, "{ins} of {n}");
-        // (Each edge once.)
-        assert_eq!(shape.of.iter().collect::<FxHashSet<_>>().len(), 44);
     }
     fn town(name: &str, place: &'static str, x: f64, y: f64) -> Town {
         let (x, y) = to_u(x, y);
@@ -3954,7 +4024,7 @@ mod tests {
     #[test]
     fn inside_a_ring_with_a_hole() {
         let mut b = bnd("A", 0.0, 0.0, 1.0, 1.0);
-        b.rings.push(vec![[0.4, 0.4], [0.6, 0.4], [0.6, 0.6], [0.4, 0.6], [0.4, 0.4]]);
+        with_hole(&mut b);
         let s = Shape::new(0, &b);
         assert!(s.contains(0.2, 0.2) && s.contains(0.9, 0.5));
         assert!(!s.contains(0.5, 0.5) && !s.contains(1.2, 0.5) && !s.contains(0.5, -0.1));
@@ -4016,7 +4086,7 @@ mod tests {
             Admin { level, bnd: b, code: String::new() }
         };
         let mut west = admin(0, "Westland", 0.0, 0.0, 1.0, 1.0);
-        west.bnd.rings.push(vec![[0.4, 0.4], [0.6, 0.4], [0.6, 0.6], [0.4, 0.6], [0.4, 0.4]]);
+        with_hole(&mut west.bnd);
         let towns = Towns::new(
             vec![town("A", "town", 0.2, 0.2), town("B", "town", 1.5, 0.5), town("C", "village", 0.5, 0.5), town("D", "hamlet", 2.1, 0.5), town("E", "hamlet", 5.0, 5.0), town("F", "town", 1.0, 1.05)],
             Vec::new(),
@@ -4199,7 +4269,7 @@ mod tests {
                 (a[0] + t * dx - x).hypot(a[1] + t * dy - y)
             };
             let bbox = ring.iter().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |b, p| [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]);
-            let shape = Shape::new(0, &Bnd { name: String::new(), rings: vec![ring.clone()], bbox, m2: 0.0 });
+            let shape = Shape::new(0, &Bnd { name: String::new(), rings: Rings::of(&[&ring]), bbox, m2: 0.0 });
             for _ in 0..50 {
                 let (x, y) = (10.0 + (rnd() - 0.5) * 8.0, 50.0 + (rnd() - 0.5) * 8.0);
                 let all = ring.windows(2).map(|w| far(y, x, w[0], w[1])).fold(f64::INFINITY, f64::min);

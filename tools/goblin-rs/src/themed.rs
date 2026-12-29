@@ -685,7 +685,11 @@ pub fn drop_tiles() -> bool {
     *D
 }
 /// In a sidecar whose tiles are gone, or going, by DROP_TILES: for a run after that one.
-pub const DROPPED: &str = "tiles.dropped";
+const DROPPED: &str = "tiles.dropped";
+/// Whether a sidecar's tiles are gone: a themed with DROP_TILES began to delete them.
+pub fn dropped(src: &str) -> bool {
+    std::path::Path::new(&format!("{src}/{DROPPED}")).exists()
+}
 pub fn read_tile(src: &str, ext: &str, tip: &str) -> Vec<u8> {
     let path = format!("{src}/tiles/{tip}.{ext}");
     let file = std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
@@ -1255,6 +1259,8 @@ pub fn run(src: &str, out: &str) {
     let towns = (std::env::var("ADDRESS_TOWNS").as_deref() != Ok("0")).then(|| {
         let t = std::time::Instant::now();
         let a = crate::names::AddressTowns::of_sidecar(src, &ext, &tips);
+        // (The boundaries no town's, gigabytes: not kept by the threads that read them.)
+        crate::give_back();
         println!("address towns: {} towns in {:.1} s", a.len(), t.elapsed().as_secs_f64());
         a
     });
@@ -1459,6 +1465,9 @@ pub fn run(src: &str, out: &str) {
     };
     lap("tiles written");
     crate::shared::let_go();
+    if drop_tiles {
+        crate::shared::drop_simplified(src);
+    }
     let outlines = outlines.finish(&parts, part_max);
     lap("outlines written");
     if let Some(p) = &bounds_path {
@@ -1467,7 +1476,7 @@ pub fn run(src: &str, out: &str) {
         order.sort_by_key(|&k| was[k]);
         let (w, tmp, _) = bounds_tmp.take().unwrap();
         drop(w.into_inner().unwrap());
-        let src = std::fs::File::open(&tmp).unwrap();
+        let src = std::fs::OpenOptions::new().read(true).write(true).open(&tmp).unwrap();
         // In groups of ~16 MB, each its own zstd frame, compressed on every core (names'
         // zstd::decode_all reads the frames one after another, as one stream). The groups
         // are by bytes alone, so the file is the same on any number of cores.
@@ -1491,6 +1500,9 @@ pub fn run(src: &str, out: &str) {
                 raw.extend_from_slice(&len.to_le_bytes());
                 let mut b = vec![0; stored as usize];
                 std::os::unix::fs::FileExt::read_exact_at(&src, &mut b, at).unwrap();
+                if drop_tiles {
+                    crate::kinds::punch(&src, at, stored); // (Each read once: 4 GB on the planet, else there twice.)
+                }
                 raw.extend(if drop_tiles { zstd::bulk::decompress(&b, len as usize).unwrap() } else { b });
             }
             (raw.len() as u64, zstd::encode_all(&raw[..], 3).unwrap())
