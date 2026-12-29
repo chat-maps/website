@@ -2264,10 +2264,8 @@ pub fn add(db: &rusqlite::Connection, e: &'static Engine) -> Res<()> {
         let db = db.handle();
         let func = |name: &CStr, n: c_int, data: *mut c_void, f: Func| ffi::sqlite3_create_function_v2(db, name.as_ptr(), n, det, data, Some(f), None, None, None);
         let mut rc = crate::vtab::add(db, e_, Pois);
-        // (Not names': pois has its names, #1331.)
-        for w in [Which::Addresses, Which::Crossings] {
-            rc |= crate::vtab::add(db, e_, w);
-        }
+        // (Not names' or addresses': pois has its names and addresses, #1331.)
+        rc |= crate::vtab::add(db, e_, Which::Crossings);
         rc |= crate::vtab::add(db, e_, Nearest);
         rc |= crate::vtab::add(db, e_, crate::meta::Meta);
         rc |= func(c"within", 2, e, within_fn);

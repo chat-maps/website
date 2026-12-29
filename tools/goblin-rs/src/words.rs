@@ -652,6 +652,24 @@ pub fn block_page(b: &[u8]) -> Option<Vec<([u64; 3], u64)>> {
 mod tests {
     use super::*;
     #[test]
+    fn an_address_its_text_and_words() {
+        let tags = |kv: &'static [(&'static str, &'static str)]| move |k: &str| kv.iter().find(|p| p.0 == k).map(|p| p.1.to_string());
+        let t = tags(&[("addr:housenumber", "35"), ("addr:street", "Dekay Street"), ("@town", "Kitchener"), ("@region", "Ontario")]);
+        assert_eq!(address_text(&t).as_deref(), Some("35 Dekay Street, Kitchener, Ontario"));
+        // (Its city, and the town only if it isn't that.)
+        let t = tags(&[("addr:housenumber", "35"), ("addr:street", "Dekay Street"), ("addr:city", "Kitchener"), ("@town", "kitchener"), ("@region", "Ontario")]);
+        assert_eq!(address_text(&t).as_deref(), Some("35 Dekay Street, Kitchener, Ontario"));
+        let t = tags(&[("addr:housenumber", "10"), ("addr:place", "Hope"), ("addr:city", "Bigtown"), ("@town", "Hope")]);
+        assert_eq!(address_text(&t).as_deref(), Some("10 Hope, Bigtown, Hope"));
+        assert_eq!(address_text(&tags(&[("addr:street", "Dekay Street")])), None);
+        // (Marked, apart from names', and "street" is "st".)
+        let ws = |v: &str| address_words(v);
+        assert_eq!(ws("100 queen street west toronto"), ws("100 queen st w toronto"));
+        assert!(ws("35 dekay st").iter().all(|w| w.starts_with(ADDRESS)));
+        assert!(!ws("35 dekay st").contains(&"dekay".to_string()));
+    }
+
+    #[test]
     fn cjk_as_characters_and_pairs() {
         assert_eq!(tokens("渋谷駅 east"), ["渋", "渋谷", "谷", "谷駅", "駅", "east"]);
         assert_eq!(tokens("7号店"), ["7", "号", "号店", "店"]);

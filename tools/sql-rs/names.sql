@@ -33,35 +33,46 @@ select count(*) from pois where name match 'tim hortons'
 
 select name, osm from pois where name like 'waterloo%' and name like '%school' order by osm
 
-select * from addresses where number = '35' and within(geom, 'Kitchener')
+-- differs: address, new (address match)
+select osm, address from pois where address match '35 kitchener' order by osm
 
-select number, street, city, osm, kind, town, region, country, geom from addresses where number = '100' and street = 'University Avenue West' and within(geom, 'Waterloo, Ontario')
+-- differs: address, new (address match)
+select address, osm, geom from pois where address match '100 university ave w waterloo' order by osm
 
-select number, osm, lon, lat from addresses where street = 'King Street North' and within(geom, 'Waterloo, Ontario')
+-- differs: address, new (address match)
+select address, osm, lon, lat from pois where address match 'king st n' and within(geom, 'Waterloo, Ontario') order by osm
 
-select number, city from addresses where street like 'king%' and within(geom, 'Waterloo, Ontario') order by number, city, osm
+-- differs: address, new (address match)
+select address from pois where address match 'kin*' and within(geom, 'Waterloo, Ontario') order by address, osm
 
-select count(*), count(distinct street), count(kind), count(osm), sum(lon) from addresses where within(geom, 'Kitchener')
+-- differs: address, new (address match)
+select count(*), count(distinct tags ->> 'addr:street') from pois where address match 'kitchener'
 
-select kind, count(*) n from addresses where within(geom, 'Waterloo, Ontario') group by 1 order by n desc, kind
+-- differs: address, new (address match)
+select osm_summary(tags) k, count(*) n from pois where address match 'waterloo ontario' group by 1 order by n desc, k limit 10
 
-select number, street from addresses where within(geom, around('{"type":"Point","coordinates":[-80.52,43.46]}', 150))
+select tags ->> 'addr:housenumber', tags ->> 'addr:street' from pois where tags ->> 'addr:housenumber' is not null and within(geom, around('{"type":"Point","coordinates":[-80.52,43.46]}', 150)) order by 2, 1
 
-select number, street, osm from addresses where number like '%-%' and within(geom, 'Waterloo, Ontario')
+select tags ->> 'addr:housenumber', osm from pois where tags ->> 'addr:housenumber' like '%-%' and within(geom, 'Waterloo, Ontario') order by osm
 
-select number, street from addresses where number in ('1', '3', '5') and street like 'young%' and within(geom, 'Waterloo, Ontario')
+-- differs: address, new (address match)
+select address from pois where (address match '1 young' or address match '3 young' or address match '5 young') and within(geom, 'Waterloo, Ontario') order by address
 
-select number, street from addresses where street = 'King Street North'
+-- differs: address, new (address match)
+select count(*) from pois where address match 'king street north'
 
-select * from addresses
+select * from crossings
 
-select count(*) from addresses where lon between -80.5 and -80.45 and lat > 43.4 and lat < 43.45
+-- differs: address, new (address match)
+select count(*) from pois where address match 'kitchener' and lon between -80.5 and -80.45 and lat > 43.4 and lat < 43.45
 
-select p.name, a.number, a.street from pois p join addresses a on a.osm = p.osm and within(a.geom, 'Waterloo, Ontario') where p.tags ->> 'amenity' = 'library' and within(p.geom, 'Waterloo, Ontario')
+-- differs: address, new (address match)
+select name, address from pois where tags ->> 'amenity' = 'library' and within(geom, 'Waterloo, Ontario') order by name
 
 select p.name, p.tags ->> 'website' w from pois p where p.name like 'waterloo pub%' and p.tags ->> 'amenity' is not null and within(p.geom, 'Waterloo, Ontario') order by 1, 2
 
-select number, street from addresses where within(geom, 'Waterloo, Ontario') and exists (select 1 from pois n where n.name = street) order by number, street limit 5
+-- differs: address, new (address match)
+select address from pois a where address match 'waterloo' and exists (select 1 from pois n where n.name = a.tags ->> 'addr:street' and within(n.geom, 'Waterloo, Ontario')) order by address limit 5
 
 -- pois by a name and nowhere: read where the name index finds it (#1331); the same rows as all of the cut's
 select osm, name from pois where name = 'Iron Horse Trail' order by osm

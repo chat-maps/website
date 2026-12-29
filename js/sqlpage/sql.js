@@ -29,10 +29,10 @@ const BUDGET = 5; // (MB: the budget input's default, sql.html)
 const LIT = "#f59e0b";
 // The benchmark's queries: one of each shape (see bench()).
 const BENCH = [
-  ["one address", `select * from addresses where number = '327' and street like 'northlake%' and within(geom, 'Waterloo, Ontario')`],
+  ["one address", `select address, lon, lat from pois where address match '327 northlake dr waterloo'`],
   ["Tim Hortons in Ontario, by kind", `select osm_summary(tags), count(*) from pois where name match 'tim hortons' and within(geom, 'Ontario') group by 1`],
-  ["every address in Waterloo", `select count(*), avg(lon), avg(lat) from addresses where within(geom, 'Waterloo, Ontario')`],
-  ["a join: 35s near Kitchener's Tim Hortons", `select count(*) from pois n, addresses a where n.name match 'tim hortons' and within(n.geom, 'Kitchener') and a.number = '35' and within(a.geom, 'Kitchener') and abs(a.lon - n.lon) < 0.01 and abs(a.lat - n.lat) < 0.01`],
+  ["every address on a street", `select count(*), avg(lon), avg(lat) from pois where address match 'king st waterloo'`],
+  ["a join: 35s near Kitchener's Tim Hortons", `select count(*) from pois n, pois a where n.name match 'tim hortons' and within(n.geom, 'Kitchener') and a.address match '35 kitchener' and abs(a.lon - n.lon) < 0.01 and abs(a.lat - n.lat) < 0.01`],
   ["the first 5 Tim Hortons", `select name, lon, lat from pois where name match 'tim hortons' limit 5`],
 ];
 
@@ -66,7 +66,7 @@ function helpButton(b, page) {
 for (const id of ["help", "guide"]) helpButton($(id));
 // The help's page for a query's error, and what to call it: the table's (its needs, its
 // columns), the budget's, the functions'; else none.
-const TABLE_NAMES = ["addresses", "crossings", "pois"];
+const TABLE_NAMES = ["crossings", "pois"];
 function helpFor(error, sql) {
   const table = new RegExp(String.raw`\bfrom\s+(${TABLE_NAMES.join("|")})\b`, "i").exec(sql)?.[1]?.toLowerCase();
   if (/^over budget/.test(error)) return ["budget", "The read budget"];
