@@ -1077,12 +1077,12 @@ fn split_ids(r: &str) -> (&str, Option<&str>) {
 /// the words of all their names (pois' any_name): its row's, and its others' (ALIAS_WORDS).
 /// (On disk till the end: a planet's are too many to hold.)
 static WORDS: std::sync::OnceLock<crate::words::Spill> = std::sync::OnceLock::new();
-/// Each feature's names' words but its row's (by type and id, joined by U+0001), till
-/// words_of takes them.
+/// Each feature's names' words but its row's (by type and id, joined by U+0001), for
+/// words_of: an area's, let go of once its tables are written.
 /// (And whether they make it one to check for a count: words.rs MANY.)
 /// (And whether its row's name is a list, words.rs LIST.)
 static ALIAS_WORDS: std::sync::LazyLock<std::sync::Mutex<rustc_hash::FxHashMap<(u8, i64), (Box<str>, bool, bool)>>> = std::sync::LazyLock::new(Default::default);
-/// Each named feature's address's words (by type and id, joined by U+0001), till words_of takes them.
+/// Each named feature's address's words (by type and id, joined by U+0001), as ALIAS_WORDS.
 static ADDR_WORDS: std::sync::LazyLock<std::sync::Mutex<rustc_hash::FxHashMap<(u8, i64), Box<str>>>> = std::sync::LazyLock::new(Default::default);
 fn name_words(v: &str) -> Vec<String> {
     crate::words::tokens(&norm(v))
@@ -3588,6 +3588,8 @@ pub fn run(src: &str, out: &str) {
         let with = [0, 1].map(|l| towns.admins.iter().filter(|a| !a[l].is_empty()).count());
         println!("towns: {}, {} with their areas (of {n_bnds} boundaries), {} with a region (of {}), {} with a country (of {}; {admin_points} points), in {:.0} s (tiles {read_s:.1} s, boundaries {:.1} s, matched {:.1} s)", towns.list.len(), towns.shapes.len(), with[0], n_admins[0], with[1], n_admins[1], t.elapsed().as_secs_f64(), bounds_s - read_s, t.elapsed().as_secs_f64() - bounds_s);
         let _ = TOWNS.set(towns);
+        // (The boundaries no town's, gigabytes.)
+        crate::give_back();
     }
 
     let kinds = Kinds::of(NAME_KINDS);
@@ -3760,6 +3762,9 @@ pub fn run(src: &str, out: &str) {
         n
         });
         step("written", &mut ts);
+        // (Of this area's tiles: the next reads its own. Kept, the planet's were gigabytes.)
+        *ALIAS_WORDS.lock().unwrap() = Default::default();
+        *ADDR_WORDS.lock().unwrap() = Default::default();
         built.push((area.id.clone(), area.bx));
         println!("area {}: {} tiles, {n} names rows, {:.0} s", area.id, area.tiles.len(), t1.elapsed().as_secs_f64());
     }
@@ -3830,8 +3835,6 @@ pub fn run(src: &str, out: &str) {
     j.push_str("}}");
     std::fs::write(format!("{out}/index.json"), j).unwrap_or_else(|e| fail(&format!("names: {out}/index.json: {e}")));
     // (The word index, #1331.)
-    ALIAS_WORDS.lock().unwrap().clear();
-    ADDR_WORDS.lock().unwrap().clear();
     if let Some(spill) = WORDS.get() {
         eprintln!("{}", spill.finish().unwrap_or_else(|e| fail(&format!("names: {out}/words: {e}"))));
     }

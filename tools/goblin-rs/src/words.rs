@@ -166,8 +166,9 @@ pub struct Spill {
     keys: Vec<std::sync::Mutex<Sink>>,
 }
 
-/// A spill file, its records held till there are enough to add at once: it's open only then
-/// (so all of them needn't be, past a limit of open files: CI's 25).
+/// A spill file, its records held till there are enough to add at once, as a zstd frame (a
+/// planet's, as they are, took 26 GB of a small disk): it's open only then (so all of them
+/// needn't be, past a limit of open files: CI's 25).
 pub struct Sink {
     path: String,
     held: Vec<u8>,
@@ -175,12 +176,15 @@ pub struct Sink {
 const HELD: usize = 1 << 18;
 impl Sink {
     fn flush(&mut self) -> std::io::Result<()> {
-        use std::io::Write;
         if !self.held.is_empty() {
-            std::fs::OpenOptions::new().append(true).open(&self.path)?.write_all(&self.held)?;
-            self.held.clear();
+            let b = std::mem::take(&mut self.held);
+            self.append(&zstd::bulk::compress(&b, 1)?)?;
         }
         Ok(())
+    }
+    fn append(&self, frame: &[u8]) -> std::io::Result<()> {
+        use std::io::Write;
+        std::fs::OpenOptions::new().append(true).open(&self.path)?.write_all(frame)
     }
 }
 fn writer(p: &str) -> std::io::Result<std::sync::Mutex<Sink>> {
@@ -206,26 +210,35 @@ fn hash_of<T: std::hash::Hash>(v: &T) -> usize {
     use std::hash::BuildHasher;
     rustc_hash::FxBuildHasher.hash_one(v) as usize
 }
-/// A spill file's records, each a varint's length, then that.
-fn records(p: &str) -> std::io::Result<Vec<Vec<u8>>> {
-    let b = std::fs::read(p)?;
+/// A spill file's records, each a varint's length, then that. The file's gone after.
+fn records(p: &str, mut each: impl FnMut(&[u8])) -> std::io::Result<()> {
+    let z = std::fs::read(p)?;
     std::fs::remove_file(p)?;
-    let (mut at, mut out) = (0, Vec::new());
+    // (None spilled there: no frame, which isn't zstd's.)
+    let b = if z.is_empty() { Vec::new() } else { zstd::stream::decode_all(&z[..])? };
+    drop(z);
+    let mut at = 0;
     while at < b.len() {
         let n = get(&b, &mut at).ok_or_else(|| std::io::Error::other("words: a bad spill"))? as usize;
-        out.push(b[at..at + n].to_vec());
+        each(&b[at..at + n]);
         at += n;
     }
-    Ok(out)
+    Ok(())
 }
 fn record(w: &std::sync::Mutex<Sink>, r: &[u8]) -> std::io::Result<()> {
-    let mut w = w.lock().unwrap();
-    put(&mut w.held, r.len() as u64);
-    w.held.extend_from_slice(r);
-    if w.held.len() >= HELD {
-        w.flush()?;
-    }
-    Ok(())
+    let full = {
+        let mut w = w.lock().unwrap();
+        put(&mut w.held, r.len() as u64);
+        w.held.extend_from_slice(r);
+        if w.held.len() < HELD {
+            return Ok(());
+        }
+        std::mem::take(&mut w.held)
+    };
+    // (Compressed with no lock held: an area's features go to a few files.)
+    let frame = zstd::bulk::compress(&full, 1)?;
+    let w = w.lock().unwrap();
+    w.append(&frame)
 }
 
 impl Spill {
@@ -274,13 +287,13 @@ impl Spill {
         let mut split: rustc_hash::FxHashSet<(u8, i64)> = Default::default();
         for i in 0..PARTS {
             let mut first: rustc_hash::FxHashMap<(u8, i64), (u64, bool)> = Default::default();
-            for r in records(&format!("{tmp}/k{i}"))? {
+            records(&format!("{tmp}/k{i}"), |r| {
                 let mut at = 0;
-                let mut g = || get(&r, &mut at).unwrap_or(0);
+                let mut g = || get(r, &mut at).unwrap_or(0);
                 let (t, id, b) = (g() as u8, g() as i64, g());
                 let e = first.entry((t, id)).or_insert((b, false));
                 e.1 |= e.0 != b;
-            }
+            })?;
             split.extend(first.into_iter().filter(|e| e.1 .1).map(|e| e.0));
         }
         // The features in pack order (block, type, id), each its number: their blocks, those
@@ -306,23 +319,21 @@ impl Spill {
         };
         let mut n = 0u64;
         for k in 0..BUCKETS {
-            let mut docs: Vec<(Doc, Vec<String>, u8, usize)> = records(&format!("{tmp}/b{k}"))?
-                .into_iter()
-                .map(|r| {
-                    let mut at = 0;
-                    let mut g = || get(&r, &mut at).unwrap_or(0);
-                    let (t, id, b0, b1, b2, f, mine, nw) = (g() as u8, g() as i64, g(), g(), g(), g() as u8, g() as usize, g());
-                    let ws = (0..nw)
-                        .map(|_| {
-                            let l = get(&r, &mut at).unwrap_or(0) as usize;
-                            let w = String::from_utf8_lossy(&r[at..at + l]).into_owned();
-                            at += l;
-                            w
-                        })
-                        .collect();
-                    ((t, id, [b0, b1, b2]), ws, f, mine)
-                })
-                .collect();
+            let mut docs: Vec<(Doc, Vec<String>, u8, usize)> = Vec::new();
+            records(&format!("{tmp}/b{k}"), |r| {
+                let mut at = 0;
+                let mut g = || get(r, &mut at).unwrap_or(0);
+                let (t, id, b0, b1, b2, f, mine, nw) = (g() as u8, g() as i64, g(), g(), g(), g() as u8, g() as usize, g());
+                let ws = (0..nw)
+                    .map(|_| {
+                        let l = get(r, &mut at).unwrap_or(0) as usize;
+                        let w = String::from_utf8_lossy(&r[at..at + l]).into_owned();
+                        at += l;
+                        w
+                    })
+                    .collect();
+                docs.push(((t, id, [b0, b1, b2]), ws, f, mine));
+            })?;
             // (A feature once a block: one of several is in each of its, SPLIT.)
             docs.sort_unstable_by_key(|d| (d.0 .2[0], d.0 .0, d.0 .1));
             docs.dedup_by_key(|d| (d.0 .2[0], d.0 .0, d.0 .1));
@@ -385,14 +396,18 @@ impl Spill {
         // Each part's lists, written in its words' order; then all parts' merged in it.
         for i in 0..PARTS {
             let mut lists: rustc_hash::FxHashMap<String, Vec<u32>> = Default::default();
-            for r in records(&format!("{tmp}/w{i}"))? {
+            records(&format!("{tmp}/w{i}"), |r| {
                 let mut at = 0;
-                let v = get(&r, &mut at).unwrap_or(0) as u32;
-                let l = lists.entry(String::from_utf8_lossy(&r[at..]).into_owned()).or_default();
+                let v = get(r, &mut at).unwrap_or(0) as u32;
+                let w = String::from_utf8_lossy(&r[at..]);
+                let l = match lists.get_mut(w.as_ref()) {
+                    Some(l) => l,
+                    None => lists.entry(w.into_owned()).or_default(),
+                };
                 if l.last() != Some(&v) {
                     l.push(v);
                 }
-            }
+            })?;
             let mut lists: Vec<(String, Vec<u32>)> = lists.into_iter().collect();
             lists.sort_unstable_by(|a, b| a.0.cmp(&b.0));
             let mut out = std::io::BufWriter::new(std::fs::File::create(format!("{tmp}/s{i}"))?);
@@ -677,6 +692,24 @@ mod tests {
     }
     // A feature in two blocks side by side, once in each, and to check (SPLIT); one twice in
     // a block, once. In pack order, across the spill's buckets.
+    #[test]
+    fn a_spill_files_records_as_they_were() {
+        let p = std::env::temp_dir().join(format!("spill-{}", std::process::id())).to_str().unwrap().to_string();
+        // (None; and enough for a few frames.)
+        for n in [0u32, 200_000] {
+            let w = writer(&p).unwrap();
+            (0..n).for_each(|i| record(&w, format!("word{i}").as_bytes()).unwrap());
+            w.lock().unwrap().flush().unwrap();
+            let mut got = 0;
+            records(&p, |r| {
+                assert_eq!(r, format!("word{got}").as_bytes());
+                got += 1;
+            })
+            .unwrap();
+            assert_eq!(got, n);
+            assert!(!std::path::Path::new(&p).exists());
+        }
+    }
     #[test]
     fn a_feature_once_a_block_in_pack_order() {
         let dir = std::env::temp_dir().join(format!("words-test-{}", std::process::id()));
