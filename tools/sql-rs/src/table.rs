@@ -1343,8 +1343,9 @@ impl crate::vtab::Table for Pois {
                 0 if eq && binary(info, i) && !plan.contains(['n', 'I']) && ffi::sqlite3_vtab_in(info, i as c_int, -1) == 0 => ('n', false),
                 // (name in (…): each one by the name index, as one = is; SQLite tests it too.)
                 0 if eq && binary(info, i) && !plan.contains(['n', 'I']) && take_in(info, i) => ('I', false),
-                // (SQLite tests it: here, that there's one; and a like's start, for the name index, #1331.)
-                0 if op == LIKE && binary(info, i) && !plan.contains(['N', 'L']) => ('L', false),
+                // (SQLite tests it: here, that there's one; and a like's start, for the name index, #1331.
+                // One with none, '%flight%', isn't by it: said to be, an or of them read all a tag's rows once each.)
+                0 if op == LIKE && binary(info, i) && !plan.contains(['N', 'L']) && said(info, i).is_none_or(|l| crate::named::has_start(&l)) => ('L', false),
                 // (name match, #1331: by the name index's words; SQLite tests it too, so a read
                 // that isn't by them keeps only what it says.)
                 0 if op == ffi::SQLITE_INDEX_CONSTRAINT_MATCH as c_int && !plan.contains(['M', 'W', 'D']) => { matched = Some(i); ('M', false) }
