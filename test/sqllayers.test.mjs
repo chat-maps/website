@@ -1,7 +1,7 @@
 // The SQL page's map colours (js/sqlpage/layers.js): #624.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { layerColors, rowKnobs, PALETTE, DEFAULT, REST, MAP_MAX, mapCut } from "../js/sqlpage/layers.js";
+import { isBare, layerColors, rowKnobs, PALETTE, DEFAULT, REST, MAP_MAX, mapCut } from "../js/sqlpage/layers.js";
 
 test("layers: each layer a palette colour, in the order first seen; a row's color over its layer's", () => {
   const { colors, legend } = layerColors(["name", "layer", "shape"], [["a", "parks", "{}"], ["b", "stops", "{}"], ["c", "parks", "{}"], ["d", null, "{}"]]);
@@ -36,4 +36,12 @@ test("past what the map draws, the status says so", () => {
   assert.equal(mapCut(MAP_MAX), null);
   assert.equal(mapCut(MAP_MAX + 1), "map: the first 250,000");
   assert.ok(MAP_MAX >= 15000); // (Waterloo's every home, its example's)
+});
+
+test("a layer's row with only its shape and how it looks: nothing to show in the drawer", () => {
+  assert.ok(isBare(["shape"], ["{}"], 0));
+  assert.ok(isBare(["shape", "color", "opacity", "name"], ["{}", "red", 0.5, null], 0));
+  assert.ok(isBare(["lon", "lat"], [1, 2], -1));
+  assert.ok(!isBare(["shape", "name"], ["{}", "Grand River"], 0));
+  assert.ok(!isBare(["shape", "label"], ["{}", "home"], 0));
 });

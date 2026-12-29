@@ -8,7 +8,7 @@ import { toCSV, toGeoJSON, toSheets, shapeColumn } from "./export.js";
 import { paramsOf, strayParamsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape, linkHashOf } from "./params.js";
 import { chartable, lineChart } from "./chart.js";
 import { layerQueries } from "./ctes.js";
-import { layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
+import { isBare, layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
 import { coarseIn, metresPerPixel } from "../map/core/coarse.js";
 import { outlinesOf } from "./outlines.js";
 import { tinyDots } from "./tiny.js";
@@ -210,10 +210,12 @@ function start() {
       const fills = hits.filter((h) => h.layer.id === "rows-fill");
       return fills.length ? fills.reduce((a, b) => (span(b.geometry) < span(a.geometry) ? b : a)) : null;
     };
-    for (const id of SHAPES) {
-      map.on("mouseenter", id, () => (map.getCanvas().style.cursor = "pointer"));
-      map.on("mouseleave", id, () => (map.getCanvas().style.cursor = ""));
-    }
+    // (Not a layer's with nothing to show but itself, a circle, say: as the map under it.)
+    const under = (p) => {
+      const at = (box, layers) => map.queryRenderedFeatures(box, { layers }).filter((h) => !h.properties._bare);
+      const near = at([[p.x - 3, p.y - 3], [p.x + 3, p.y + 3]], SHAPES.slice(0, 3));
+      return pick(near.length ? near : at(p, SHAPES.slice(3)));
+    };
     // (The row under the pointer on the map: marked in the table, and scrolled to there, its
     // shape picked out; once a frame. A layer's of its own isn't in the table.)
     let over = -1, overQueued = null;
@@ -224,9 +226,8 @@ function start() {
         const q = overQueued;
         overQueued = null;
         if (!map.getLayer("rows") || !shown) return;
-        const near = q ? map.queryRenderedFeatures([[q.x - 3, q.y - 3], [q.x + 3, q.y + 3]], { layers: ["rows", "rows-dot", "rows-line"] }) : [];
-        const f = q && pick(near.length ? near : map.queryRenderedFeatures(q, { layers: ["rows-fill"] }));
-        const i = f?.properties.row ?? -1;
+        const i = (q && under(q))?.properties.row ?? -1;
+        map.getCanvas().style.cursor = i >= 0 ? "pointer" : "";
         if (i === over) return;
         over = i;
         const inTable = i >= 0 && !shown.layers.some((l) => i >= l.from && i < l.from + l.rows.length);
@@ -249,8 +250,7 @@ function start() {
           map.easeTo({ center: e.lngLat, zoom: Math.min(dense, map.getZoom() + 3) });
           return;
         }
-        const near = map.queryRenderedFeatures([[x - 3, y - 3], [x + 3, y + 3]], { layers: ["rows", "rows-dot", "rows-line"] });
-        const i = pick(near.length ? near : map.queryRenderedFeatures(e.point, { layers: ["rows-fill"] }))?.properties.row;
+        const i = under(e.point)?.properties.row;
         if (i == null || !shown) return unpick();
         drawer(i, e.lngLat);
         e.preventDefault();
@@ -678,6 +678,7 @@ function start() {
         const l = { layer: name, from, columns: m.columns, rows: m.rows, drawn: shapeColumn(m.columns, m.rows) };
         const { colors, legend } = coloursOf(m.columns, m.rows, { name, taken: to.taken });
         l.features = featuresOf(l, colors, room);
+        for (const f of l.features) if (isBare(l.columns, l.rows[f.properties.row - from], l.drawn)) f.properties._bare = true;
         l.legend = legend;
         to.taken.push(...legend.map((x) => x.color));
         to.layers.push(l);
