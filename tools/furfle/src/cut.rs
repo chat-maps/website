@@ -263,6 +263,45 @@ fn made_at() -> String {
     goblin_rs::iso(SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64))
 }
 
+/// The cut's own complete tag index (#877), of the blocks of its tiles, as they're kept here
+/// (trimmed: of what's left of them), made by goblin-rs tagixcut; what its index.json says of it.
+/// None: the build has none.
+fn tag_index(to: &Folder, index: &Value, tiles: &[TileAt], parts: &[u64]) -> Res<Option<Value>> {
+    if index["tagix"].is_null() {
+        return Ok(None);
+    }
+    progress("tag index", 0, 1);
+    let path = |f: &str| to.out.join(f);
+    let fail = |e: std::io::Error| format!("{}: {e}", to.out.display());
+    // (Each block: where it is, its length, its tile's place, its metadata's block + 1, or 0.)
+    let mut blocks = Vec::new();
+    for t in tiles {
+        let mut at = t.offset + t.head + t.way_names;
+        for p in t.parts.iter().flatten() {
+            if p.n > 0 {
+                let src = t.src_of(at);
+                let part = if src == 0 { 0 } else { ((src - 1) & ((1 << 20) - 1)) + 1 };
+                for v in [at, p.n, t.i, part] {
+                    blocks.extend_from_slice(&v.to_le_bytes());
+                }
+            }
+            at += p.n;
+        }
+    }
+    std::fs::write(path("tagix.in.bin"), blocks).map_err(fail)?;
+    std::fs::write(path("tagix.in.json"), json!({ "parts": parts, "dictionaries": index["dictionaries"] }).to_string()).map_err(fail)?;
+    step(&["tagixcut", &to.out.to_string_lossy()], &[])?;
+    let said: Value = serde_json::from_slice(&std::fs::read(path("tagix.out.json")).map_err(fail)?).map_err(|e| format!("tagix.out.json: {e}"))?;
+    for f in ["tagix.in.bin", "tagix.in.json", "tagix.out.json"] {
+        std::fs::remove_file(path(f)).map_err(fail)?;
+    }
+    for i in 0..said["parts"].as_array().map_or(0, |p| p.len()) {
+        to.made(&format!("tagix.{i}.bin"))?;
+    }
+    progress("tag index", 1, 1);
+    Ok(Some(said))
+}
+
 fn cut(o: Options) -> Res<()> {
     let began = Instant::now();
     let (goblin, names) = match (o.build, o.names_at) {
@@ -396,12 +435,16 @@ fn cut(o: Options) -> Res<()> {
         ids?
     };
     let copy = copy::keep(&trimmer, &index, &bigs, &progress)?;
+    let tagix = tag_index(&to, &index, &tiles, &bigs.parts)?;
     let _ = std::fs::remove_file(out.join("edits.tmp"));
     left.extend(copy.iter().flat_map(|c| c.left.clone()));
     let made = index.as_object_mut().ok_or("index.json: not one this reads")?;
     let columns = made.shift_remove("columns");
-    for k in ["kinds", "relations", "ways", "nodes", "meta"] {
+    for k in ["kinds", "relations", "ways", "nodes", "meta", "tagix"] {
         made.shift_remove(k);
+    }
+    if let Some(t) = tagix {
+        made.insert("tagix".into(), t);
     }
     if let Some(c) = &copy {
         made.insert("kinds".into(), c.said.clone());

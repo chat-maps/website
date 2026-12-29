@@ -302,6 +302,10 @@ pub fn main(args: Vec<String>) {
         relindex::cut_run(&args[2]);
         return;
     }
+    if args.len() == 3 && args[1] == "tagixcut" {
+        tagix::cut_run(&args[2]);
+        return;
+    }
     if args.len() == 3 && args[1] == "kindscut" {
         kinds::cut_run(&args[2]);
         return;

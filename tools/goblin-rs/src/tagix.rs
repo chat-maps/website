@@ -21,7 +21,9 @@
 //!
 //! The file, as one (in parts, tagix.N.bin, of at most PART_MAX; a piece in one part), each
 //! piece packed:
-//!   root: VERSION, F, blocks, BLOCK_PAGE, each block page's length; where the key pages
+//!   root: VERSION, F, blocks, BLOCK_PAGE, each block page's length, then each's first block's
+//!   place in the pack (its gap from the page before's; so an area's tiles' blocks are found
+//!   from their pages alone); where the key pages
 //!   start (from the root's end), how many, then each's first key (str) and length. Then the
 //!   block pages, the keys' sections (in any order: their pages say where), and the key pages,
 //!   in turn, from the root's end.
@@ -535,6 +537,11 @@ mod write {
         for p in &pages {
             put(&mut root, p.len() as u64);
         }
+        let mut prev = 0;
+        for page in blocks.chunks(sizes.block_page) {
+            put(&mut root, page[0].at - prev);
+            prev = page[0].at;
+        }
         put(&mut root, at);
         put(&mut root, key_pages.len() as u64);
         for (f, p) in &key_pages {
@@ -665,6 +672,38 @@ mod write {
         let Some(tiles) = index["tiles"].as_array() else { panic!("tagix: {dir}: its tiles in tiles.bin: run it before tilesbin.mjs") };
         let pack = crate::packparts::PackParts::of_index(dir, &index).expect("tagix: a packed sidecar only");
         let blocks = blocks_of(tiles);
+        let (m, total, parts) = index_of(dir, &blocks, &pack, started);
+        index["tagix"] = Value::Object(m);
+        let part = format!("{path}.part");
+        let mut text = String::new();
+        crate::themed::js_json(&mut text, &index);
+        std::fs::write(&part, text).unwrap();
+        std::fs::rename(&part, &path).unwrap();
+        println!("tagix: {:.2} MB in {parts} parts, in {:.0} s", total as f64 / 1e6, started.elapsed().as_secs_f64());
+    }
+
+    /// A region's cut's (furfle cut, #877), of the blocks it kept (trimmed of what misses the
+    /// region: what's left of them indexed): DIR/tagix.in.json says the tiles' pack's parts'
+    /// starts, and DIR/tagix.in.bin its blocks (at, len, tile, metadata's block + 1: u64s, LE).
+    /// tagix.N.bin written, and what its index.json is to say of them, in tagix.out.json.
+    pub fn cut_run(dir: &str) {
+        let started = std::time::Instant::now();
+        let input: Value = serde_json::from_slice(&std::fs::read(format!("{dir}/tagix.in.json")).unwrap()).unwrap();
+        crate::dicts::of_cut(&input, dir);
+        let starts: Vec<u64> = input["parts"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap()).collect();
+        let pack = crate::packparts::PackParts { list: starts.iter().enumerate().map(|(i, &s)| (format!("{dir}/tiles.{i}.pack"), s)).collect() };
+        let raw = std::fs::read(format!("{dir}/tagix.in.bin")).unwrap();
+        let u = |b: &[u8]| u64::from_le_bytes(b.try_into().unwrap());
+        let blocks: Vec<BlockAt> = raw.chunks_exact(32).map(|b| BlockAt { at: u(&b[0..8]), len: u(&b[8..16]), tile: u(&b[16..24]), part: u(&b[24..32]) }).collect();
+        let (mut m, total, parts) = index_of(dir, &blocks, &pack, started);
+        m.insert("region".into(), true.into());
+        std::fs::write(format!("{dir}/tagix.out.json"), Value::Object(m).to_string()).unwrap();
+        println!("tagix: {:.2} MB in {parts} parts, in {:.0} s", total as f64 / 1e6, started.elapsed().as_secs_f64());
+    }
+
+    /// The index of these blocks, read from `pack`: tagix.N.bin written in DIR, and what
+    /// index.json says of them, their bytes in all, and how many parts.
+    fn index_of(dir: &str, blocks: &[BlockAt], pack: &crate::packparts::PackParts, started: std::time::Instant) -> (Map<String, Value>, u64, usize) {
         let part_max = std::env::var("PART_MAX").ok().and_then(|v| v.parse::<f64>().ok()).unwrap_or(4e6) as usize;
         let tmp = format!("{dir}/tagix.tmp");
         let _ = std::fs::remove_dir_all(&tmp);
@@ -770,13 +809,7 @@ mod write {
         assert!(bad.is_empty(), "tagix: {} of {} looked up aren't as indexed: {:?}", bad.len(), sample.len(), &bad[..bad.len().min(5)]);
         println!("tagix: {} values looked up, as indexed", sample.len());
         m.insert("pointers".into(), pointers.into());
-        index["tagix"] = Value::Object(m);
-        let part = format!("{path}.part");
-        let mut text = String::new();
-        crate::themed::js_json(&mut text, &index);
-        std::fs::write(&part, text).unwrap();
-        std::fs::rename(&part, &path).unwrap();
-        println!("tagix: {:.2} MB in {} parts, in {:.0} s", total as f64 / 1e6, starts.len(), started.elapsed().as_secs_f64());
+        (m, total, starts.len())
     }
 }
 
@@ -787,6 +820,8 @@ pub struct Root {
     pub blocks: u64,
     pub block_page: u64,
     pub block_pages: Vec<(u64, u64)>,
+    /// Each block page's first block's place in the pack.
+    pub page_at: Vec<u64>,
     pub key_pages: Vec<(String, u64, u64)>,
 }
 impl Root {
@@ -805,6 +840,12 @@ impl Root {
             block_pages.push((at, n));
             at += n;
         }
+        let mut page_at = Vec::with_capacity(block_pages.len());
+        let mut prev = 0;
+        for _ in 0..block_pages.len() {
+            prev += r.u()?;
+            page_at.push(prev);
+        }
         let mut at = root_len + r.u()?;
         let mut key_pages = Vec::new();
         for _ in 0..r.u()? {
@@ -812,12 +853,18 @@ impl Root {
             key_pages.push((f, at, n));
             at += n;
         }
-        Ok(Root { blocks, block_page, block_pages, key_pages })
+        Ok(Root { blocks, block_page, block_pages, page_at, key_pages })
     }
     /// The key page a key would be in.
     pub fn key_page_of(&self, key: &str) -> Option<usize> {
         let i = self.key_pages.partition_point(|p| p.0.as_str() <= key);
         i.checked_sub(1)
+    }
+    /// The block pages that may have blocks starting in the pack from `at` to before `end`.
+    pub fn pages_between(&self, at: u64, end: u64) -> std::ops::Range<usize> {
+        let first = self.page_at.partition_point(|&a| a <= at).max(1) - 1;
+        let last = self.page_at.partition_point(|&a| a < end);
+        first..last.max(first)
     }
     /// The block page a block is in, and its first block.
     pub fn block_page_of(&self, block: u32) -> (usize, u32) {
@@ -1162,6 +1209,11 @@ mod tests {
         let (p, first) = g.root.block_page_of(23);
         let page = block_page(&g.piece(g.root.block_pages[p])).unwrap();
         assert_eq!(page[(23 - first) as usize], BlockAt { at: 2307, len: 113, tile: 7, part: 2 });
+        // (Blocks i start at 100 i + 7, five a page.)
+        assert_eq!(g.root.page_at, [7, 507, 1007, 1507, 2007, 2507, 3007, 3507]);
+        assert_eq!(g.root.pages_between(2307, 2400), 4..5);
+        assert_eq!(g.root.pages_between(2000, 2600), 3..6);
+        assert_eq!(g.root.pages_between(0, 5), 0..0);
     }
 
     #[test]

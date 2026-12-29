@@ -130,6 +130,9 @@ struct Kinds {
 struct TagParts {
     parts: Vec<u64>,
     root: u64,
+    /// (The complete index's: a region's cut's own, of its blocks, furfle cut's.)
+    #[serde(default)]
+    region: bool,
 }
 #[derive(Deserialize)]
 struct Parts {
@@ -252,6 +255,16 @@ fn together<T>(each: Vec<T>, bytes: impl Fn(&T) -> u64) -> Vec<Vec<T>> {
     out
 }
 /// Each feature once.
+/// Whether a block number is in these ranges (from, to before; in order).
+fn in_ranges(r: &[(u32, u32)], b: u32) -> bool {
+    let i = r.partition_point(|x| x.1 <= b);
+    r.get(i).is_some_and(|x| x.0 <= b)
+}
+/// Whether any of these ranges meets [from, to).
+fn meets_any(r: &[(u32, u32)], from: u32, to: u32) -> bool {
+    let i = r.partition_point(|x| x.1 <= from);
+    r.get(i).is_some_and(|x| x.0 < to)
+}
 fn once(rows: impl Iterator<Item = Row>) -> Vec<Row> {
     let mut seen = HashSet::new();
     rows.filter(|r| { let r = r.rec(); seen.insert((r.t, r.id)) }).collect()
@@ -391,6 +404,9 @@ const TILES: usize = 0;
 const COPY: usize = 1;
 const PIECES: usize = 2;
 const TAGIX: usize = 3;
+/// A small area's tiles to read past which the complete tag index is asked first: its root,
+/// a key's page, table and chunk, and a page of blocks, about.
+const TAGIX_WORTH: u64 = 6 * REQUEST;
 /// About what one of the tiles' blocks is, packed (#1375's: 16 kB before packing).
 const TILE_BLOCK_BYTES: u64 = 12_000;
 const PIECES_MOST: usize = 4;
@@ -1021,7 +1037,15 @@ impl Data {
                     walks.push(Walk { i, tags, by, parts, kinds: Vec::new(), refs: Vec::new(), blocks: Vec::new() });
                 },
                 None if anywhere => out[i] = self.by_index(&[tags], area, points, u64::MAX, dates)?.remove(0),
-                None if small => {}
+                // (A small area's tiles, unless the complete index finds the blocks with the tag
+                // for less: worth its few reads.)
+                None if small => if let (Some(p), true) = (&parts, self.tagix().is_some() && dates.is_none()) {
+                    let most = self.cost(TILES, p);
+                    // (Its blocks at most half the tiles': what it reads itself is the rest, about.)
+                    if most > TAGIX_WORTH {
+                        out[i] = self.by_tagix(&[tags], area, points, most / 2)?.remove(0);
+                    }
+                },
                 None => {
                     let most = self.cost(TILES, &self.parts_wanted(&self.tiles(area)?, &[tags], area)?.remove(0).concat());
                     // (The index's root alone may be a good part of that.)
@@ -1323,10 +1347,11 @@ impl Data {
         let best = found.flatten().min_by_key(Vec::len).filter(|b| b.len() * 4 < all.len());
         best.map_or(Ok(None), |b| Ok(self.by_blocks(&[(&b, tags)], area, points, u64::MAX, dates)?.remove(0)))
     }
-    /// The complete tag index (#877), if it's one to use: not of a region's cut (furfle cut
-    /// doesn't make one yet), and of blocks that say where their huge shapes are (goblin-15).
+    /// The complete tag index (#877), if it's one to use: a region's cut's own (not one it
+    /// has of the build's, whose blocks it hasn't all), of blocks that say where their huge
+    /// shapes are (goblin-15).
     fn tagix(&self) -> Option<&TagParts> {
-        self.tagix.as_ref().filter(|_| self.region.is_none() && self.placed)
+        self.tagix.as_ref().filter(|t| self.region.is_none() == !t.region && self.placed)
     }
     fn tagix_read(&self, spans: &[(u64, u64)]) -> Res<Vec<Vec<u8>>> {
         let ix = self.tagix().ok_or("this map's data has no complete tag index")?;
@@ -1341,6 +1366,11 @@ impl Data {
     /// that may have it, anywhere. (A value as the index has it: of a key with many, its
     /// hash's; folded, with those that fold the same, but for exact ones, which `=` is.)
     pub fn tagix_lists(&self, tags: &[&Tag]) -> Res<Vec<Vec<u32>>> {
+        self.tagix_lists_in(tags, None)
+    }
+    /// The same, of blocks in these ranges of their numbers (None: all): a long list's runs
+    /// that are all outside them not read.
+    fn tagix_lists_in(&self, tags: &[&Tag], within: Option<&[(u32, u32)]>) -> Res<Vec<Vec<u32>>> {
         let root = self.tagix_root()?;
         let root_len = self.tagix().unwrap().root;
         // (Their keys' pages: a list's part's "~" key's too.)
@@ -1399,7 +1429,10 @@ impl Data {
             let got = self.tagix_read(&longs.iter().map(|l| l.1).collect::<Vec<_>>())?;
             let mut runs: Vec<(usize, u32, (u64, u64))> = Vec::new();
             for ((i, (at, n)), raw) in longs.iter().zip(got) {
-                runs.extend(tagix::runs(&raw, at + n)?.into_iter().map(|(f, a, n)| (*i, f, (a, n))));
+                let all = tagix::runs(&raw, at + n)?;
+                // (A run's blocks: from its first to before the next's.)
+                let ends: Vec<u32> = all.iter().skip(1).map(|r| r.0).chain([u32::MAX]).collect();
+                runs.extend(all.into_iter().zip(ends).filter(|((f, ..), end)| within.is_none_or(|w| meets_any(w, *f, *end))).map(|((f, a, n), _)| (*i, f, (a, n))));
             }
             let got = self.tagix_read(&runs.iter().map(|r| r.2).collect::<Vec<_>>())?;
             for ((i, f, _), raw) in runs.iter().zip(got) {
@@ -1409,18 +1442,45 @@ impl Data {
         for l in &mut out {
             l.sort_unstable();
             l.dedup();
+            if let Some(w) = within {
+                l.retain(|&b| in_ranges(w, b));
+            }
         }
         Ok(out)
+    }
+    /// The block numbers of the area's tiles, as ranges (from, to before), if it's one whose
+    /// tiles are few to list; None: all of them may be. (Read from the block pages its tiles'
+    /// places in the pack are on: the index's blocks are in the pack's order.)
+    fn area_blocks(&self, area: &Area) -> Res<Option<Vec<(u32, u32)>>> {
+        if self.anywhere(area) || self.pieces_in(area) > PIECES_MOST {
+            return Ok(None);
+        }
+        let root = self.tagix_root()?;
+        let spans: Vec<(u64, u64)> = self.tiles(area)?.iter().map(|t| (t.offset, t.end())).collect();
+        let pages: BTreeSet<usize> = spans.iter().flat_map(|&(a, e)| root.pages_between(a, e)).collect();
+        let pages: Vec<usize> = pages.into_iter().collect();
+        let got = self.tagix_read(&pages.iter().map(|&p| root.block_pages[p]).collect::<Vec<_>>())?;
+        let mut ranges: Vec<(u32, u32)> = Vec::new();
+        for (p, raw) in pages.iter().zip(got) {
+            for (j, b) in tagix::block_page(&raw)?.into_iter().enumerate() {
+                if spans.iter().any(|&(a, e)| b.at >= a && b.at < e) {
+                    let n = (*p as u64 * root.block_page) as u32 + j as u32;
+                    match ranges.last_mut() {
+                        Some(r) if r.1 == n => r.1 = n + 1,
+                        _ => ranges.push((n, n + 1)),
+                    }
+                }
+            }
+        }
+        Ok(Some(ranges))
     }
     /// Of these blocks, those whose tiles may be in the area, if it's one whose tiles are few
     /// to list: else them all. (A block's place in the index doesn't say where it is.)
     fn near(&self, blocks: &[u32], area: &Area) -> Res<Vec<u32>> {
-        if self.anywhere(area) || self.pieces_in(area) > PIECES_MOST {
-            return Ok(blocks.to_vec());
-        }
-        let at = self.tagix_at(blocks)?;
-        let tiles: HashSet<u64> = self.tiles(area)?.iter().map(|t| t.i).collect();
-        Ok(blocks.iter().zip(at).filter(|(_, b)| tiles.contains(&b.tile)).map(|(n, _)| *n).collect())
+        Ok(match self.area_blocks(area)? {
+            Some(w) => blocks.iter().copied().filter(|&b| in_ranges(&w, b)).collect(),
+            None => blocks.to_vec(),
+        })
     }
     /// Where these blocks are (by their numbers, in order), by the index's block pages.
     fn tagix_at(&self, blocks: &[u32]) -> Res<Vec<tagix::BlockAt>> {
@@ -1459,14 +1519,14 @@ impl Data {
         if all.is_empty() {
             return Ok(out);
         }
-        let mut found = self.tagix_lists(&all)?.into_iter();
+        let within = self.area_blocks(area)?;
+        let mut found = self.tagix_lists_in(&all, within.as_deref())?.into_iter();
         for (i, tags) in each.iter().enumerate() {
             let Some(best) = found.by_ref().take(tags.len()).min_by_key(Vec::len) else { continue };
             // (Before their places are read: about what a block is.)
             if (best.len() as u64).saturating_mul(TILE_BLOCK_BYTES) > most.saturating_mul(2) {
                 continue;
             }
-            let best = self.near(&best, area)?;
             if self.tagix_at(&best)?.iter().map(|b| b.len).sum::<u64>() <= most {
                 out[i] = Some(self.tix_rows(&best, tags, area, points)?);
             }
@@ -1632,6 +1692,15 @@ impl Data {
                 if tags.iter().any(|t| index.has_all(t)) {
                     return Ok(None);
                 }
+            }
+        }
+        // (Nor one the complete index finds in a part of its tiles: those blocks alone.)
+        if self.tagix().is_some() && !tags.is_empty() {
+            let within = self.area_blocks(&area)?;
+            let best = self.tagix_lists_in(&tags.iter().collect::<Vec<_>>(), within.as_deref())?.into_iter().map(|l| l.len()).min().unwrap_or(0) as u64;
+            let all: u64 = tiles.iter().map(|t| t.end() - t.offset).sum();
+            if best * TILE_BLOCK_BYTES * 4 < all {
+                return Ok(None);
             }
         }
         Ok(Some((area, tiles)))
