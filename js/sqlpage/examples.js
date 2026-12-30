@@ -33,6 +33,22 @@ where r.tags ->> 'highway' is not null and r.name not like 'weber street%'
 group by r.name order by r.name`,
   },
   {
+    label: "…then as points: where streets meet Weber",
+    shows: "map",
+    sql: `with weber as (
+  select osm, shared_nodes from pois
+  where tags ->> 'highway' is not null and name like 'weber street%'
+    and within(geom, 'Region of Waterloo')
+)
+select distinct r.name, json_object('type', 'Point', 'coordinates', json(a.value)) as geom
+from weber w
+join pois r on shared_node_count(w.osm, r.osm) > 0
+join json_each(w.shared_nodes) a
+join json_each(r.shared_nodes) b on a.value = b.value
+where r.tags ->> 'highway' is not null and r.name not like 'weber street%'
+order by r.name`,
+  },
+  {
     label: "every address on a street",
     shows: "map",
     sql: `select address, lon, lat

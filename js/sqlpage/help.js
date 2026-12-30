@@ -28,7 +28,7 @@ export const TABLES = {
       ["edited", "When it was last edited: <code>2026-12-26T04:22:18Z</code> if within 30 days of the data, else the day, <code>2022-04-17</code>. Null if not known. Not in <code>select *</code>."],
       ["version", "Its OSM version as of that edit. Not in <code>select *</code>."],
     ],
-    examples: ["an address", "every address on a street", "every street that crosses Weber", "every 10 King Street in Toronto", "Waterloo's biggest parks", "ski runs in The Blue Mountains, by ski area and difficulty", "Waterloo's longest streets", "Paris cafés with outdoor seating", "dead ends in Waterloo", "where roads cross railways in Kitchener", "a name", "Canadian Tire in Ontario, by kind", "Kitchener's Tim Hortons, the slow way", "Kitchener's Tim Hortons, the quick way", "any five Tim Hortons", "public libraries in the Region of Waterloo", "the best-known Waterloos"],
+    examples: [],
   },
 };
 
@@ -179,21 +179,50 @@ function highlight(sql) {
 }
 
 // The pages, in the sidebar's order: [id, its label, its section].
+// The ways to find things in pois, each a page of examples, one building on the last; then
+// how features connect. (Their titles, ledes and roadmap lines: Claude's rough draft, for
+// Colin to rewrite.)
+const GUIDES = {
+  tags: {
+    title: "By tag and place",
+    lede: "Most queries pick features by a tag and a place, as the start page's does. These build on that.",
+    examples: ["Waterloo's biggest parks", "public libraries in the Region of Waterloo", "Paris cafés with outdoor seating", "ski runs in The Blue Mountains, by ski area and difficulty", "Waterloo's longest streets"],
+  },
+  names: {
+    title: "By name",
+    lede: "A name can find features without a tag, and without a place.",
+    examples: ["a name", "the best-known Waterloos", "any five Tim Hortons", "Kitchener's Tim Hortons, the slow way", "Kitchener's Tim Hortons, the quick way", "Canadian Tire in Ontario, by kind"],
+  },
+  addresses: {
+    title: "By address",
+    lede: "<code>address match</code> finds a feature by its address.",
+    examples: ["an address", "every address on a street", "every 10 King Street in Toronto"],
+  },
+  connections: {
+    title: "How features connect",
+    lede: "Roads, railways and paths meet where they share an OSM node. <code>intersects()</code> says whether two shapes touch; <code>shared_nodes</code> says where they're joined.",
+    examples: ["every street that crosses Weber", "…then as points: where streets meet Weber", "where roads cross railways in Kitchener", "dead ends in Waterloo"],
+  },
+};
 const PAGES = [
   ["start", "Start here"],
   ...Object.keys(TABLES).map((t) => [t, t]),
+  ...["tags", "names", "addresses"].map((g) => [g, GUIDES[g].title]),
+  ["connections", GUIDES.connections.title, "Going further"],
   ["relations", "Relations", "Going further"], ["functions", "Places & geometry", "Going further"], ["styling", "Map styling", "Going further"], ["advanced", "Advanced examples", "Going further"],
   ["osm", "Finding things in OSM", "Reference"], ["params", "Parameters", "Reference"], ["budget", "The read budget", "Reference"], ["meta", "About the data", "Reference"],
 ];
 // Start here's roadmap: its steps after the tables, each its pages, with a line each.
 // (Claude's rough draft of the headings and lines, for Colin to rewrite.)
 const ROADMAP = [
-  ["Go further", [["relations", "Routes, boundaries and what they're made of."], ["functions", "Lengths, areas, distances, and what's inside what."], ["styling", "Colours, labels and widths on the map."], ["advanced", "Bigger queries, built up a step at a time."]]],
+  ["Finding things", [["tags", "Features by what they are and where."], ["names", "Features by name, anywhere."], ["addresses", "Features by address."]]],
+  ["Go further", [["connections", "Where roads and paths meet."], ["relations", "Routes, boundaries and what they're made of."], ["functions", "Lengths, areas, distances, and what's inside what."], ["styling", "Colours, labels and widths on the map."], ["advanced", "Bigger queries, built up a step at a time."]]],
   ["When you're stuck", [["osm", "What OSM calls the thing you're after."], ["params", "Inputs for a query: :place."], ["budget", "Why a query stopped, and how to let it read more."], ["meta", "How recent the data is, and where it's from."]]],
 ];
 // Each page's examples, by label (examples.js's: test/sqlhelp.test.mjs).
 export const PAGE_EXAMPLES = {
   ...Object.fromEntries(Object.entries(TABLES).map(([t, d]) => [t, d.examples])),
+  ...Object.fromEntries(Object.entries(GUIDES).map(([g, d]) => [g, d.examples])),
   osm: ["Kitchener's commonest amenities", "…then list one of them: Kitchener's places of worship", "what tags Kitchener's cafés have", "Kitchener's cafés, by cuisine", "every tag of each thing named Kitchener City Hall"],
   functions: ["Drawing the shape of Canada", "how many homes are within 500 m of each ION station", "playgrounds within 200 m of the Iron Horse Trail", "Kitchener's neighbourhoods with the most cafés", "Kitchener's neighbourhoods with no playground", "Waterloo homes, coloured by how far they are from a bus stop"],
   styling: ["Kitchener's parks, on the map", "the London Underground", "cafés in each Paris arrondissement", "ski runs in The Blue Mountains, on the map", "Kitchener's parks and bus stops, in its boundary", "Kitchener's neighbourhoods, coloured by their playgrounds", "Kitchener's bus routes, in their own colours", "dams and weirs on the Grand River", "Kitchener's libraries, 1 km around each, and the schools inside"],
@@ -282,7 +311,11 @@ const legend = () => el("p", "help-legend", `<span class="read">Green</span>: li
     const tb = el("tbody");
     for (const [c, what, tag] of d.cols) tb.append(el("tr", "", `<td>${esc(c)}</td><td>${what}</td><td>${tag ? `<span class="help-tag k">${TAG[tag][1]}</span>` : `<span class="help-tag f">checked after</span>`}</td>`));
     t.append(tb);
-    parts.push(t, el("h5", "", "Examples"), legend(), ...examplesOf(id));
+    parts.push(t);
+    if (examplesOf(id).length) parts.push(el("h5", "", "Examples"), legend(), ...examplesOf(id));
+  } else if (GUIDES[id]) {
+    const d = GUIDES[id];
+    parts.push(el("h3", "", esc(d.title)), el("p", "help-lede", d.lede), legend(), ...examplesOf(id));
   } else if (id === "functions") {
     parts.push(el("h3", "", "Places & geometry"));
     parts.push(el("p", "help-lede", "<code>pois</code> has <code>geom</code>, its row's point as GeoJSON, and <code>shape</code>, its outline or line. So what can you do with them?"));
