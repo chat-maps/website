@@ -93,6 +93,14 @@ export const HANGUL_FINALS = ["ᄀ", "ᄁ", "ᄀᄉ", "ᄂ", "ᄂᄌ", "ᄂᄒ",
 const finals = (s) => s.replace(/[\u11A8-\u11C2]/g, (c) => HANGUL_FINALS[c.charCodeAt(0) - 0x11a8]);
 export const norm = (s) => ` ${finals(String(s).normalize("NFKD").replace(ACCENTED, "$1")).toLowerCase().replace(/['’`]/g, "").replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim()} `;
 
+/** What's after each apostrophe within a word, where that's a word too (#1438): "Orsay" of
+ *  "Musée d'Orsay", which norm has as "dorsay". Not one letter ("Horton's"), nor after an o or
+ *  a g: Uzbek's letters ("ko'chasi"), and O'Brien. (goblin-rs words.rs after_apostrophes.) */
+export const afterApostrophes = (v) => [...v.matchAll(/(\p{Alphabetic})['’`](?=\p{Alphabetic}{2})/gu)].filter((m) => !/[og]/i.test(m[1])).map((m) => v.slice(m.index + m[0].length));
+/** What a name says, for a norm to be looked for in it: its own, then from each word after an
+ *  apostrophe on (" musee dorsay  orsay "). */
+export const normSaid = (v) => norm(v) + afterApostrophes(v).map(norm).join("");
+
 // Relations that group others (all a line's routes, a lake's parts): their
 // members say it better. And ones that aren't a thing on the ground (a
 // country's land, a treaty, a country's default speeds and holidays), whose
@@ -113,7 +121,7 @@ const FILTERS = {
   // Named (by any of its names), or branded, `name` as whole words (js/map/core/data.js findNamed).
   name: (name) => {
     const want = norm(name);
-    const says = (v) => typeof v === "string" && norm(v).includes(want);
+    const says = (v) => typeof v === "string" && normSaid(v).includes(want);
     return (tags) => NAME_KEYS.some((k) => says(tags[k])) || says(tags.brand);
   },
   // Places to pin by name: not streets, stops or crossings (highway=*,

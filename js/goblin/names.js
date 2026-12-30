@@ -3,7 +3,7 @@
 // two, not the tiles. Every key starts with its area's ("0a~": a part of the planet,
 // tools/goblin/areas.mjs, #346), and a block is a zstd frame of its own (an older
 // build's: with its part's dictionary). What the build and the reader share, and the reader.
-import { norm } from "../shared/filters.js";
+import { norm, afterApostrophes } from "../shared/filters.js";
 import { zstdDecoder } from "./zstd.js";
 import { unpack } from "./unpack.js";
 import { blockText } from "./blockcols.js";
@@ -79,7 +79,8 @@ export const areaKey = (i) => `${i.toString(36).padStart(2, "0")}~`;
 const CJK = /[぀-ヿ㐀-鿿豈-﫿가-힯]/;
 let segmenter = null;
 
-/** A name's keys: from each of its words on ("egg fountain", "fountain"); text
+/** A name's keys: from each of its words on ("egg fountain", "fountain"), and from each word
+ *  after an apostrophe (#1438: "orsay", of "Musée d'Orsay"); text
  *  written without spaces from each word Intl.Segmenter finds in it. */
 export function nameKeys(v) {
   const t = norm(v).trim();
@@ -91,6 +92,7 @@ export function nameKeys(v) {
   } else {
     const ws = t.split(" ");
     ws.forEach((_, i) => out.add(ws.slice(i).join(" ")));
+    for (const a of afterApostrophes(v)) out.add(norm(a).trim());
   }
   return [...out];
 }

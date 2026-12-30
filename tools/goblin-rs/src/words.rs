@@ -69,6 +69,24 @@ pub fn cjk(c: char) -> bool {
 }
 /// A normalized name's words (#1331): by its spaces; and of a run of CJK, each character and
 /// each two side by side, so that any two of a name's ("渋谷" of "渋谷駅前") are words of it.
+/// What's after each apostrophe within a word, where that's a word too (#1438): "Orsay" of
+/// "Musée d'Orsay", "Angelo" of "Castel Sant'Angelo" (norm drops the apostrophe: "dorsay").
+/// Not one letter ("Horton's"), nor after an o or a g: Uzbek's letters oʻ and gʻ are written
+/// so ("ko'chasi"), and it's no loss to O'Brien. (js/shared/filters.js afterApostrophes.)
+pub fn after_apostrophes(v: &str) -> impl Iterator<Item = &str> {
+    v.char_indices().filter(|&(_, c)| matches!(c, '\'' | '’' | '`')).filter_map(|(i, c)| {
+        let (before, after) = (v[..i].chars().next_back()?, &v[i + c.len_utf8()..]);
+        let mut next = after.chars();
+        (before.is_alphabetic() && !matches!(before, 'o' | 'O' | 'g' | 'G') && next.next()?.is_alphabetic() && next.next()?.is_alphabetic()).then_some(after)
+    })
+}
+/// A name's words, `norm` its rule: tokens', and each one after an apostrophe.
+pub fn name_words(v: &str, norm: impl Fn(&str) -> String) -> Vec<String> {
+    let mut out = tokens(&norm(v));
+    out.extend(after_apostrophes(v).filter_map(|a| tokens(&norm(a)).into_iter().next()));
+    out
+}
+
 /// An address as pois' address column says it, of its tags: its number and street, its city,
 /// and the town and region the build found it in (goblin-rs themed, @town and @region) where
 /// its city isn't that town: "35 Dekay Street, Kitchener, Ontario". None: no number and street.
@@ -95,6 +113,13 @@ pub const ADDRESS: char = '\u{2}';
 /// An address's words (its text as norm makes it: "35 dekay street kitchener"): each marked,
 /// and a street's kinds and directions as their abbreviations, so that "st" is "street".
 pub fn address_words(t: &str) -> Vec<String> {
+    address_words_of(tokens(t))
+}
+/// The same, of what an address is, not of what's asked: with each word after an apostrophe.
+pub fn address_words_in(v: &str, norm: impl Fn(&str) -> String) -> Vec<String> {
+    address_words_of(name_words(v, norm))
+}
+fn address_words_of(ws: Vec<String>) -> Vec<String> {
     let short = |w: &str| match w {
         "street" => "st", "avenue" => "ave", "road" => "rd", "drive" => "dr", "boulevard" => "blvd",
         "crescent" => "cres", "court" => "ct", "place" => "pl", "lane" => "ln", "highway" => "hwy",
@@ -103,7 +128,7 @@ pub fn address_words(t: &str) -> Vec<String> {
         _ => w,
     }
     .to_string();
-    let mut out: Vec<String> = tokens(t).iter().map(|w| format!("{ADDRESS}{}", short(w))).collect();
+    let mut out: Vec<String> = ws.iter().map(|w| format!("{ADDRESS}{}", short(w))).collect();
     out.sort_unstable();
     out.dedup();
     out
