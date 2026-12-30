@@ -79,6 +79,13 @@ pub const EACH: &str = "each row of a count is wanted";
 type Key = (Vec<Tag>, Option<[u64; 4]>, Option<String>, Option<String>, Option<Dates>);
 /// A plan's: no column asked for says where a row is, or its shape (Area's bare).
 const BARE: c_int = 16;
+/// A plan's: its rows are asked for the values of tags alone (or for nothing), so those with the
+/// same are alike (#1477).
+const ALIKE: c_int = 32;
+/// And one's: that it's asked how many of each there are (COUNT).
+const COUNTED: c_int = 64;
+/// The most rows given by the tag index's counts one by one: more are read, or over the budget.
+const ALIKE_MOST: u64 = 1 << 20;
 /// Those columns; and members and parents, few queries'.
 const PLACED: [c_int; 11] = [LON, LAT, GEOM, SHAPE, MEMBERS, PARENTS, HANDED, SHAPE_AS_BYTES, AREA, LENGTH, NODES];
 const CALLED_KEPT: usize = 4;
@@ -213,6 +220,9 @@ pub struct Engine {
     /// Whether the query is a count that tagsql.rs made a sum: a Scan's rows are given a part of
     /// them at a time, till a column of one is asked for.
     pub counts: AtomicBool,
+    /// Whether nothing in the statement tells one row from another but its columns' values
+    /// (tagsql::rows_alike).
+    pub alike: AtomicBool,
     limited: AtomicBool,
     /// Whether it may, whatever it joins: lookups by id ahead of those asked for are few.
     careful: AtomicBool,
@@ -245,7 +255,7 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, careful: AtomicBool::new(false), lists: Default::default(), by_names: Default::default(), no_names: AtomicBool::new(false), data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), bare: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), dated: Default::default(), near: Default::default(), shares: Default::default(), words: Once::default() }
+        Engine { host, careful: AtomicBool::new(false), lists: Default::default(), by_names: Default::default(), no_names: AtomicBool::new(false), data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), bare: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), alike: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), dated: Default::default(), near: Default::default(), shares: Default::default(), words: Once::default() }
     }
 
     /// The name index, read at the first asking.
@@ -1315,6 +1325,8 @@ pub struct Cursor {
     bare: Option<Vec<(Arc<str>, u8, i64)>>,
     /// Of a count by the word index's lists (%): its one row's _count.
     counted: Option<i64>,
+    /// Of rows by the tag index's counts: the tag they were asked by.
+    by: Option<String>,
 }
 impl Cursor {
     /// The count it's at, if its rows are counted.
@@ -1437,7 +1449,9 @@ impl crate::vtab::Table for Pois {
             u.omit = ours as u8;
             each |= !ours && c.iColumn < VALUES && !"lk".contains(l);
         }
-        ii.idxNum = if each { TESTED } else { 0 } | if PLACED.iter().all(|c| ii.colUsed & (1 << c) == 0) { BARE } else { 0 };
+        ii.idxNum = if each { TESTED } else { 0 } | if PLACED.iter().all(|c| ii.colUsed & (1 << c) == 0) { BARE } else { 0 }
+            // (A has_tag's tags: whether they're asked for besides, rows_alike says, or a count's column().)
+            | if ii.colUsed & ((1 << VALUES) - 1) & !(1 << TAG | 1 << COUNT | (plan.contains('h') as u64) << TAGS) == 0 { ALIKE } else { 0 } | if ii.colUsed & (1 << COUNT) != 0 { COUNTED } else { 0 };
         let tag = plan.contains(['t', 'T', 'h']);
         let place = plan.contains(['s', 'w', 'c', 'i', 'x', 'X', 'y', 'Y', 'a', 'A', 'b', 'B']);
         // (By its id: only with no place, whose rows are read once for a join's every id.)
@@ -1496,7 +1510,8 @@ impl crate::vtab::Table for Pois {
     }
 
     unsafe fn filter(self, e: &'static Engine, c: &mut Cursor, order: c_int, plan: &[u8], args: &[Value]) -> Res<()> {
-        let (without, order) = (order & BARE != 0, order & !BARE);
+        let (without, alike, counted) = (order & BARE != 0, order & ALIKE != 0, order & COUNTED != 0);
+        let order = order & !(BARE | ALIKE | COUNTED);
         *c = Cursor { without, keys: e.keys.lock().unwrap().clone(), tested: order & TESTED != 0, ..Cursor::default() };
         let (mut asked, mut place, mut reach, mut id, mut name) = (Tagged::default(), None, None, None, None);
         let (mut near, mut shares) = (None, None);
@@ -1707,6 +1722,25 @@ impl crate::vtab::Table for Pois {
                 return Ok(());
             }
         }
+        // (What values a tag has, anywhere, and how many features have each: the tag index says, #1477.)
+        let counts = e.counts.load(Relaxed);
+        let more = id.is_some() || name.is_some() || has_name || like.is_some() || names_in.is_some() || matching.is_some() || near.is_some() || dates.any() || place.is_some() || reach.is_some() || b.0.is_some();
+        if alike && !more && order == 0 && c.keys.len() < 2 && !e.sharing() && (counts || e.alike.load(Relaxed)) {
+            let each = asked.clone().each();
+            if let [(tags, by)] = &each[..] {
+                if tags.len() < 2 && (counts || !tags.is_empty() || !c.keys.is_empty()) {
+                    c.asked = Asked::new(&each, false);
+                    let found = e.data()?.counted(tags.first(), c.keys.first().map(|k| &**k), counts && !counted).map_err(|err| c.advise(e, err))?;
+                    if let Some(found) = found.filter(|f| counts || f.iter().map(|v| v.1).sum::<u64>() <= ALIKE_MOST) {
+                        e.asks("pois", format!("{} by the tag index's counts", key_of(&each)), false, None, None);
+                        // (The last first.)
+                        c.groups = Some(found.into_iter().rev().map(|(v, n)| (c.keys.iter().map(|_| v.clone()).collect(), n)).collect());
+                        (c.counts, c.by) = (counts, by.clone());
+                        return Ok(());
+                    }
+                }
+            }
+        }
         if asked.none() && place.is_none() && reach.is_none() && b.0.is_none() {
             // (All there is: the read budget says if that's too much.)
             (b.0, all) = (Some([-180.0, -90.0, 180.0, 90.0]), true);
@@ -1724,7 +1758,11 @@ impl crate::vtab::Table for Pois {
             return Ok(());
         }
         if let Some(g) = &mut c.groups {
-            g.pop();
+            // (One row of each of its features, if it isn't a count of them.)
+            match g.last_mut() {
+                Some(last) if !c.counts && last.1 > 1 => last.1 -= 1,
+                _ => drop(g.pop()),
+            }
             return Ok(());
         }
         if let Some(s) = &mut c.scan {
@@ -1764,7 +1802,7 @@ impl crate::vtab::Table for Pois {
     }
     fn stands_for(self, c: &Cursor) -> u64 {
         if let Some(g) = c.group() {
-            return g.1;
+            return if c.counts { g.1 } else { 1 };
         }
         c.scan.as_ref().filter(|_| c.counts).map_or(1, |s| s.0.left() as u64)
     }
@@ -1793,6 +1831,10 @@ impl crate::vtab::Table for Pois {
         }
         if c.counts {
             return Err(EACH.into());
+        }
+        if c.groups.is_some() {
+            result_said(ctx, c.by.as_deref().unwrap_or(""));
+            return Ok(());
         }
         // (Its last edit: its block's read with those of the rows to come.)
         if col == EDITED || col == VERSION {

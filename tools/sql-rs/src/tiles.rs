@@ -148,6 +148,9 @@ struct TagParts {
     /// (The complete index's: a region's cut's own, of its blocks, furfle cut's.)
     #[serde(default)]
     region: bool,
+    /// (The complete index's: how many features there are, if its counts are of features, each
+    /// once, #1477. Before, one in two tiles was counted twice.)
+    features: Option<u64>,
 }
 #[derive(Deserialize)]
 struct Parts {
@@ -1674,6 +1677,43 @@ impl Data {
     fn tagix_root(&self) -> Res<&tagix::Root> {
         let ix = self.tagix().ok_or("this map's data has no complete tag index")?;
         self.tagix_root.get(|| tagix::Root::read(&self.tagix_read(&[(0, ix.root)])?.remove(0), ix.root))
+    }
+    /// How many features there are, anywhere, for each value of a key, or all as one (None), of
+    /// those with a tag (None: of all, those without the key too, as a value of None): by the
+    /// complete tag index alone (#1477). `any`: which values there are is all that's wanted, not
+    /// how many of each. None: it can't say (a key of many values, whose hashes it has; a cut;
+    /// or a build whose counts have some twice).
+    pub fn counted(&self, tag: Option<&Tag>, key: Option<&str>, any: bool) -> Res<Option<Vec<(Option<String>, u64)>>> {
+        let Some(ix) = self.tagix().filter(|_| self.region.is_none()) else { return Ok(None) };
+        let Some(name) = key.or(tag.map(|t| &*t.key)) else { return Ok(None) };
+        let is = match tag.map(|t| &t.want) { None | Some(Want::Any) => None, Some(Want::Is(v)) => Some(v), _ => return Ok(None) };
+        if tag.is_some_and(|t| t.key != name) || ix.features.is_none() && (!any || tag.is_none()) {
+            return Ok(None);
+        }
+        let root = self.tagix_root()?;
+        let page = match root.key_page_of(name) {
+            Some(p) => tagix::key_page(&self.tagix_read(&[(root.key_pages[p].1, root.key_pages[p].2)])?.remove(0), ix.root)?,
+            None => Vec::new(),
+        };
+        let had = page.iter().find(|k| k.name == name);
+        if had.is_some_and(|k| !k.stored && (key.is_some() || is.is_some())) {
+            return Ok(None);
+        }
+        let mut out = Vec::new();
+        if let (Some(k), true) = (had, key.is_some() || is.is_some()) {
+            let table = tagix::table(&self.tagix_read(&[k.table])?.remove(0), k)?;
+            for (raw, (first, ..)) in self.tagix_read(&table.iter().map(|t| (t.1, t.2)).collect::<Vec<_>>())?.iter().zip(&table) {
+                let values = tagix::chunk(raw, k, first)?.into_iter().filter(|e| is.is_none() || e.text.as_ref() == is);
+                out.extend(values.map(|e| (e.text.filter(|_| key.is_some()), e.records)));
+            }
+        } else if let Some(k) = had {
+            out.push((None, k.records));
+        }
+        if let (None, Some(all)) = (tag, ix.features) {
+            out.push((None, all.saturating_sub(had.map_or(0, |k| k.records))));
+        }
+        out.retain(|v| v.1 > 0);
+        Ok(Some(out))
     }
     /// Each tag's blocks of the tiles, by their numbers in the index: every one with a record
     /// that may have it, anywhere. (A value as the index has it: of a key with many, its

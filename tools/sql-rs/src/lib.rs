@@ -309,6 +309,7 @@ impl Sql {
                 ran = sql;
             }
         }
+        self.2.alike.store(tagsql::rows_alike(&ran), Relaxed);
         // (An area(shape) still to be told of a shape: a whole one, then.)
         if self.2.givens.load(Relaxed) && ![&asked, &ran].into_iter().any(|s| tagsql::shapes_only_given(s)) {
             self.2.givens.store(false, Relaxed);
