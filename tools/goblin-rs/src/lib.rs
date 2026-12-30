@@ -92,7 +92,8 @@ use tile::{decode_tile, Str};
 /// As the regex ^(source|source:.*|.*:source|created_by|tiger:.*|attribution|import_uuid|nhd:.*|
 /// gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*|geodesk:.*)$,
 /// without one (it was ~2% of a build): its `.` is any character but a newline. (check_date*,
-/// fixme, FIXME, note and note:* are kept, for QA queries: +0.4% on Belgium's packs, #679.)
+/// fixme, FIXME, note and note:* are kept, for QA queries: +0.4% on Belgium's packs, #679.
+/// And generator:source and plant:source, disused:… too: what it runs on, not where a tag's from, #1449.)
 fn is_noise(k: &str) -> bool {
     const EXACT: [&str; 4] = ["source", "created_by", "attribution", "import_uuid"];
     const PREFIX: [&str; 12] = ["source:", "tiger:", "nhd:", "gnis:", "canvec:", "geobase:", "lacounty:", "yh:", "osak:", "ref:bag", "massgis:", "geodesk:"];
@@ -102,7 +103,7 @@ fn is_noise(k: &str) -> bool {
     if PREFIX.iter().any(|p| k.strip_prefix(p).is_some_and(|rest| !rest.contains('\n'))) {
         return true;
     }
-    k.strip_suffix(":source").is_some_and(|rest| !rest.contains('\n'))
+    k.strip_suffix(":source").is_some_and(|rest| !rest.contains('\n') && !matches!(rest.rsplit(':').next(), Some("generator" | "plant")))
 }
 
 #[cfg(test)]
@@ -819,6 +820,13 @@ mod tests {
         }
         for k in &keys {
             assert_eq!(is_noise(k), noise().is_match(k), "{k:?}");
+        }
+        // What a generator or a plant runs on is kept (#1449), whatever's become of it.
+        for k in ["generator:source", "plant:source", "disused:generator:source", "was:plant:source"] {
+            assert!(!is_noise(k), "{k}");
+        }
+        for k in ["generator:output:source", "xplant:source", "plant:name:source", "source:generator:source"] {
+            assert!(is_noise(k), "{k}");
         }
         // QA's tags are kept (#679).
         for k in ["check_date", "check_date:opening_hours", "fixme", "FIXME", "note", "note:en"] {
