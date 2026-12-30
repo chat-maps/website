@@ -8,22 +8,11 @@
 import { thumbOf } from "./examples.js";
 import { linkHashOf } from "./params.js";
 
-// Each table: its columns, [name, what it is, whether it decides what's read], and what a
-// query on it needs. (test/sqlhelp.test.mjs: the same columns as tables.js, and pushed ones.)
+// Each table: its columns, [name, what it is, whether it decides what's read].
+// (test/sqlhelp.test.mjs: the same columns as tables.js, and pushed ones.)
 export const TABLES = {
   pois: {
     blurb: "The <code>pois</code> table has every feature in the map's data: cafes, parks, bus routes, boundaries, whatever OSM mappers have mapped. You can query by name, address, tags or location.",
-    // TODO(Colin, review): the no-box line below promises more than it gives (#789). A
-    // draft, from the issue:
-    //   has_tag without a kind can silently return only some of the rows. The tag index
-    //   covers only the by-kind copy: the poi, land and routes themes, plus rare keys
-    //   from roads, buildings and points. A tag on roads, buildings, addresses or most
-    //   points isn't in it. Without a box, a tag that's also on roads, buildings or
-    //   points returns the copy's rows only, with no warning. (With a box it's now
-    //   complete when the box's tiles fit the read limit, #791; else the index's, and
-    //   partial.) Fix planned: the build counts, per key, the records outside the copy;
-    //   if there are any, the page asks for a box or a kind rather than answering in part.
-    needs: "<b>Best with a tag and a box.</b> <code>tags ->> 'amenity' = 'cafe'</code> (or <code>in ('cafe', 'bar')</code>, or <code>is not null</code> for any value), and <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges.<br>Can be used without a tag, will read every feature in the box limited only by the <a href=\"#\" data-go=\"budget\">read limit</a>.<br>Can be used without a box when a tag or a name is present.<br><code>has_tag(tags, 'amenity=cafe')</code> and <code>has_tag(tags, 'amenity')</code> work the same way, and are always read by their tag, however the rest of the query is written.",
     cols: [
       ["name", "Its <code>name</code> tag, if any. <code>name = 'Tim Hortons'</code>, <code>name like 'tim hort%'</code> and <code>name match 'tim hortons'</code> limit network data. <code>match</code> finds every word, in any order, ignoring case and accents. A last word ending in <code>*</code> matches its start: <code>name match 'tim hort*'</code>.", "read"],
       ["any_name", "All its names, <code>;</code>-separated: its <code>name</code>, <code>alt_name</code>, <code>loc_name</code>, <code>short_name</code>, <code>official_name</code>, <code>old_name</code> and <code>brand</code>, and an airport's <code>iata</code>, <code>icao</code> and <code>faa</code>. <code>any_name match 'yyz'</code> finds Toronto Pearson. Each of those tags is a column too (<code>alt_name</code>, <code>brand</code>, …). Not in <code>select *</code>.", "read"],
@@ -287,7 +276,7 @@ const legend = () => el("p", "help-legend", `<span class="read">Green</span>: li
     });
   } else if (TABLES[id]) {
     const d = TABLES[id];
-    parts.push(el("h3", "", `<code>${id}</code> ${esc(CARD[id])}`), el("p", "help-lede", d.blurb), el("div", "help-need", d.needs));
+    parts.push(el("h3", "", `<code>${id}</code> ${esc(CARD[id])}`), el("p", "help-lede", d.blurb));
     if (d.note) parts.push(el("div", "help-note", d.note));
     const t = el("table", "help-cols", "<thead><tr><th>Column</th><th>What it is</th><th></th></tr></thead>");
     const tb = el("tbody");
