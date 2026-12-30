@@ -2,6 +2,7 @@
 // map.html, /blog/x is blog/x.html, /about is about.html.
 //
 //   node tools/serve.mjs [port] [dir] [--goblins DIR] [--isolated]     (default 8000, the repo; dist for the build)
+// Port 0: any that's free; the line it prints says which.
 // --isolated: every response cross-origin isolated (COOP and COEP), as Cloudflare serves the
 // SQL page and its workers (tools/build.mjs): its workers' own requests too.
 //
@@ -23,7 +24,7 @@ if (flag >= 0) args.splice(flag, 2);
 const isolated = args.includes("--isolated");
 if (isolated) args.splice(args.indexOf("--isolated"), 1);
 const root = args[1] ? join(repo, args[1], "/") : repo; // dist: the build
-const port = Number(args[0]) || 8000;
+const port = args[0] === "0" ? 0 : Number(args[0]) || 8000;
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".wasm": "application/wasm", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".xml": "application/xml", ".webmanifest": "application/manifest+json" };
 const isFile = (p) => stat(p).then((s) => s.isFile(), () => false);
 
@@ -76,4 +77,4 @@ createServer(async (req, res) => {
     if (!res.headersSent) res.writeHead(500, { "content-type": "text/plain" });
     res.end(String(err?.message || err));
   }
-}).listen(port, () => console.log(`http://localhost:${port}/  (the map is at /map)${goblins ? `; builds in ${goblins} at /goblins/<name>/` : ""}`));
+}).listen(port, function () { console.log(`http://localhost:${this.address().port}/  (the map is at /map)${goblins ? `; builds in ${goblins} at /goblins/<name>/` : ""}`); });
