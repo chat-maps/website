@@ -22,7 +22,7 @@ import { STRIP, SHRUNK, stripIndex } from "./strip.js";
 import { rowsTable } from "./rows.js";
 import { denseZoomOf } from "./density.js";
 import { LIVE_GOBLIN, LIVE_NAMES } from "../shared/live.js";
-import { gone } from "../shared/gone.js";
+import { gone } from "../pages/gone.js";
 const SHEET = "https://sheets.new"; // (Google's: a new sheet of the reader's own)
 const $ = (id) => document.getElementById(id);
 const BUDGET = 5; // (MB: the budget input's default, sql.html)

@@ -23,7 +23,7 @@ import { WALK_RULES } from "./routing.js";
 import { boundaryOf, parentsOf } from "../../shared/boundaries.js";
 import { CUT } from "../../shared/cut.js";
 import { LIVE_GOBLIN, LIVE_NAMES } from "../../shared/live.js";
-import { gone } from "../../shared/gone.js";
+import { gone } from "../../pages/gone.js";
 import { mainBox } from "./mainbox.js";
 import { countryOf } from "./brands.js";
 

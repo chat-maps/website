@@ -2,7 +2,7 @@
 // A page left open for days reads a planet build that's since been deleted (#1464): its reads
 // start failing, "HTTP 404". When one does, and the site's live build is another by now, the page
 // says so, with a button to reload it.
-import { LIVE_GOBLIN, LIVE_NAMES } from "./live.js";
+import { LIVE_GOBLIN, LIVE_NAMES } from "../shared/live.js";
 
 /** The builds a live.js names, from its text: [the map's data, the name index]. */
 export const buildsOf = (js) => ["LIVE_GOBLIN", "LIVE_NAMES"].map((k) => new RegExp(`^export const ${k} = "([a-z0-9-]+)";`, "m").exec(js)?.[1]);

@@ -58,7 +58,7 @@ import { manyCorners, firstZoom, inDetail, sentDetail, moreDetail, addDetail, in
 import { forMap, fullProperties } from "./map/core/mapdata.js";
 import { coarseIn, withShapes, metresPerPixel } from "./map/core/coarse.js";
 import { nameSearch } from "./map/core/namesearch.js";
-import { gone } from "./shared/gone.js";
+import { gone } from "./pages/gone.js";
 
 // Room around an area fitted to the map; on phones, above the sheet.
 const fitPadding = () => ({ top: 20, left: 20, right: 20, bottom: 20 + sheetCover() });

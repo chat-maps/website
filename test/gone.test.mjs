@@ -1,8 +1,8 @@
-// The message for a page whose planet build has been deleted (js/shared/gone.js, #1465).
+// The message for a page whose planet build has been deleted (js/pages/gone.js, #1465).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { goneWatch, buildsOf } from "../js/shared/gone.js";
+import { goneWatch, buildsOf } from "../js/pages/gone.js";
 import { LIVE_GOBLIN, LIVE_NAMES } from "../js/shared/live.js";
 
 const said = (a, b) => `export const LIVE_GOBLIN = "${a}";\nexport const LIVE_NAMES = "${b}";\n`;
