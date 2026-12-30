@@ -66,7 +66,7 @@ function helpButton(b, page) {
 for (const id of ["help", "guide"]) helpButton($(id));
 // The help's page for a query's error, and what to call it: the table's (its needs, its
 // columns), the budget's, the functions'; else none.
-const TABLE_NAMES = ["crossings", "pois"];
+const TABLE_NAMES = ["pois"];
 function helpFor(error, sql) {
   const table = new RegExp(String.raw`\bfrom\s+(${TABLE_NAMES.join("|")})\b`, "i").exec(sql)?.[1]?.toLowerCase();
   if (/^over budget/.test(error)) return ["budget", "The read budget"];
