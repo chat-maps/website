@@ -329,7 +329,7 @@ const legend = () => el("p", "help-legend", `<span class="read">Green</span>: li
     parts.push(ex, el("ol", "help-anno",
       "<li><b>The table:</b> <a href=\"#\" data-go=\"pois\"><code>pois</code></a> has every feature on the map.</li>" +
       "<li><b>What:</b> a tag picks which features are read: only cafés.</li>" +
-      "<li><b>Where:</b> <code>within()</code> (or <code>intersects()</code>) limits results to only those inside of a named administrative boundary. <code>lon</code> and <code>lat</code> ranges can do the same for a box.</li>" +
+      "<li><b>Where:</b> <code>within()</code> limits results to only those inside of a named administrative boundary.</li>" +
       "<li><b>Checked after:</b> other <code>where</code> clauses are evaluated after the data is fetched, they don't help to limit network reads.</li>"));
     parts.push(el("p", "help-lede", "Results are streamed until the query is complete or the <a href=\"#\" data-go=\"budget\">configurable data read limit</a> is reached."));
     ROADMAP.forEach(([h, pages]) => {
