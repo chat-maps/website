@@ -121,7 +121,11 @@ function keep(file, a, body) {
 async function readAll(wants) {
   const mine = stop, out = new Array(wants.length), runs = [], whole = new Map();
   const by = new Map();
-  await Promise.all(wants.map(([file, at, n]) => { const c = n !== null && coming.get(file); return c && at + n <= c.n && c.got.catch(() => {}); }));
+  // (Those of them, only: a Promise.all of more than 2^21 never settles in V8, and a query of
+  // the whole planet asks for millions of ranges at once.)
+  const soon = new Set();
+  for (const [file, at, n] of wants) { const c = n !== null && coming.get(file); if (c && at + n <= c.n) soon.add(c.got); }
+  await Promise.all([...soon].map((got) => got.catch(() => {})));
   wants.forEach(([file, at, n], i) => {
     if (n === null) whole.set(file, [...(whole.get(file) || []), i]);
     else if (!(out[i] = had(file, at, at + n))) (by.get(file) || by.set(file, []).get(file)).push([at, at + n, i]);
