@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The by-kind copy of a goblin sidecar (#333, step 3: goblin-rs kinds): which
 // records it holds, and the kind each is filed under.
-import { THEMES, PIECE, MAX_PIECES, themeOf } from "./themes.js";
+import { THEMES, PIECE, MAX_AREAS, themeOf } from "./themes.js";
 import { needFromColumns } from "./columns.js";
 
 /** The themes it copies: poi, land and routes (what a big box's query mostly wants). */
@@ -11,7 +11,7 @@ export const KINDS_IN = new Set(["poi", "land", "routes"].map((t) => THEMES.inde
 export const inKinds = (r) => KINDS_IN.has(themeOf(r));
 /** The theme bits of what it holds, poi's pieces' too: a query that reads it reads the
  *  tiles for the others. */
-export const KINDS_BITS = [...KINDS_IN].reduce((b, i) => b | (1 << i), 0) | (((1 << MAX_PIECES) - 1) << PIECE);
+export const KINDS_BITS = [...KINDS_IN].reduce((b, i) => b | (1 << i), 0) | (((1 << MAX_AREAS) - 1) << PIECE);
 
 // A record's kinds: each of these tags it has, as "key=value"; "~" if none. Filed under
 // each (#442): every park is in leisure=park, the parking lot that's a park too, so a
