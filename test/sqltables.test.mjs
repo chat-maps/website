@@ -459,6 +459,27 @@ test("name match counts: a word of another name, no name tag, a list name", asyn
   } finally { b.close(); }
 });
 
+// A start of more words than are looked up: what else is asked says what to read, and SQLite
+// tests each; with nothing else, it's refused.
+test("name match: a start of too many words, by a tag or a place", async () => {
+  const town = Array.from({ length: 700 }, (_, i) => node(i + 1, { amenity: i % 100 ? "bar" : "cafe", name: `${i % 200 ? "Air" : "Old"}${String.fromCharCode(97 + i % 26, 97 + (i / 26 | 0) % 26, 97 + (i / 676 | 0))} Place` }, -80.5 + i / 1e4, 43.45));
+  const b = await served([{ tip: 1, zoom: 8, bbox: TILE, records: town }], { names: { bbox: [-80.6, 43.3, -80.3, 43.6], crossings: [] } });
+  const e = await openSql({ goblin: b.url, names: `${b.url}/names`, cache: 0 });
+  try {
+    const cafes = [["n101"], ["n301"], ["n501"]], near = "lon between -80.51 and -80.48945";
+    for (const [q, want] of [
+      [`tags ->> 'amenity' = 'cafe' and name match 'air*' order by 1`, cafes], [`tags ->> 'amenity' = 'cafe' and any_name match 'air*' order by 1`, cafes],
+      // (A limit's of those that match, not of those read.)
+      [`tags ->> 'amenity' = 'cafe' and name match 'air*' order by popularity desc, osm limit 3`, cafes],
+      [`tags ->> 'amenity' = 'cafe' and name match 'old*' order by 1`, [["n1"], ["n201"], ["n401"], ["n601"]]],
+      [`tags ->> 'amenity' = 'cafe' and name match 'place air*' order by 1`, cafes],
+    ]) assert.deepEqual((await e.query(`select osm from pois where ${q}`)).rows, want, q);
+    assert.equal((await e.query("select osm from pois where tags ->> 'amenity' = 'cafe' and name match 'air*' limit 2")).rows.length, 2);
+    assert.deepEqual((await e.query(`select count(*) from pois where ${near} and lat > 43 and lat < 44 and name match 'air*'`)).rows, [[105]]);
+    for (const q of ["select osm from pois where name match 'air*'", "select count(*) from pois where name match 'air*'"]) await assert.rejects(e.query(q), /^Error: match 'air\*' starts too many words to look up on its own\. Add a tag /, q);
+  } finally { await e.close(); b.close(); }
+});
+
 test("pois by name, by address and crossings", async () => {
   const addr = (id, number, street, x, y) => node(id, { "addr:housenumber": number, "addr:street": street }, x, y);
   const road = (id, name, a, b, j) => way(id, { highway: "residential", name }, line(a, b), { j });

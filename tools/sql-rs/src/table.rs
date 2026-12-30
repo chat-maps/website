@@ -1545,6 +1545,20 @@ impl crate::vtab::Table for Pois {
         }
         // (name match, by the name index's words, #1331: experimental.)
         // (Not with what it doesn't test: intersects, another table's place, an id.)
+        // (A start of too many words, name match 'air*': read by what else is asked, as if it
+        // weren't there, and SQLite tests it of each. So all of them, whatever the limit.)
+        if let Some(q) = matching.as_deref().map(crate::wordsearch::Query::of) {
+            if q.ws.is_empty() && q.prefix.is_some() && e.words()?.too_short(&q)? {
+                if counting && e.host.local() {
+                    return Err(EACH.into());
+                }
+                if asked.none() && place.is_none() && reach.is_none() && b.0.is_none() && near.is_none() && id.is_none() && !dates.any() && !e.host.local() {
+                    return Err(crate::wordsearch::too_short(q.prefix.as_deref().unwrap_or("")));
+                }
+                (matching, limit) = (None, None);
+                has_name |= !any_name;
+            }
+        }
         if matching.is_some() {
             c.asked = Asked::new(&asked.clone().each(), b.0.is_some() || place.is_some() || reach.is_some());
             c.asked.matched = true;
