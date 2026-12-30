@@ -4,8 +4,9 @@
 //!
 //! A record is counted in one block a tag only, so no record is in two of a lookup's blocks
 //! for the index's sake: a kind's key's tag (leisure=park) in its own kind's block, so a
-//! tag's blocks are of its kind, one run in the pack (#758); any other in its first kind's
-//! (kinds' order, as the pack has them).
+//! tag's blocks are of its kind, one run in the pack (#758); any other in the one of its
+//! kinds with most records of the tag's key (#1476: museum=* in tourism=museum's; the first in
+//! the pack's order, if they've as many, or in a region's cut), so in as few blocks as may be.
 //! A block is its number in the pack: kinds in the pack's order, each's blocks in order.
 //!
 //! A value is a hash: murmur3's 32 bits (x86, seed 0) of its UTF-8, folded (tagix.rs fold:

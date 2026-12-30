@@ -247,6 +247,30 @@ fn filed_at<'a>(h: Option<&Holds>, th: usize, tags: impl Iterator<Item = (&'a st
     out.sort_unstable();
     out
 }
+/// Of each tag's key and kind, how many of the kind's records have the key (#1476), but where
+/// it's one: a record of several kinds is in the tag index under, for each of its tags, the kind
+/// with most of the tag's key. By their names' hash (two with the same one: a worse choice of
+/// kind, no wrong answer).
+type Homes = FxHashMap<u64, u32>;
+/// The build's, set once pass 1 is done. (None, in a region's cut: the first kind, then.)
+static HOMES: std::sync::RwLock<Option<Homes>> = std::sync::RwLock::new(None);
+fn home_of(key: &str, kind: usize, value: &str) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = rustc_hash::FxHasher::default();
+    (key, kind, value).hash(&mut h);
+    h.finish()
+}
+/// A record's tags' keys, counted for each of the kinds it's filed under.
+fn count_homes(homes: &mut Homes, tags: &[(String, String)], kinds: &[(usize, usize)]) {
+    for &(i, at) in kinds {
+        for (own, (k, _)) in tags.iter().enumerate() {
+            // (Not a kind's own tag, always in its own kind; nor the build's own.)
+            if !k.starts_with('@') && !kinds.iter().any(|f| f.1 == own) {
+                *homes.entry(home_of(k, i, &tags[at].1)).or_default() += 1;
+            }
+        }
+    }
+}
 /// Their names.
 pub fn filed_kinds(r: &Rec) -> Vec<String> {
     let out: Vec<String> = filed(HELD.get(), r).into_iter().map(|(i, at)| format!("{}={}", COPY_KEYS[i], r.tags[at].1)).collect();
@@ -667,6 +691,7 @@ struct Filing<'a> {
     out: HashMap<u64, Lines>,
     sizes: HashMap<u64, usize>,
     outside: FxHashMap<String, u64>,
+    homes: Homes,
 }
 const FILING: usize = 64 << 20;
 /// And a too-big cell's quarter's, held till this.
@@ -676,10 +701,21 @@ const QUARTER: usize = 4 << 20;
 struct Filed {
     sizes: Mutex<HashMap<u64, usize>>,
     outside: Mutex<FxHashMap<String, u64>>,
+    homes: Mutex<Homes>,
+}
+impl Filed {
+    fn done(self) -> (HashMap<u64, usize>, FxHashMap<String, u64>, Homes) {
+        let mut homes = self.homes.into_inner().unwrap();
+        let all = homes.len();
+        homes.retain(|_, n| *n > 1);
+        println!("kinds: {all} keys' kinds, {} with two records or more", homes.len());
+        homes.shrink_to_fit();
+        (self.sizes.into_inner().unwrap(), self.outside.into_inner().unwrap(), homes)
+    }
 }
 impl<'a> Filing<'a> {
     fn new(pick: &'a Pick, tmp: &'a str, me: usize, split_bits: u32, all: &'a Filed) -> Filing<'a> {
-        Filing { pick, tmp, me, split_bits, all, out: HashMap::new(), sizes: HashMap::new(), outside: FxHashMap::default() }
+        Filing { pick, tmp, me, split_bits, all, out: HashMap::new(), sizes: HashMap::new(), outside: FxHashMap::default(), homes: Homes::default() }
     }
     fn flush(&mut self) {
         // (Smaller by 8% on a small disk, for 7% more of themed's time.)
@@ -693,9 +729,18 @@ impl<'a> Filing<'a> {
         if self.out.values().map(Lines::len).sum::<usize>() > FILING {
             self.flush();
         }
+        // (Not every thread with nearly all of them.)
+        if self.homes.len() > 1 << 18 {
+            self.homes_in();
+        }
+    }
+    fn homes_in(&mut self) {
+        let mut all = self.all.homes.lock().unwrap();
+        self.homes.drain().for_each(|(k, n)| *all.entry(k).or_default() += n);
     }
     fn done(mut self) {
         self.flush();
+        self.homes_in();
         let mut all = self.all.sizes.lock().unwrap();
         self.sizes.into_iter().for_each(|(c, n)| *all.entry(c).or_default() += n);
         let mut all = self.all.outside.lock().unwrap();
@@ -786,6 +831,7 @@ impl Filing<'_> {
         let o = self.out.entry(cell).or_default();
         let mut size = 0;
         let kinds = filed(Some(&self.pick.held), r);
+        count_homes(&mut self.homes, &r.tags, &kinds);
         for &(i, at) in &kinds {
             size += o.add(&line, [COPY_KEYS[i], "=", &r.tags[at].1], &big);
         }
@@ -809,6 +855,8 @@ pub struct Early {
     filed: Filed,
 }
 const EARLY: &str = "early.json";
+/// Its Homes: each hash and count, 12 bytes.
+const EARLY_HOMES: &str = "homes.bin";
 const LATER: Value = Value::Null;
 /// By tile and record: its huge shapes, as JSON.
 /// Let go once the blocks are made.
@@ -845,8 +893,12 @@ impl Early {
         EarlyFiling(Filing::new(&self.pick, &self.tmp, me, self.split_bits, &self.filed))
     }
     pub fn finish(self) {
-        let sizes = self.filed.sizes.into_inner().unwrap();
-        let outside = self.filed.outside.into_inner().unwrap();
+        let (sizes, outside, homes) = self.filed.done();
+        let mut out = BufWriter::new(File::create(format!("{}/{EARLY_HOMES}", self.tmp)).unwrap());
+        for (k, n) in homes {
+            out.write_all(&k.to_le_bytes()).and_then(|_| out.write_all(&n.to_le_bytes())).unwrap();
+        }
+        out.flush().unwrap();
         println!("kinds' records, filed as the tiles were read: {:.0} MB in {} cells", sizes.values().sum::<usize>() as f64 / 1e6, sizes.len());
         let all = serde_json::json!({ "made": self.made, "sizes": sizes.into_iter().collect::<Vec<_>>(), "outside": outside.into_iter().collect::<Vec<_>>() });
         std::fs::write(format!("{}/{EARLY}", self.tmp), all.to_string()).unwrap();
@@ -857,9 +909,9 @@ impl Early {
         let covers = serde_json::from_value(all["made"]["covers"].clone()).unwrap();
         Some((covers, serde_json::from_value::<Vec<String>>(all["made"]["widen"].clone()).unwrap().into_iter().collect()))
     }
-    /// Those themed left, if they're by this: their cells' sizes, and the keys' records outside.
+    /// Those themed left, if they're by this: their cells' sizes, the keys' records outside, and Homes.
     /// (Used once: they go as they're read.)
-    fn take(tmp: &str, made: &Value) -> Option<(HashMap<u64, usize>, FxHashMap<String, u64>)> {
+    fn take(tmp: &str, made: &Value) -> Option<(HashMap<u64, usize>, FxHashMap<String, u64>, Homes)> {
         let path = format!("{tmp}/{EARLY}");
         let all: Value = serde_json::from_slice(&std::fs::read(&path).ok()?).unwrap();
         std::fs::remove_file(&path).unwrap();
@@ -867,7 +919,11 @@ impl Early {
             eprintln!("split: themed's were by other covers, keys or tiles than the packs say: made again");
             return None;
         }
-        Some((serde_json::from_value::<Vec<_>>(all["sizes"].clone()).unwrap().into_iter().collect(), serde_json::from_value::<Vec<_>>(all["outside"].clone()).unwrap().into_iter().collect()))
+        let path = format!("{tmp}/{EARLY_HOMES}");
+        let homes = std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
+        std::fs::remove_file(&path).unwrap();
+        let homes = homes.chunks_exact(12).map(|b| (u64::from_le_bytes(b[..8].try_into().unwrap()), u32::from_le_bytes(b[8..].try_into().unwrap()))).collect();
+        Some((serde_json::from_value::<Vec<_>>(all["sizes"].clone()).unwrap().into_iter().collect(), serde_json::from_value::<Vec<_>>(all["outside"].clone()).unwrap().into_iter().collect(), homes))
     }
 }
 pub struct EarlyFiling<'a>(Filing<'a>);
@@ -1976,7 +2032,8 @@ impl Found {
 fn counted<'a>(recs: impl Iterator<Item = (u8, Vec<(&'a str, Cow<'a, str>)>)>, kind: &str) -> Vec<(String, u32, u32)> {
     // (Each record's tags in one block of its: a kind's key's tag, leisure=park, in its own
     // kind's, so a tag's blocks are of its kind, in a run in the pack, #758; any other in
-    // its first kind's, filed_kinds's in the pack's order.)
+    // the one of its kinds with most of the tag's key, #1476 (Homes), so museum=* is in
+    // tourism=museum's; the first in the pack's order, if they've as many.)
     // (A value as its hash, tagindex.rs's: values with one are one there.)
     let mut counted: FxHashMap<(&'a str, u32), u32> = FxHashMap::default();
     // (Its kind's key, by its place in COPY_KEYS, and its value; "~", none.)
@@ -1989,10 +2046,16 @@ fn counted<'a>(recs: impl Iterator<Item = (u8, Vec<(&'a str, Cow<'a, str>)>)>, k
         at.iter().enumerate().for_each(|(p, &i)| place[i] = p);
         place
     });
+    let homes = HOMES.read().unwrap();
+    let many = |k: &str, i: usize, v: &str| homes.as_ref().and_then(|h| h.get(&home_of(k, i, v))).copied().unwrap_or(1);
     for (t, tags) in recs {
         let of = || tags.iter().map(|(k, v)| (*k, &**v));
         let filed = filed_at(HELD.get(), theme_of_tags(t, of()), of());
-        let first = filed.iter().min_by_key(|f| PLACE[f.0]).map(|&(i, at)| (i, &*tags[at].1)) == own;
+        let home = |k: &str| match &filed[..] {
+            [] => None,
+            [one] => Some(one),
+            more => more.iter().min_by_key(|f| (std::cmp::Reverse(many(k, f.0, &tags[f.1].1)), PLACE[f.0])),
+        }.map(|&(i, at)| (i, &*tags[at].1));
         for (at, (k, v)) in tags.iter().enumerate() {
             // (Not the build's own, "@route", "@size": not in pois' tags, so not has_tag()'s.)
             if k.starts_with('@') {
@@ -2000,7 +2063,7 @@ fn counted<'a>(recs: impl Iterator<Item = (u8, Vec<(&'a str, Cow<'a, str>)>)>, k
             }
             let here = match filed.iter().find(|f| f.1 == at) {
                 Some(&(i, _)) => Some((i, &**v)) == own,
-                None => first,
+                None => home(k) == own,
             };
             if here {
                 // (Its value folded, as the complete tag index's (tagix.rs fold): lower(), upper()
@@ -2436,7 +2499,7 @@ pub fn run(src: &str, dir: &str) {
     assert_eq!(index["simplified"].as_f64(), crate::shared::metres(), "kinds: SIMPLIFY isn't what the packs were built with");
     // (The points shapes share too, which blocks' coarser twins keep.)
     crate::shared::open(src);
-    let (cell_sizes, outside) = early.map_or_else(|| {
+    let (cell_sizes, outside, homes) = early.map_or_else(|| {
         // Pass 1: each worker's records by cell.
         let next = AtomicUsize::new(0);
         let all = Filed::default();
@@ -2461,7 +2524,7 @@ pub fn run(src: &str, dir: &str) {
             }
         });
         crate::shared::let_go();
-        (all.sizes.into_inner().unwrap(), all.outside.into_inner().unwrap())
+        all.done()
     }, |got| {
         // (Done, by themed: but where the huge shapes are.)
         let p = crate::Phase::start("split: themed's; where its huge shapes are");
@@ -2476,6 +2539,7 @@ pub fn run(src: &str, dir: &str) {
         p.done();
         got
     });
+    *HOMES.write().unwrap() = Some(homes);
     let mut files: Vec<String> = std::fs::read_dir(&tmp).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
     files.sort();
     eprintln!("split: {:.0} MB in {} cells, the most {:.0} MB", cell_sizes.values().sum::<usize>() as f64 / 1e6, cell_sizes.len(), cell_sizes.values().max().copied().unwrap_or(0) as f64 / 1e6);
@@ -2630,6 +2694,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
     tags.flush_all();
     // (What only the blocks wanted, let go: the planet's memory is at its most after them.)
     *LATER_BIGS.write().unwrap() = None;
+    *HOMES.write().unwrap() = None;
     *WATER_ENDS.write().unwrap() = None;
     crate::edits::let_go();
     rayon::broadcast(|_| { crate::pack::let_go(); crate::meta::let_go(); });
