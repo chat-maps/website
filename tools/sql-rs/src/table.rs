@@ -101,10 +101,12 @@ pub struct Asked {
     boxed: bool,
     /// By a name match's words.
     pub matched: bool,
+    /// By the name index, a name's = or in or like.
+    pub named: bool,
 }
 impl Asked {
     pub fn new(each: &[(Vec<Tag>, Option<String>)], boxed: bool) -> Asked {
-        Asked { tags: each.first().map_or_else(Vec::new, |e| e.0.clone()), boxed, matched: false }
+        Asked { tags: each.first().map_or_else(Vec::new, |e| e.0.clone()), boxed, matched: false, named: false }
     }
     /// An error as it is; one that's over the budget, with what to add to the query.
     pub fn advise(&self, e: &Engine, err: String) -> String {
@@ -114,11 +116,12 @@ impl Asked {
         let (eg, tags) = ("tags ->> 'amenity' = 'cafe'", &self.tags);
         let place = if self.boxed { "a smaller box" } else { "a box: within(geom, 'Kitchener')" };
         let whole = e.data.had().is_none_or(|d| tags.iter().any(|t| d.copy_has(t)));
-        if self.matched {
-            // (Read by the name index's words, not the whole planet, #1404.)
+        if self.matched || self.named {
+            // (Read by the name index, or its words, not the whole planet, #1404.)
             let over = err.rsplit_once(", over ").map_or("the budget", |o| o.1);
             let add = match (tags.is_empty(), self.boxed) { (true, _) => format!("a tag ({eg}), or {place}"), (false, false) => place.to_string(), (false, true) => format!("another tag, or {place}") };
-            format!("over budget: the features whose names match it are over {over}. Add {add}")
+            let which = if self.matched { "whose names match it" } else { "of that name" };
+            format!("over budget: the features {which} are over {over}. Add {add}")
         } else if tags.is_empty() && !self.boxed {
             // (Not what it needs at least: what it found it would read first, of all there is.)
             let over = err.rsplit_once(", over ").map_or("the budget", |o| o.1);
@@ -1699,6 +1702,9 @@ impl crate::vtab::Table for Pois {
                 }
             }
             let each = asked.clone().each();
+            // (What's over the budget here is the name's features, not all there is.)
+            c.asked = Asked::new(&each, b.0.is_some() || place.is_some());
+            c.asked.named = true;
             let tags: Vec<Tag> = each.iter().flat_map(|e| e.0.iter().cloned()).collect();
             let keep = |r: &Row| each.iter().any(|(tags, _)| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v))));
             let mut all: Option<Vec<Row>> = Some(Vec::new());
