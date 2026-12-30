@@ -296,7 +296,7 @@ group by node`,
   {
     label: "Waterloo's biggest parks",
     shows: "map",
-    sql: `select name, round(area(shape)) as m2, centroid(shape) as centre, shape
+    sql: `select name, round(area(shape)) as m2, shape
 from pois
 where tags ->> 'leisure' = 'park' and within(geom, 'Waterloo, Ontario')
 order by m2 desc limit 10`,
