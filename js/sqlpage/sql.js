@@ -22,6 +22,7 @@ import { STRIP, SHRUNK, stripIndex } from "./strip.js";
 import { rowsTable } from "./rows.js";
 import { denseZoomOf } from "./density.js";
 import { LIVE_GOBLIN, LIVE_NAMES } from "../shared/live.js";
+import { gone } from "../pages/gone.js";
 const SHEET = "https://sheets.new"; // (Google's: a new sheet of the reader's own)
 const $ = (id) => document.getElementById(id);
 const BUDGET = 5; // (MB: the budget input's default, sql.html)
@@ -442,7 +443,7 @@ function start() {
   logOpen(wasOpen);
   $("log-open").addEventListener("click", () => logOpen(!$("log").classList.contains("open")));
   reader.onmessage = ({ data: m }) => {
-    if (m.error) $("status").textContent = `The index: ${m.error}`;
+    if (m.error) { $("status").textContent = `The index: ${m.error}`; gone(m.error); }
     if (m.settled) {
       const s = m.settled;
       if (!s.failed) { total.n++; total.b += s.bytes; }
@@ -630,6 +631,7 @@ function start() {
     // (A read that settles after the answer: the line again, with what was fresh, if it's still this run's.)
     if (m.reads.open.size) m.reads.done = () => mine.say();
     if (m.error) {
+      gone(m.error);
       const p = el("p", "err", m.error.replace(/^over budget: /, ""));
       // Over budget: a button to run it again with ten times as much, or, where the reader
       // said what it needs (#579), at least that and a half again (rounded up).

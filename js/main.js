@@ -58,6 +58,7 @@ import { manyCorners, firstZoom, inDetail, sentDetail, moreDetail, addDetail, in
 import { forMap, fullProperties } from "./map/core/mapdata.js";
 import { coarseIn, withShapes, metresPerPixel } from "./map/core/coarse.js";
 import { nameSearch } from "./map/core/namesearch.js";
+import { gone } from "./pages/gone.js";
 
 // Room around an area fitted to the map; on phones, above the sheet.
 const fitPadding = () => ({ top: 20, left: 20, right: 20, bottom: 20 + sheetCover() });
@@ -1836,7 +1837,8 @@ function offerFilters(choices, text) {
 // (js/map/core/interpret.js `picked`).
 // The name index, if one is given (?names=, js/map/core/data.js NAMES_URL): pins by name
 // and address from it, not from the area's tiles (#334).
-const names = NAMES_URL ? nameSearch(NAMES_URL) : null;
+// (A read of a build since deleted: gone.js offers a reload.)
+const names = NAMES_URL ? nameSearch(NAMES_URL, { fetch: async (...a) => { const res = await fetch(...a); if (!res.ok) gone(`HTTP ${res.status}`); return res; } }) : null;
 // The name index read ahead for the area (its pages), so a pin's suggestions wait for one read at most.
 function prepareNames() {
   const boxes = state.spec.places.filter((p) => p.bbox).map((p) => p.bbox);
