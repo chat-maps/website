@@ -1108,6 +1108,10 @@ impl Data {
             let found = self.by_index(&left.iter().map(|l| each[l.0]).collect::<Vec<_>>(), area, points, RARE, dates)?;
             left = left.into_iter().zip(found).filter_map(|(l, rows)| { out[l.0] = rows; out[l.0].is_none().then_some(l) }).collect();
         }
+        // (No tag, nor dates: neither the copy nor an index has less than the place's own tiles.)
+        if !anywhere && dates.is_none() {
+            left.retain(|l| !each[l.0].is_empty());
+        }
         if left.is_empty() {
             return Ok(out);
         }

@@ -4,7 +4,7 @@
 //! twice again, till it has k in the circle: then no other is nearer.
 use crate::geometry::Pt;
 use crate::shapes::{metres, R, RAD};
-use crate::table::{point_of, pois_column, Engine, AREA, LENGTH, NODES};
+use crate::table::{point_of, pois_column, Engine, AREA, EDITED, LENGTH, NODES, VERSION};
 use crate::tiles::{Area, Row, Tag, Want};
 use crate::vtab::{result_said, text, Ctx, Value, EQ};
 use crate::Res;
@@ -13,7 +13,7 @@ use std::collections::HashMap;
 use std::ffi::{c_int, CStr};
 use std::sync::{Arc, Mutex};
 
-const DISTANCE: c_int = 12;
+const DISTANCE: c_int = 10;
 /// A cell, in degrees, for a search's first circles; a wider one's are doubled till its box is
 /// at most SPAN of them across.
 const CELL: f64 = 0.01;
@@ -99,7 +99,7 @@ impl crate::vtab::Table for Nearest {
         c"nearest"
     }
     fn schema(self) -> &'static CStr {
-        c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, edited TEXT, version INTEGER, distance REAL, what HIDDEN, near HIDDEN, k HIDDEN, metres HIDDEN, _area HIDDEN, _length HIDDEN, shared_nodes TEXT HIDDEN)"
+        c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, distance REAL, what HIDDEN, near HIDDEN, k HIDDEN, metres HIDDEN, _area HIDDEN, _length HIDDEN, shared_nodes TEXT HIDDEN, edited TEXT HIDDEN, version INTEGER HIDDEN)"
     }
     fn takes(self, _: c_int) -> bool {
         false
@@ -205,6 +205,8 @@ impl crate::vtab::Table for Nearest {
             5 => pois_column(e, r, ctx, AREA)?,
             6 => pois_column(e, r, ctx, LENGTH)?,
             7 => pois_column(e, r, ctx, NODES)?,
+            8 => pois_column(e, r, ctx, EDITED)?,
+            9 => pois_column(e, r, ctx, VERSION)?,
             _ => pois_column(e, r, ctx, col)?,
         }
         Ok(())

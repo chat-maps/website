@@ -170,22 +170,23 @@ function chunk() {
 }
 
 onmessage = async ({ data: m }) => {
-  if (m.stop) return stop.abort();
+  if (m.stop) return stop.abort(new Error("stopped"));
   ({ port, goblin } = m);
   names = m.base;
   data = new Uint8Array(m.data);
   ctrl = new Int32Array(m.ctrl);
   port.onmessage = async ({ data: q }) => {
     if (q.next) return chunk();
-    if (q.begin) { stop.abort(); epoch++; spent = 0; stop = new AbortController(); budget = q.budget ?? Infinity; return answer(new Uint8Array(0)); }
+    if (q.begin) { stop.abort(new Error("stopped")); epoch++; spent = 0; stop = new AbortController(); budget = q.budget ?? Infinity; return answer(new Uint8Array(0)); }
     try {
-      if (stop.signal.aborted) throw new Error("stopped");
+      if (stop.signal.aborted) throw stop.signal.reason;
       answer(await readAll(q.wants));
     } catch (e) {
-      // (One failed: its others, no more.)
-      const stopped = stop.signal.aborted;
-      stop.abort();
-      answer(new TextEncoder().encode(stopped ? "stopped" : String(e?.message || e)), true);
+      // (One failed: its others, no more. The engine may ask again: told the same, the first
+      // that went wrong, as over budget, or that it was stopped.)
+      stop.abort(e);
+      const why = stop.signal.reason;
+      answer(new TextEncoder().encode(String(why?.message || why)), true);
     }
   };
   if (!m.lazy) ahead(); // (tools/sql's reads only what a query does: its bytes, the same every run.)

@@ -103,6 +103,10 @@ const bbox = [-80.6, 43.4, -80.4, 43.5], near = [-80.54, 43.47];
 test("names: keys from each word on; a name written without spaces, from each word in it", () => {
   assert.deepEqual(nameKeys("Egg Fountain"), ["egg fountain", "fountain"]);
   assert.deepEqual(nameKeys("新宿駅西口"), ["新宿駅西口", "駅西口", "西口"]);
+  // (And from each after an apostrophe, but not one letter's, nor O'Brien's, #1438.)
+  assert.deepEqual(nameKeys("Musée d'Orsay"), ["musee dorsay", "dorsay", "orsay"]);
+  assert.deepEqual(nameKeys("Place de l’Hôtel de Ville").slice(-1), ["hotel de ville"]);
+  for (const [name, n] of [["Tim Horton's", 2], ["O'Brien", 1], ["Navoiy ko'chasi", 2], ["Côte d'Or", 3], ["'Quoted' Name", 2]]) assert.equal(nameKeys(name).length, n, name);
 });
 
 test("names: built in blocks and pages, every row found again", async () => {

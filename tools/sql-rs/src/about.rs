@@ -6,7 +6,6 @@ use crate::{host, Res, Sql};
 /// Each table, what it's of, and what a query of it needs.
 const TABLES: &[(&str, &str, &str)] = &[
     ("pois", "every feature: cafes, roads, parks, borders", "best with a tag and a place"),
-    ("crossings", "where two streets meet", "needs a street: a or b"),
     ("nearest", "the features with a tag nearest a point", "nearest('amenity=cafe', geom, how many, metres)"),
     ("meta", "the data itself: how old it is, and its build", "one row"),
 ];
@@ -20,14 +19,12 @@ const COLUMNS: &[(&str, &str)] = &[
     ("members", "a relation's, as JSON: [{\"osm\": …, \"role\": …}, …]"),
     ("parents", "the relations it's in, as JSON: [\"r123\", …]"),
     ("shared_nodes", "where its OSM nodes that other features have too are, as JSON: [[lon,lat],…], to join on (select * leaves it out)"),
-    ("edited", "when it was last edited: to the second if within 30 days of the data, else the day; null if not known"),
-    ("version", "its OSM version, as of that edit"),
+    ("edited", "when it was last edited: to the second if within 30 days of the data, else the day; null if not known (select * leaves it out)"),
+    ("version", "its OSM version, as of that edit (select * leaves it out)"),
     ("distance", "metres"),
     ("name", "name match 'tim hort*': every word, in any order, the last one's start"),
     ("any_name", "all its names (alt_name, old_name, brand, …), by ';': any_name match 'yyz'"),
     ("address", "its number, street, city, town and region: address match '35 dekay st kitchener'"),
-    ("a", "a street"),
-    ("b", "the other"),
     ("osm_timestamp", "when OpenStreetMap was as it is here"),
     ("cut_made", "when the cut was made"),
 ];
@@ -58,7 +55,7 @@ fn schema(of: Option<&str>) -> Res<String> {
     let sql = Sql::open(std::sync::Arc::new(Nowhere))?;
     let mut out = String::new();
     for t in TABLES.iter().filter(|t| of.is_none_or(|o| o == t.0)) {
-        let cols = sql.query(&format!("select name, type from pragma_table_xinfo('{}') where hidden = 0 or name in ('shared_nodes', 'any_name', 'address')", t.0), &[])?.rows;
+        let cols = sql.query(&format!("select name, type from pragma_table_xinfo('{}') where hidden = 0 or name in ('shared_nodes', 'edited', 'version', 'any_name', 'address')", t.0), &[])?.rows;
         let cols: Vec<[String; 2]> = cols.into_iter().map(|r| [0, 1].map(|i| match &r[i] { rusqlite::types::Value::Text(s) => s.clone(), _ => String::new() })).collect();
         let what = |c: &str| COLUMNS.iter().find(|x| x.0 == c).map_or("", |x| x.1);
         let rows: Vec<[&str; 3]> = cols.iter().map(|c| [&*c[0], &*c[1], what(&c[0])]).collect();

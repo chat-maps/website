@@ -110,3 +110,29 @@ test("a huge shape in runs: whether it's in a place, as by all of it, for less r
     assert.ok(some.used.bytes + some.missed.bytes < alone.shapes().used.bytes / 4, JSON.stringify([some, alone.shapes()]));
   } finally { b.close(); }
 });
+
+// The page's reader (js/sqlwasm/reads.js), as its worker, asked as db.js asks.
+test("reads after one over budget say so too, not that they're stopped; those after a stop, stopped", async () => {
+  const was = globalThis.fetch, port = {}, data = new SharedArrayBuffer(1024), ctrl = new SharedArrayBuffer(16);
+  const worker = { self: { location: { href: "https://example.com/" } }, onmessage: null, postMessage: () => {}, fetch: async (_, { headers }) => { const [a, b] = headers.Range.slice(6).split("-").map(Number); return new Response(new Uint8Array(b - a + 1), { status: 206, headers: { "content-length": b - a + 1 } }); } };
+  Object.assign(globalThis, worker);
+  try {
+    await import("../js/sqlwasm/reads.js");
+    const tell = globalThis.onmessage, c = new Int32Array(ctrl);
+    await tell({ data: { port, goblin: "https://example.com/b", base: null, data, ctrl, lazy: true } });
+    const ask = async (q) => { await port.onmessage({ data: q }); const said = new TextDecoder().decode(new Uint8Array(data).slice(0, c[1])); return c[3] ? said : "read"; };
+    const read = (at, n) => ask({ wants: [["x.bin", at, n]] });
+    await ask({ begin: true, budget: 1000 });
+    assert.equal(await read(0, 600), "read");
+    const over = await read(100000, 600);
+    assert.match(over, /^over budget: this query needs at least/);
+    assert.equal(await read(200000, 10), over);
+    // The next query: its own budget.
+    await ask({ begin: true, budget: 1000 });
+    assert.equal(await read(300000, 600), "read");
+    tell({ data: { stop: true } });
+    assert.equal(await read(400000, 10), "stopped");
+    assert.equal(await read(500000, 5000), "stopped");
+  // (The rest of the worker's stays: it looks for its reads' timings a second on.)
+  } finally { globalThis.fetch = was; }
+});

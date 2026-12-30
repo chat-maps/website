@@ -102,6 +102,77 @@ pub fn wrong(sql: &str, params: &[(String, Value)]) -> Option<String> {
     None
 }
 
+/// Where a text compared with a tag as JSON starts, tags -> 'amenity' = 'cafe': it's never that, as
+/// a tag's JSON is in quotes, "cafe". What to write instead, each.
+fn as_json(sql: &str, q: &Query) -> Vec<String> {
+    let ks = &q.ks;
+    (1..ks.len()).filter(|&i| op_of(ks.get(i), &["->"]) && ks.get(i + 1).is_some_and(|k| k.t == K::Str)).filter_map(|i| {
+        let from = if i >= 3 && op_of(ks.get(i - 2), &["."]) { i - 3 } else { i - 1 };
+        if !is_word(ks.get(i - 1), &["tags"]) || !q.has_text_tags(from, i - 1) {
+            return None;
+        }
+        let at = i + 2 + is_word(ks.get(i + 2), &["not"]) as usize;
+        let to = if op_of(ks.get(at), EQUAL) || is_word(ks.get(at), &["like"]) { at + 1 } else if is_word(ks.get(at), &["in"]) && op_of(ks.get(at + 1), &["("]) { at + 2 } else { return None };
+        let said = ks.get(to).filter(|k| k.t == K::Str && !op_of(ks.get(to + 1), TIGHTER))?.s;
+        // (One written as JSON is, or a like that a quote fits.)
+        if unquote(said).starts_with('"') || is_word(ks.get(at), &["like"]) && unquote(said).starts_with(['%', '_']) {
+            return None;
+        }
+        let (tags, key) = (&sql[ks[from].at..ks[i - 1].end], ks[i + 1].s);
+        Some(format!("`{tags}->{key}` is JSON, with quotes in it, so it never matches {said} -- use `{tags}->>{key}`"))
+    }).collect()
+}
+/// Of a query over its budget: what in it was meant to make it read less, but doesn't, and what to
+/// write instead (#1393).
+pub fn reads_all(sql: &str) -> Option<String> {
+    let q = Query::of(sql)?;
+    let ks = &q.ks;
+    if let Some(s) = as_json(sql, &q).into_iter().next() {
+        return Some(s);
+    }
+    let calls = |i: usize, f: &str| is_word(ks.get(i), &[f]) && op_of(ks.get(i + 1), &["("]);
+    // (A column, geom or p.geom: where it ends.)
+    let col = |i: usize, c: &str| { let to = if op_of(ks.get(i + 1), &["."]) { i + 2 } else { i }; (is_word(ks.get(to), &[c]) && q.is_ours(i, to)).then_some(to + 1) };
+    let shut = |i: usize| { let mut d = 0; (i..ks.len()).find(|&j| { d += op_of(ks.get(j), &["("]) as i32 - op_of(ks.get(j), &[")"]) as i32; d == 0 }) };
+    let placed = (0..ks.len()).any(|i| calls(i, "within") && col(i + 2, "geom").is_some() || calls(i, "intersects"));
+    if placed {
+        return None;
+    }
+    // within(shape, 'Kitchener')
+    for i in (0..ks.len()).filter(|&i| calls(i, "within")) {
+        if let (Some(to), Some(end)) = (col(i + 2, "shape"), shut(i + 1)) {
+            let of = &sql[ks[i + 2].at..ks[to - 1].at];
+            let place = &sql[ks[to - 1].end..ks[end].end];
+            return Some(format!("within() takes a point, not a shape -- use `within({of}geom{place}` for what's in it, or `intersects({of}shape{place}` for what's partly in it too"));
+        }
+    }
+    // order by distance(geom, …) limit 5; or by what it's called: distance(geom, …) as d
+    let by = (1..ks.len()).find(|&i| is_word(ks.get(i), &["by"]) && is_word(ks.get(i - 1), &["order"]))? + 1;
+    let at = if calls(by, "distance") { by } else {
+        let name = ks.get(by).filter(|k| k.t == K::Word)?.s;
+        (0..by).find(|&i| calls(i, "distance") && shut(i + 1).is_some_and(|e| { let e = e + 1 + is_word(ks.get(e + 1), &["as"]) as usize; ks.get(e).is_some_and(|k| k.t == K::Word && k.s.eq_ignore_ascii_case(name)) }))?
+    };
+    let end = shut(at + 1)?;
+    let after = if at == by { end + 1 } else { by + 1 };
+    if is_word(ks.get(after), &["desc"]) {
+        return None;
+    }
+    let limit = (after..ks.len()).find(|&i| is_word(ks.get(i), &["limit"]))? + 1;
+    let n = ks.get(limit).filter(|k| k.t == K::Num || k.t == K::Param)?.s;
+    // (The point it's from: whichever isn't the column.)
+    let own = |i: usize| col(i, "geom").or_else(|| col(i, "shape"));
+    let point = match own(at + 2) {
+        Some(c) if op_of(ks.get(c), &[","]) => &sql[ks.get(c + 1)?.at..ks[end - 1].end],
+        _ => {
+            let c = (at + 2..end).rev().find(|&i| op_of(ks.get(i), &[","]) && own(i + 1) == Some(end))?;
+            &sql[ks[at + 2].at..ks[c - 1].end]
+        }
+    };
+    let tag = tagsql::tags_asked(sql).into_iter().next().map(|t| t.trim_end_matches("=*").replace('\'', "''")).unwrap_or("amenity=cafe".into());
+    let point = if point.chars().count() > 70 { "…" } else { point };
+    Some(format!("Ordering by distance reads every row first. The nearest() table doesn't -- use `select name, distance from nearest('{tag}', {point}, {n})`"))
+}
+
 /// What its answer leaves out, or didn't find, that may surprise. (none: it found nothing.) It's said
 /// of the query alone: nothing is read for it, or counted.
 pub fn notes(sql: &str, none: bool) -> Vec<String> {
@@ -126,6 +197,7 @@ pub fn notes(sql: &str, none: bool) -> Vec<String> {
         let keep = value.map_or(format!("({tag} … or {tag} is null)"), |k| format!("{tag} is not {}", k.s));
         say(format!("NULL values are dropped; prefer `{keep}` to keep unknown values"));
     }
+    as_json(sql, &q).into_iter().for_each(&mut say);
     // name = 'tim hortons'
     for i in (0..ks.len()).filter(|_| none) {
         if !is_word(ks.get(i), &["name"]) || !within[i] || !op_of(ks.get(i + 1), &["=", "=="]) || ks.get(i + 2).is_none_or(|k| k.t != K::Str) || op_of(ks.get(i + 3), TIGHTER) {
@@ -179,6 +251,31 @@ mod tests {
         }
         assert_eq!(write("with r as (select osm, tags from pois) select 1 from r where tags->>'lanes' > 2").as_deref(), Some("cast(tags->>'lanes' as real) > 2"));
         assert_eq!(write("select sum(tags->>'lanes' > 2) from pois").as_deref(), Some("cast(tags->>'lanes' as real) > 2"));
+    }
+    #[test]
+    fn what_doesnt_make_it_read_less() {
+        let of = |s: &str| reads_all(&format!("select name from pois {s}")).map(|s| s.rsplit_once(" -- use ").unwrap().1.trim_matches('`').to_string());
+        for (sql, want) in [
+            ("where tags->'amenity' = 'cafe'", "tags->>'amenity'"),
+            ("p where p.tags -> 'amenity' in ('cafe', 'bar')", "p.tags->>'amenity'"),
+            ("where within(shape, 'Kitchener')", "within(geom, 'Kitchener')` for what's in it, or `intersects(shape, 'Kitchener')` for what's partly in it too"),
+            ("p where tags->>'shop' = 'x' and within(p.shape, around(:at, 50))", "within(p.geom, around(:at, 50))` for what's in it, or `intersects(p.shape, around(:at, 50))` for what's partly in it too"),
+            ("order by distance(geom, :at) limit 5", "select name, distance from nearest('amenity=cafe', :at, 5)"),
+            ("p where tags->>'shop' = 'books' order by distance(:at, p.geom) limit :n", "select name, distance from nearest('shop=books', :at, :n)"),
+            // (Nothing better to say.)
+            ("where tags->>'amenity' = 'cafe'", ""),
+            ("where tags->'amenity' = '\"cafe\"'", ""),
+            ("where tags->'amenity' like '%cafe%'", ""),
+            ("where tags->'amenity'->>'x' = 'cafe'", ""),
+            ("where within(geom, 'Kitchener') order by distance(geom, :at) limit 5", ""),
+            ("order by distance(geom, :at) desc limit 5", ""),
+            ("order by distance(geom, :at)", ""),
+            ("order by name limit 5", ""),
+        ] {
+            assert_eq!(of(sql).unwrap_or_default(), want, "{sql}");
+        }
+        assert!(reads_all("select name, distance(shape, :at) as d from pois order by d limit 3").unwrap().ends_with("nearest('amenity=cafe', :at, 3)`"));
+        assert_eq!(notes("select 1 from pois where tags->'amenity' = 'cafe' and within(geom, 'Kitchener')", true), ["`tags->'amenity'` is JSON, with quotes in it, so it never matches 'cafe' -- use `tags->>'amenity'`"]);
     }
     #[test]
     fn what_may_be_meant_is_not() {

@@ -16,7 +16,7 @@ import { goblin } from "./goblin.helper.mjs";
 const corpus = JSON.parse(readFileSync(new URL("fixtures/probe-corpus.json", import.meta.url)));
 // (Odd ones: CJK, which the build segments with Intl.Segmenter; outside the BMP; combining
 // marks; case that changes length; ligatures and full-width; spaces of other kinds.)
-const odd = ["", " ", "東京タワー", "北京路", "서울역", "𠮷野家", "Café 🍕 Pizza", "e\u0301cole", "İstanbul Kebab", "Straße", "ΟΔΟΣ ΣΟΦΟΚΛΕΟΥΣ", "ﬁeld ﬂats", "Ｔｏｋｙｏ １２", "ᐃᓄᒃᑐᑦ", "مسجد", "a\u00a0b\u2003c", "O'Neil’s `Pub`", "St. Mary's", "  King   St  ", "--", "12-14", "12A", "1/2", "12 1/2", "N123", "123;125", "10317-10321", "5 - 7"];
+const odd = ["", " ", "東京タワー", "北京路", "서울역", "𠮷野家", "Café 🍕 Pizza", "e\u0301cole", "İstanbul Kebab", "Straße", "ΟΔΟΣ ΣΟΦΟΚΛΕΟΥΣ", "ﬁeld ﬂats", "Ｔｏｋｙｏ １２", "ᐃᓄᒃᑐᑦ", "مسجد", "a\u00a0b\u2003c", "O'Neil’s `Pub`", "Musée d'Orsay", "Rue de l’Église", "Rock'n'Roll d'Or", "Ko'cha G`ijduvon", "l'e\u0301cole", "Об'єднання", "St. Mary's", "  King   St  ", "--", "12-14", "12A", "1/2", "12 1/2", "N123", "123;125", "10317-10321", "5 - 7"];
 const names = [...corpus.names, ...odd], streets = [...corpus.streets, ...odd], numbers = [...corpus.numbers, ...odd];
 
 // Each call both ways: the browser's result, and goblin-rs's (as JSON, through `probe`).

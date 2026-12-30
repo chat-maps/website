@@ -3,6 +3,7 @@
 select osm, name, geom, area(shape), tags from pois where tags ->> 'amenity' = 'cafe' and within(geom, 'Ontario')
 
 -- differs: no size_m2 (#1208)
+-- differs: edited and version not in select * (#1376)
 select * from pois where tags ->> 'amenity' = 'embassy' and within(geom, 'Canada')
 
 select osm, name, shape from pois where tags ->> 'aeroway' = 'aerodrome' and within(geom, 'Ontario')

@@ -3,7 +3,7 @@
 // from a block or two of the index instead of every tile of the area. Each area of the
 // index the map's box touches (js/goblin/names.js areasFor) is searched, side by side.
 import { openNames, nameFeature, addressFeature, addressesOf, cellsOf, likeliest, tierKeys, boxCells, plainStreet, LOCAL_ZOOM, LOCAL_MAX, NAMED_BLOCKS } from "../../goblin/names.js";
-import { norm, houseNumbers } from "../../shared/filters.js";
+import { norm, normSaid, houseNumbers } from "../../shared/filters.js";
 import { streetStart } from "./pins.js";
 import { inArea } from "../../shared/area.js";
 
@@ -212,4 +212,4 @@ const wordsStart = (key, said) => {
 };
 
 // Whether one of a row's names has a word from which it starts as q does.
-const nameKeysStartingWith = (row, q) => [row.name, row.also].some((v) => v && ` ${norm(v).trim()}`.includes(` ${q}`));
+const nameKeysStartingWith = (row, q) => [row.name, row.also].some((v) => v && normSaid(v).includes(` ${q}`));
