@@ -108,8 +108,9 @@ table.pop td.pop-n { color: #9ca3af; }
 button.copy { background: white; color: #2563eb; margin-left: 6px; white-space: nowrap; flex-shrink: 0; }
 /* Under the pointer: a solid button darker (Run, Try it, an error's), an outlined one
    (Help, Copy link) filled light; and a ring on the one the keyboard is on. */
-#run:not(:disabled):hover, a.help-try:hover, .err button:hover { background: #1d4ed8; border-color: #1d4ed8; }
+#run:not(:disabled):hover, a.help-try:hover, .err button:not(.link):hover { background: #1d4ed8; border-color: #1d4ed8; }
 button.copy:hover { background: #eff6ff; }
+button.link:hover { color: #1d4ed8; }
 #run { display: inline-flex; align-items: center; gap: 6px; }
 /* (As wide as the spinner, on the label's other side: "Run" stays centred.) */
 #run::after { content: ""; width: 11px; }
