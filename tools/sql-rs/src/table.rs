@@ -440,20 +440,11 @@ impl Engine {
         let Some(nums) = words.matched_numbers(q, tiles.as_deref())? else { return Err("name match: no words in it".into()) };
         // (By the tags, if that's less: first as the words' read is priced without its pages of
         // blocks, which may be much of it; then, if that's less than the tags' and it isn't,
-        // as their blocks say. Not with a limit: the words' first blocks may meet it.)
+        // as their blocks say. With a limit, below: the words' first blocks may meet it.)
         let priced = limit.is_none().then(|| words.priced(&nums, crate::tiles::REQUEST)).flatten();
         if let Some(most) = priced {
             if let Some(rows) = by_tags(most)? {
                 return Ok(rows);
-            }
-        }
-        let blocks = words.blocks_for(&nums)?;
-        if limit.is_none() {
-            let cost = d.read_cost(&blocks.iter().map(|b| (b[0], b[1])).collect::<Vec<_>>());
-            if priced.is_none_or(|p| cost > p) {
-                if let Some(rows) = by_tags(cost)? {
-                    return Ok(rows);
-                }
             }
         }
         let named = |v: &str| ws.address || ws.fits(v);
@@ -461,19 +452,46 @@ impl Engine {
         let pt = |r: &Row| [r.x as f64 / 1e7, r.y as f64 / 1e7];
         let had = d.had_of(Area::round(b));
         let fits = |r: &Row| keep(r) && (whole || r.in_box(&had, &b) && o.as_ref().is_none_or(|o| o.has(pt(r))));
-        // (A batch of blocks at a time, more each time, till a limit's met.)
         let mut seen = rustc_hash::FxHashSet::default();
-        let (mut out, mut at, mut step) = (Vec::new(), 0, if limit.is_some() { 8 } else { usize::MAX });
-        while at < blocks.len() {
-            let end = at.saturating_add(step).min(blocks.len());
-            out.extend(d.by_named_blocks(&blocks[at..end], &keys, &named)?.into_iter().filter(|r| seen.insert((r.rec().t, r.rec().id)) && fits(r) && name_fits(&ws, any, r)));
-            at = end;
-            if limit.is_some_and(|l| out.len() >= l) {
-                break;
+        // (With a limit: a batch of the features at a time, more each time, their blocks found
+        // as they're come to; and by the tags, if what's found so far says the words' read to
+        // the limit would be more, #1444: few of a word's features may have the tag.)
+        if let Some(l) = limit {
+            let (mut out, mut at, mut step) = (Vec::new(), 0, 8);
+            while at < nums.len() {
+                let end = at.saturating_add(step).min(nums.len());
+                let blocks = words.blocks_for(&nums[at..end])?;
+                out.extend(d.by_named_blocks(&blocks, &keys, &named)?.into_iter().filter(|r| seen.insert((r.rec().t, r.rec().id)) && fits(r) && name_fits(&ws, any, r)));
+                at = end;
+                if out.len() >= l {
+                    break;
+                }
+                // (After each batch, as what's found so far says: a few features say little.)
+                if at < nums.len() {
+                    // (Of those so far, how many each feature; none: half of one, of them all.)
+                    let rate = (out.len() as f64).max(0.5) / at as f64;
+                    let need = (((l - out.len()) as f64 / rate).ceil() as usize).min(nums.len() - at);
+                    let rest = &nums[at..at + need];
+                    let most = match words.priced(rest, crate::tiles::REQUEST) {
+                        Some(p) => p,
+                        None => d.read_cost(&words.blocks_for(rest)?.iter().map(|b| (b[0], b[1])).collect::<Vec<_>>()),
+                    };
+                    if let Some(rows) = by_tags(most)? {
+                        return Ok(rows);
+                    }
+                }
+                step = step.saturating_mul(4);
             }
-            step = step.saturating_mul(4);
+            return Ok(out);
         }
-        Ok(out)
+        let blocks = words.blocks_for(&nums)?;
+        let cost = d.read_cost(&blocks.iter().map(|b| (b[0], b[1])).collect::<Vec<_>>());
+        if priced.is_none_or(|p| cost > p) {
+            if let Some(rows) = by_tags(cost)? {
+                return Ok(rows);
+            }
+        }
+        Ok(d.by_named_blocks(&blocks, &keys, &named)?.into_iter().filter(|r| seen.insert((r.rec().t, r.rec().id)) && fits(r) && name_fits(&ws, any, r)).collect())
     }
 
     /// Every feature of a name (like: of names starting so), its name and id, from the name
@@ -1600,14 +1618,17 @@ impl crate::vtab::Table for Pois {
             // good deal: SQLite tests the match of each, #1404.)
             const WORTH: u64 = 1 << 20;
             let by_tagged = std::cell::Cell::new(false);
+            // (What the tags' read was found to be, if it was more than asked: not walked to again
+            // for less.)
+            let tags_cost = std::cell::Cell::new(0u64);
             let by_tags = |most: u64| -> Res<Option<Vec<Row>>> {
-                if most <= WORTH || asked.none() || dates.any() {
+                if most <= WORTH || asked.none() || dates.any() || most < tags_cost.get() {
                     return Ok(None);
                 }
                 let (bb, o) = e.within(b.0, place.as_deref())?;
                 let area = Area { bbox: Area::round(bb), outline: o.clone(), ring: false, bare: false };
                 let lists: Vec<&[Tag]> = each.iter().map(|(t, _)| &t[..]).collect();
-                let found = e.data()?.by_kind_up_to(&lists, &area, &bb, &None, most)?;
+                let found = e.data()?.by_kind_up_to(&lists, &area, &bb, &None, most, &tags_cost)?;
                 if found.iter().any(Option::is_none) {
                     return Ok(None);
                 }
