@@ -1447,8 +1447,13 @@ impl Data {
     /// What few.rs is to read for these tags in an area, a little at a time; None: all at once,
     /// as query does (a small area, a region's cut with no tag or no copy, or an order the build doesn't say).
     pub fn few(&self, tags: &[Tag], area: &Area, by: Option<By>, dates: &Option<Dates>) -> Res<Option<(VecDeque<Left>, Vec<u64>)>> {
-        if self.region.is_some() && (tags.is_empty() || self.kinds.is_none()) || area.ring || by.is_some() && tags.is_empty() {
+        if self.region.is_some() && (tags.is_empty() || self.kinds.is_none()) || area.ring || by.is_some_and(|b| b != By::Popularity) && tags.is_empty() {
             return Ok(None);
+        }
+        // PROTOTYPE (#1459): as if the copy had every feature with a popularity.
+        if tags.is_empty() && by == Some(By::Popularity) && self.kinds.is_some() {
+            let (refs, kinds) = self.kinds_root()?.everything(area);
+            return Ok(Some((refs.into_iter().map(Left::Ref).collect(), kinds)));
         }
         let list = |l: Vec<Left>| Ok(Some((VecDeque::from(l), Vec::new())));
         if !tags.is_empty() {

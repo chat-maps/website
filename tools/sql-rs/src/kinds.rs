@@ -129,6 +129,11 @@ impl Root {
         let (from, to) = (format!("{}=", t.key), format!("{}>", t.key));
         (0..self.refs.len()).filter(|&i| area.meets(&self.refs[i].bbox) && self.said.ends.get(i).is_none_or(|(a, b)| *a < to && *b >= from)).collect()
     }
+    /// Every ref of the root's in an area, whatever its kinds, and all of those.
+    pub fn everything(&self, area: &Area) -> (Vec<Ref>, Vec<u64>) {
+        let last = self.refs.iter().filter_map(|r| r.names).map(|n| n.1).max().unwrap_or(0);
+        (self.refs.iter().filter(|r| area.meets(&r.bbox)).cloned().collect(), (0..=last).collect())
+    }
     /// The pieces `refs` reads: where each starts, and its length.
     pub fn picked(&self, t: &Tag, area: &Area) -> Vec<(u64, u64)> {
         self.pick(t, area).into_iter().map(|i| self.pieces[i]).collect()

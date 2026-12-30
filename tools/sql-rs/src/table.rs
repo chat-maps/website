@@ -1972,6 +1972,10 @@ impl Pois {
                 other |= (c.iColumn == OSM || c.iColumn == 0 || c.iColumn == REACH) && op == EQ || op == INTERSECTS;
             }
         }
+        // PROTOTYPE (#1459): by popularity with no tag, of the by-kind copy.
+        if !tag && !other && (*ii.aOrderBy).iColumn == 3 {
+            return Some(By::Popularity);
+        }
         if !tag || other {
             return None;
         }
