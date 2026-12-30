@@ -202,9 +202,6 @@ impl Words {
         }
         Ok(())
     }
-    fn read(&self, at: u64, n: usize) -> Res<Vec<u8>> {
-        Ok(self.reads("post", &[(at, n)])?.remove(0))
-    }
     /// Of a file ("post", "dict", "check", "blocks"), these ranges, as one read of its parts.
     fn reads(&self, file: &str, ranges: &[(u64, usize)]) -> Res<Vec<Vec<u8>>> {
         let Some(parts) = self.ix.parts.get(file) else {
@@ -279,52 +276,56 @@ impl Words {
         }
         Ok(out)
     }
-    /// A word's list (an entry's), of its values ascending (words-4: twice each feature's
-    /// number, and 1 more unless the word's sure of it): whole; or of a place, its chunks in
-    /// `ranges`; or, with `have`, the chunks that may have one of those (their bytes alone).
-    fn list(&self, (n, at, head, bytes): (usize, u64, usize, usize), have: Option<&[u32]>, ranges: Option<&[(u32, u32)]>) -> Res<Vec<u32>> {
+    /// Words' lists (each an entry's), of their values ascending (words-4: twice each feature's
+    /// number, and 1 more unless the word's sure of it), one after another: whole; or of a place,
+    /// their chunks in `ranges`; or, with `have`, the chunks that may have one of those (their
+    /// bytes alone). Read together, as what starts alike is side by side: the heads and the short
+    /// ones, then the chunks.
+    fn lists(&self, es: &[(usize, u64, usize, usize)], have: Option<&[u32]>, ranges: Option<&[(u32, u32)]>) -> Res<Vec<u32>> {
         let inside = |d: &u32| ranges.is_none_or(|r| { let i = r.partition_point(|x| x.0 <= *d); i > 0 && *d < r[i - 1].1 });
         let bad = || "the name index's words: a list that isn't one".to_string();
-        let chunks = |h: &[(u32, usize, usize)], need: &[usize]| -> Res<Vec<u32>> {
-            let got = self.reads("post", &need.iter().map(|&i| (at + (head + h[i].1) as u64, h[i].2)).collect::<Vec<_>>())?;
-            let mut all = Vec::new();
-            for (&i, b) in need.iter().zip(got) {
-                all.extend(words::chunk(h[i].0, &b).ok_or_else(bad)?.into_iter().filter(inside));
+        // (By its head first, if not all of it may be wanted.)
+        let part = |head: usize| head > 0 && (have.is_some() || ranges.is_some());
+        let got = self.reads("post", &es.iter().map(|&(_, at, head, bytes)| (at, if part(head) { head } else { bytes })).collect::<Vec<_>>())?;
+        let (mut all, mut want, mut firsts) = (Vec::new(), Vec::new(), Vec::new());
+        for (&(n, at, head, _), b) in es.iter().zip(&got) {
+            if head == 0 {
+                let l = words::short(b).ok_or_else(bad)?;
+                all.extend(l.into_iter().filter(|d| have.is_some() || inside(d)));
+                continue;
             }
-            Ok(all)
-        };
-        Ok(match have {
-            None if head > 0 && ranges.is_some() => {
-                let r = ranges.unwrap_or_default();
-                let h = words::head(&self.read(at, head)?).ok_or_else(bad)?;
-                let need: Vec<usize> = (0..h.len()).filter(|&i| {
-                    let (from, to) = (h[i].0, h.get(i + 1).map_or(u32::MAX, |n| n.0));
-                    r.iter().any(|&(a, b)| a < to && b > from)
-                }).collect();
-                chunks(&h, &need)?
-            }
-            None => {
-                let b = self.read(at, bytes)?;
-                if head == 0 {
-                    words::short(&b).ok_or_else(bad)?.into_iter().filter(inside).collect()
-                } else {
-                    let h = words::head(&b[..head]).ok_or_else(bad)?;
-                    let mut all = Vec::with_capacity(n);
-                    for (first, off, len) in h {
-                        all.extend(words::chunk(first, &b[head + off..head + off + len]).ok_or_else(bad)?.into_iter().filter(inside));
-                    }
-                    all
+            let h = words::head(&b[..head]).ok_or_else(bad)?;
+            if !part(head) {
+                all.reserve(n);
+                for (first, off, len) in h {
+                    all.extend(words::chunk(first, &b[head + off..head + off + len]).ok_or_else(bad)?);
                 }
+                continue;
             }
-            Some(c) if head > 0 => {
-                let h = words::head(&self.read(at, head)?).ok_or_else(bad)?;
+            let need: Vec<usize> = match have {
                 // (A value's feature's chunk, whatever its bit is here.)
-                let mut need: Vec<usize> = c.iter().filter_map(|d| h.partition_point(|x| x.0 <= (*d | 1)).checked_sub(1)).collect();
-                need.dedup();
-                chunks(&h, &need)?
+                Some(c) => {
+                    let mut need: Vec<usize> = c.iter().filter_map(|d| h.partition_point(|x| x.0 <= (*d | 1)).checked_sub(1)).collect();
+                    need.dedup();
+                    need
+                }
+                None => {
+                    let r = ranges.unwrap_or_default();
+                    (0..h.len()).filter(|&i| {
+                        let (from, to) = (h[i].0, h.get(i + 1).map_or(u32::MAX, |n| n.0));
+                        r.iter().any(|&(a, b)| a < to && b > from)
+                    }).collect()
+                }
+            };
+            want.extend(need.iter().map(|&i| (at + (head + h[i].1) as u64, h[i].2)));
+            firsts.extend(need.iter().map(|&i| h[i].0));
+        }
+        if !want.is_empty() {
+            for (first, b) in firsts.into_iter().zip(self.reads("post", &want)?) {
+                all.extend(words::chunk(first, &b).ok_or_else(bad)?.into_iter().filter(inside));
             }
-            Some(_) => words::short(&self.read(at, bytes)?).ok_or_else(bad)?,
-        })
+        }
+        Ok(all)
     }
     /// The features with every one of q's words, and a word starting as its prefix: their
     /// numbers, ascending. In `ranges`, if said: of the lists, only their chunks there. A
@@ -354,10 +355,7 @@ impl Words {
                 all = false;
                 continue;
             }
-            let mut list = Vec::new();
-            for e in es.iter() {
-                list.extend(self.list(*e, have.as_deref(), ranges)?);
-            }
+            let mut list = self.lists(&es, have.as_deref(), ranges)?;
             // (Of a prefix's words, a feature once: sure if one of them is sure of it.)
             if es.len() > 1 {
                 list.sort_unstable();
