@@ -207,6 +207,54 @@ test("a tag that's no kind (a brand), alone or beside one, in an area of many ti
   } finally { x.close(); }
 });
 
+test("a tag's values, and how many features have each: by the tag index alone, as the rows say (#1477)", async () => {
+  const text = () => Array.from({ length: 180 }, () => Math.floor(rnd() * 1e9).toString(36)).join(" ");
+  const two = [0, 1].map((k) => ({ tip: k + 1, zoom: 8, bbox: boxOf(8, 70 + k, 93), records: [] }));
+  two.forEach(({ bbox: [w, s, e, n], records }, k) => {
+    for (let i = 1; i <= 3000; i++) {
+      const tags = { shop: i % 3 ? "clothes" : "shoes", note: text(), ...(i % 7 === 0 && { museum: ["art", "Art", "history"][i % 3] }) };
+      records.push({ t: "n", id: k * 10000 + i, tags, p: [w + (0.05 + 0.9 * rnd()) * (e - w), s + (0.05 + 0.9 * rnd()) * (n - s)] });
+    }
+  });
+  // (In both tiles: a feature to count once.)
+  const [, s, east, n] = two[0].bbox, both = { t: "w", id: 5, tags: { building: "yes", museum: "local" }, g: square(east - 0.001, (s + n) / 2, 0.002) };
+  two.forEach((t) => t.records.push(both));
+  const [x, y] = [await served(two, { tagix: true }), await served(two)];
+  try {
+    const has = "tags ->> 'museum' is not null";
+    for (const [q, less] of [
+      [`select tags ->> 'museum' from pois where ${has}`, true],
+      [`select tags ->> 'museum' m, count(*) from pois where ${has} group by 1`, true],
+      ["select tags ->> 'museum' m, count(*) from pois group by 1", true],
+      [`select distinct tags ->> 'museum' from pois where ${has}`, true],
+      ["select distinct tags ->> 'museum' from pois", true],
+      [`select count(*) from pois where ${has}`, true],
+      ["select count(*) from pois where tags ->> 'museum' = 'local'", true],
+      ["select count(*) from pois where tags ->> 'museum' = 'art'", true],
+      ["select count(*) from pois where tags ->> 'museum' = 'none such'", true],
+      ["select count(*) from pois where tags ->> 'nokey' is not null", true],
+      [`select count(tags ->> 'museum'), max(tags ->> 'museum') from pois where ${has}`, true],
+      [`select upper(tags ->> 'museum') from pois where ${has} and length(tags ->> 'museum') > 3`, false],
+      // (Not by them: another tag's value, a row's own column, an or.)
+      [`select tags ->> 'museum', tags ->> 'shop' from pois where ${has}`, false],
+      [`select tags ->> 'museum', osm from pois where ${has}`, false],
+      [`select tags ->> 'museum', tags from pois where ${has}`, false],
+      [`select tags ->> 'museum', count(*) from pois where ${has} and tags ->> 'shop' = 'shoes' group by 1`, false],
+      ["select tags ->> 'museum' from pois where tags ->> 'museum' = 'art' or tags ->> 'museum' = 'local'", false],
+      [`select tags ->> 'museum', count(*) from pois where ${has} and lon < ${east - 0.1} group by 1`, false],
+    ]) {
+      const got = [];
+      for (const z of [x, y]) {
+        const db = await openSql({ goblin: z.url, names: `${z.url}/names`, cache: 0 });
+        z.sent = 0;
+        try { got.push([(await db.query(q)).rows.map((r) => JSON.stringify(r)).sort(), z.sent]); } finally { await db.close(); }
+      }
+      assert.deepEqual(got[0][0], got[1][0], q);
+      if (less) assert.ok(got[0][1] < got[1][1] / 2, `${q}: ${got[0][1]} bytes, ${got[1][1]} by the rows`);
+    }
+  } finally { x.close(); y.close(); }
+});
+
 test("a road filed in the next tile: found where it crosses into a place, by its shape", async () => {
   const place = j(square(mid - 0.3, up - 0.05, 0.1)), road = "tags ->> 'highway' = 'motorway'";
   assert.deepEqual(await ids(wide, `${road} and intersects(shape, ${place})`), ["w19001"]);

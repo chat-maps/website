@@ -321,6 +321,27 @@ pub fn counts_by_tags(sql: &str) -> Option<String> {
     Some(out + &sql[done..])
 }
 
+/// Whether it's one select of pois that nothing in it tells one row from another of but its
+/// columns' values: no rowid, nor an or, whose rows SQLite tells apart by it. Then rows with the
+/// same values may be handed over as a count of them says (#1477). (Its tags column, said of a
+/// has_tag's alone: a plan can't tell those from the select's.)
+pub fn rows_alike(sql: &str) -> bool {
+    const NOT: &[&str] = &["or", "join", "union", "except", "intersect", "values", "with", "exists", "over", "window", "rowid", "oid", "_rowid_"];
+    let ks = tokens(sql);
+    let named = |k: &Token| NOT.iter().any(|w| k.s.trim_matches(['"', '`', '[', ']']).eq_ignore_ascii_case(w)) && k.t != K::Str;
+    let selects = ks.iter().filter(|k| is_word(Some(k), &["select"])).count();
+    let Some(from) = ks.iter().position(|k| is_word(Some(k), &["from"])) else { return false };
+    // (pois and its name, then a clause or the end: no other table.)
+    let after = ks[from + 1..].iter().position(|k| k.s == ";" || is_word(Some(k), &["where", "group", "having", "order", "limit"])).unwrap_or(ks.len() - from - 1);
+    let table = &ks[from + 1..from + 1 + after];
+    let one = match table { [_] => true, [_, n] => is_name(Some(n)), [_, a, n] => is_word(Some(a), &["as"]) && is_name(Some(n)), _ => false };
+    is_word(ks.first(), &["select"]) && selects == 1 && one && is_word(table.first(), &["pois"]) && !ks.iter().any(named)
+        && (0..ks.len()).all(|i| {
+            let start = if is(ks.get(i.wrapping_sub(1)), ".") { i.wrapping_sub(2) } else { i };
+            !is_tags(ks.get(i)) || is(ks.get(start.wrapping_sub(1)), "(") && is_word(ks.get(start.wrapping_sub(2)), &["has_tag", "tag_is"])
+        })
+}
+
 /// Whether it's one select of one table that a limit may end at any row: none sorted, grouped or
 /// counted, which take them all. (SQLite says a limit only where it hands over every condition too.)
 pub fn stops_early(sql: &str) -> bool {
@@ -1106,6 +1127,25 @@ mod tests {
             "select tags ->> 'a', count(*) from pois group by 3",
         ] {
             assert_eq!(counts_by_tags(q), None, "{q}");
+        }
+    }
+    #[test]
+    fn rows_are_alike_only_where_nothing_tells_them_apart() {
+        for (q, alike) in [
+            ("select _t0 from pois where has_tag(tags, 'a')", true),
+            ("select (+_t0) from pois where tag_is(tags, 'a=b')", true),
+            ("select upper(p._t0) x from pois as p where has_tag(p.tags, 'a') order by 1 limit 5;", true),
+            ("select _t0, tags from pois where has_tag(tags, 'a')", false),
+            ("select _t0, p.\"tags\" from pois p where has_tag(tags, 'a')", false),
+            ("select _t0, rowid from pois", false),
+            ("select _t0, \"OID\" from pois", false),
+            ("select _t0 from pois where _t0 = 'b' or _t0 = 'c'", false),
+            ("select _t0 from pois, names", false),
+            ("select _t0 from names", false),
+            ("select _t0 from (select * from pois)", false),
+            ("select 1", false),
+        ] {
+            assert_eq!(rows_alike(q), alike, "{q}");
         }
     }
     #[test]

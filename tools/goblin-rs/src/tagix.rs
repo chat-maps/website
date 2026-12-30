@@ -591,11 +591,41 @@ mod write {
         out
     }
 
-    /// A block's records' tags (not the build's own, "@…"), each with how many have it; and
-    /// LIST_KEYS' parts, as tags of their "~" keys.
-    pub fn tags_of(t: &crate::tiledec::Tile) -> Vec<(String, String, u32)> {
+    /// The ways and relations there've been (#1477): one may be in several tiles, and in each of
+    /// their blocks, but it's one feature to count. (A node is in one.) A bit an ID, in chunks: the
+    /// planet's ways, 200 MB.
+    pub struct Counted {
+        shards: [std::sync::Mutex<FxHashMap<(u8, i64), Box<[u64; 1024]>>>; 64],
+        features: std::sync::atomic::AtomicU64,
+    }
+    impl Counted {
+        fn new() -> Counted {
+            Counted { shards: std::array::from_fn(|_| Default::default()), features: Default::default() }
+        }
+        /// Whether it's its first time.
+        fn first(&self, t: u8, id: i64) -> bool {
+            let (chunk, bit) = (id >> 16, (id & 0xffff) as usize);
+            let mut shard = self.shards[(chunk & 63) as usize].lock().unwrap();
+            let word = &mut shard.entry((t, chunk)).or_insert_with(|| Box::new([0; 1024]))[bit / 64];
+            let new = *word & 1 << (bit % 64) == 0;
+            *word |= 1 << (bit % 64);
+            new
+        }
+        /// How many there are, nodes too.
+        fn features(&self) -> u64 {
+            self.features.load(std::sync::atomic::Ordering::Relaxed)
+        }
+    }
+
+    /// A block's records' tags (not the build's own, "@…"), each with how many have it that
+    /// weren't in a block before (0: it's in the block, all the same); and LIST_KEYS' parts, as
+    /// tags of their "~" keys.
+    pub fn tags_of(t: &crate::tiledec::Tile, counted: &Counted) -> Vec<(String, String, u32)> {
         let mut n: FxHashMap<(&str, std::borrow::Cow<str>), u32> = FxHashMap::default();
+        let mut features = 0;
         for r in &t.recs {
+            let one = (r.t == 0 || counted.first(r.t, r.id)) as u32;
+            features += one as u64;
             for (k, v) in t.tags(r) {
                 let k = &t.strings[k as usize];
                 if k.starts_with('@') {
@@ -604,12 +634,13 @@ mod write {
                 let v = t.text(v);
                 if let Some(&(_, lk)) = crate::tagindex::LIST_KEYS.iter().find(|(l, _)| *l == k) {
                     for p in crate::tagindex::parts(&v) {
-                        *n.entry((lk, std::borrow::Cow::Owned(p.to_string()))).or_default() += 1;
+                        *n.entry((lk, std::borrow::Cow::Owned(p.to_string()))).or_default() += one;
                     }
                 }
-                *n.entry((k, v)).or_default() += 1;
+                *n.entry((k, v)).or_default() += one;
             }
         }
+        counted.features.fetch_add(features, std::sync::atomic::Ordering::Relaxed);
         n.into_iter().map(|((k, v), c)| (k.to_string(), v.into_owned(), c)).collect()
     }
 
@@ -711,13 +742,14 @@ mod write {
         // (What's checked after: each's records and blocks, as read.)
         let mut keys: FxHashSet<String> = FxHashSet::default();
         let mut sample: FxHashMap<(String, String), (u64, Vec<u32>)> = FxHashMap::default();
+        let counted = Counted::new();
         let (mut records, mut bytes, mut pointers, mut spilled) = (0usize, 0u64, 0u64, 0u64);
         // Pass 1: some blocks at a time, each on every core; their tags into their keys' buckets,
         // in the pack's order.
         for (c, some) in blocks.chunks(AT_ONCE).enumerate() {
             let got: Vec<(usize, Vec<(String, String, u32)>)> = some.par_iter().map(|x| {
                 let t = crate::tiledec::decode_as(&crate::pack::unpack(&pack.read(x.at, x.len)), &|_, _| true, false);
-                (t.recs.len(), tags_of(&t))
+                (t.recs.len(), tags_of(&t, &counted))
             }).collect();
             let mut out: Vec<Vec<u8>> = vec![Vec::new(); BUCKETS as usize];
             for (j, (n, tags)) in got.into_iter().enumerate() {
@@ -806,6 +838,8 @@ mod write {
         assert!(bad.is_empty(), "tagix: {} of {} looked up aren't as indexed: {:?}", bad.len(), sample.len(), &bad[..bad.len().min(5)]);
         println!("tagix: {} values looked up, as indexed", sample.len());
         m.insert("pointers".into(), pointers.into());
+        // (Its counts are of features, each once, #1477: a reader may answer a count by them.)
+        m.insert("features".into(), counted.features().into());
         (m, total, starts.len())
     }
 }
