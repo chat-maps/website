@@ -12,7 +12,7 @@ import { linkHashOf } from "./params.js";
 // query on it needs. (test/sqlhelp.test.mjs: the same columns as tables.js, and pushed ones.)
 export const TABLES = {
   pois: {
-    blurb: "Every feature in the map's data, indexed by each of its tags. Cafés, parks, bus stops, ski runs, boundaries: anything OSM maps.",
+    blurb: "The <code>pois</code> table has every feature in the map's data: cafes, parks, bus routes, boundaries, whatever OSM mappers have mapped. You can query by name, address, tags or location.",
     // TODO(Colin, review): the no-box line below promises more than it gives (#789). A
     // draft, from the issue:
     //   has_tag without a kind can silently return only some of the rows. The tag index
