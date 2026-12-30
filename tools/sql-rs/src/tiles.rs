@@ -1450,10 +1450,14 @@ impl Data {
         if self.region.is_some() && (tags.is_empty() || self.kinds.is_none()) || area.ring || by.is_some_and(|b| b != By::Popularity) && tags.is_empty() {
             return Ok(None);
         }
-        // PROTOTYPE (#1459): as if the copy had every feature with a popularity.
-        if tags.is_empty() && by == Some(By::Popularity) && self.kinds.is_some() {
-            let (refs, kinds) = self.kinds_root()?.everything(area);
-            return Ok(Some((refs.into_iter().map(Left::Ref).collect(), kinds)));
+        // PROTOTYPE (#1459): the well known, by how much, if the copy has them so.
+        if tags.is_empty() && by == Some(By::Popularity) {
+            if self.kinds.is_none() || dates.is_some() {
+                return Ok(None);
+            }
+            let famous = Tag { key: "@famous".into(), want: Want::Any };
+            let (refs, kinds) = self.refs(self.kinds_root()?, &[(&famous, &[])], area, false)?.remove(0);
+            return Ok((!kinds.is_empty()).then(|| (refs.into_iter().map(Left::Ref).collect(), kinds)));
         }
         let list = |l: Vec<Left>| Ok(Some((VecDeque::from(l), Vec::new())));
         if !tags.is_empty() {

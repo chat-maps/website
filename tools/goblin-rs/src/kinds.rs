@@ -227,6 +227,12 @@ pub(crate) fn copy_key(k: &str) -> Option<usize> {
     static AT: LazyLock<FxHashMap<&str, usize>> = LazyLock::new(|| COPY_KEYS.iter().enumerate().map(|(i, k)| (*k, i)).collect());
     AT.get(k).copied()
 }
+/// PROTOTYPE (#1459): from what popularity the well known are filed as such too, and a tier's width.
+static FAMOUS: LazyLock<(f64, f64)> = LazyLock::new(|| (env_or("FAMOUS", 1e9), env_or("FAMOUS_STEP", 5.0)));
+fn famous(tags: &[(&str, &str)]) -> bool {
+    let Some((_, w)) = tags.iter().find(|(k, _)| *k == "wikidata") else { return false };
+    crate::qrank::table().is_some_and(|q| crate::qrank::qrank_of(q, w) as f64 >= FAMOUS.0)
+}
 /// Whether the copy has a record, by its type and tags.
 fn in_kinds(p: &Pick, t: u8, tags: &[(&str, &str)]) -> bool {
     let th = crate::themes::theme_of_tags(t, tags.iter().copied());
@@ -712,7 +718,7 @@ fn split(c: &Ctx, ext: &str, k: usize, f: &mut Filing) {
         if !has {
             left_outside(outside, tags);
         }
-        has
+        has || famous(tags)
     });
     let bigs = bigs_of(c, k);
     for (n, mut r) in all {
@@ -789,8 +795,13 @@ impl Filing<'_> {
         for &(i, at) in &kinds {
             size += o.add(&line, [COPY_KEYS[i], "=", &r.tags[at].1], &big);
         }
-        if kinds.is_empty() {
+        if kinds.is_empty() && (pop < FAMOUS.0 || in_kinds(self.pick, r.t, &r.tags.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect::<Vec<_>>())) {
             size += o.add(&line, ["~", "", ""], &big);
+        }
+        // PROTOTYPE (#1459): and the well known, by how much, whatever they are.
+        if pop >= FAMOUS.0 {
+            let tier = ((pop / FAMOUS.1).floor() * FAMOUS.1).max(FAMOUS.0).to_string();
+            size += o.add(&line, ["@famous", "=", &tier], &big);
         }
         *self.sizes.entry(cell).or_default() += size;
     }
@@ -882,7 +893,7 @@ impl EarlyFiling<'_> {
                 if !has {
                     left_outside(&mut f.outside, &kvs);
                 }
-                has
+                has || famous(&kvs)
             };
             if has {
                 f.file(k, n, r, None);
@@ -1979,6 +1990,9 @@ fn counted<'a>(recs: impl Iterator<Item = (u8, Vec<(&'a str, Cow<'a, str>)>)>, k
     // its first kind's, filed_kinds's in the pack's order.)
     // (A value as its hash, tagindex.rs's: values with one are one there.)
     let mut counted: FxHashMap<(&'a str, u32), u32> = FxHashMap::default();
+    if kind.starts_with('@') {
+        return Vec::new();
+    }
     // (Its kind's key, by its place in COPY_KEYS, and its value; "~", none.)
     let own = kind.split_once('=').map(|(k, v)| (copy_key(k).unwrap(), v));
     // (Each key's place in the kinds' order, JS's of "key=value"s.)

@@ -1853,7 +1853,11 @@ fn read(e: &'static Engine, c: &mut Cursor, each: Vec<(Vec<Tag>, Option<String>)
     let dates = e.dates_of(dates, &each, bbox, &place, &reach);
     // (A limit SQLite didn't say, as not all its conditions are ones it hands over: length(name) > 3.)
     if (limit.is_some() || e.stops.load(Relaxed) || by.is_some() && e.limited()) && reach.is_none() && id.is_none() && name.is_none() && near.is_none() {
-        if let Some(f) = e.few(&each, bbox, &place, by, &dates, limit)? {
+        // (PROTOTYPE, #1459: with no tag, only if there are enough of the well known.)
+        let famous = by == Some(By::Popularity) && each.iter().all(|w| w.0.is_empty());
+        let few = if famous && limit.is_none() { None } else { e.few(&each, bbox, &place, by, &dates, limit)? };
+        let few = match few { Some(f) if famous && !f.lock().unwrap().at(e, limit.unwrap_or(1).max(1) - 1)? => None, f => f };
+        if let Some(f) = few {
             c.few = Some(f.clone());
             c.more = f.lock().unwrap().at(e, 0)?;
             return Ok(());
