@@ -4562,6 +4562,9 @@ async function openShareHash() {
   history.replaceState(null, "", location.pathname + location.search);
   if (spec.places.length) spec.bbox = null; // look the places up again, and fit the map to them
   showMap(newId(), null, spec);
+  // Its last layer's panel opened, as when the chat adds one (inspectChanged).
+  const top = spec.layers.filter((l) => l.style.visible).at(-1);
+  if (top) inspect(top.id);
   if (!spec.places.length && spec.bbox) map.fitBounds([[spec.bbox[0], spec.bbox[1]], [spec.bbox[2] + (crosses(spec.bbox) ? 360 : 0), spec.bbox[3]]], { padding: fitPadding(), duration: 0 });
   say("sys", `Opened a shared map: ${spec.title}. It's kept as a new map; your others are under ☰ → Your maps.`);
   saveNow(); // a shared map is worth keeping as it is

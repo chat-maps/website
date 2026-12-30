@@ -525,6 +525,31 @@ select name, 'bus stops', 'blue', null, 3, geom
 from pois where tags ->> 'highway' = 'bus_stop' and within(geom, 'Kitchener')`,
   },
   {
+    label: "the London Underground",
+    caption: "Each line drawn with its `colour`. Click one to see all its tags.",
+    shows: "map",
+    sql: `select name, shape, tags, tags ->> 'colour' as color
+from pois
+where tags ->> 'route' = 'subway'
+  and within(geom, 'London, England')`,
+  },
+  {
+    label: "cafés in each Paris arrondissement",
+    caption: "A choropleth, using OSM's boundary data.",
+    shows: "map",
+    sql: `with n as (
+  select n.osm, n.name, count(p.osm) as cafes, n.shape
+  from pois n
+  left join pois p on p.tags ->> 'amenity' = 'cafe' and within(p.geom, n.shape)
+  where n.tags ->> 'boundary' = 'administrative' and has_tag(n.tags, 'admin_level=9')
+    and within(n.geom, 'Paris, France') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
+  group by n.osm
+)
+select name, cafes, shape, cafes as label, 0.6 as opacity,
+  case when cafes < 100 then '#fde68a' when cafes < 150 then '#f59e0b' else '#92400e' end as color
+from n order by cafes desc`,
+  },
+  {
     label: "Kitchener's neighbourhoods, coloured by their playgrounds",
     caption: "A choropleth: a `case` picks each area's `color`, and `label` writes its count on it. Only areas count as neighbourhoods: the boundary's own ways are lines.",
     shows: "map",
@@ -540,6 +565,42 @@ select name, playgrounds, shape,
   case when playgrounds = 0 then '#dc2626' when playgrounds < 4 then '#86efac' else '#15803d' end as color,
   0.6 as opacity, playgrounds as label
 from n order by name`,
+  },
+  {
+    label: "what drains into the Grand River",
+    caption: "OSM's topology tracks the way a stream flows. `with recursive` finds all the streams upstream from the Grand.",
+    shows: "map",
+    sql: `with recursive
+  -- The rivers and streams around the Grand. OSM draws each the way it flows.
+  ways as materialized (
+    select osm, name, shape, shape ->> '$.coordinates[#-1]' as mouth
+    from pois
+    where tags ->> 'waterway' in ('river', 'stream') and osm like 'w%'
+      and lon between -81 and -79.5 and lat between 42.8 and 44.25
+  ),
+  points as materialized (select p.value as point, osm from ways, json_each(shape, '$.coordinates') p),
+  -- One whose last point is on another drains into it.
+  drains as materialized (
+    select ways.osm, name, points.osm as into_osm from ways join points on point = mouth and points.osm <> ways.osm
+  ),
+  -- Up from the Grand, each keeping the name of the tributary it's part of.
+  basin(osm, tributary) as (
+    select osm, 'Grand River' from ways where name like 'Grand River%'
+    union
+    select d.osm, iif(tributary = 'Grand River', coalesce(d.name, '(unnamed)'), tributary)
+    from basin b join drains d on into_osm = b.osm
+    where d.name is null or d.name not like 'Grand River%'
+  ),
+  tributaries as (
+    select tributary, count(*) as streams, round(sum(line_length(shape)) / 1000) as km, collect(shape) as shape
+    from (select osm, min(tributary) as tributary from basin group by osm) join ways using (osm)
+    group by tributary
+  )
+select tributary, streams, km, shape,
+  case when tributary = 'Grand River' or row_number() over (order by km desc) <= 7 then tributary else 'others' end as layer,
+  iif(tributary = 'Grand River', 4, 1) as size
+from tributaries
+order by size desc, km desc`,
   },
   {
     label: "Waterloo's parks, their nearest bus stops, and the routes that stop there",
