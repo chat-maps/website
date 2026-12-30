@@ -29,9 +29,10 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.CHAT_MAPS_R2_SECRET_ACCESS_KEY }}
           UPLOAD_JOBS: 16
         run: |
-          # (The keys tried now, not hours in.)
+          # (The keys tried now, not hours in: on the live build, as older ones are deleted.)
+          live=$(sed -n 's/^export const LIVE_GOBLIN = "\(.*\)";.*/\1/p' js/shared/live.js); echo "LIVE ${live:?not said}"
           RCLONE_S3_PROVIDER=Cloudflare RCLONE_S3_ENV_AUTH=true RCLONE_S3_ENDPOINT=https://8bff8eb260187c73b1cbd37122c44312.r2.cloudflarestorage.com RCLONE_S3_NO_CHECK_BUCKET=true \
-            rclone cat :s3:chat-maps/site/goblin/planet-20261228a/index.json | head -c 100 | grep -q . || { echo "R2: the keys do not work"; exit 1; }
+            rclone cat ":s3:chat-maps/site/goblin/$live/index.json" | head -c 100 | grep -q . || { echo "R2: $live's index.json not read: the keys, or it isn't there"; exit 1; }
           tools/goblin/fetch-goblin-rs.sh
           # (Its name: the GOB's day, and the first letter not taken.)
           d=$(date -u -d "$(curl -sfIL https://download.openplanetdata.com/osm/planet/gob/v1/planet-latest.osm.gob | tr -d '\r' | awk -F': ' 'tolower($1) == "last-modified" { v = $2 } END { print v }')" +%Y%m%d)
