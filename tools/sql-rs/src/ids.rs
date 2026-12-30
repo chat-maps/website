@@ -28,7 +28,7 @@ pub struct Found {
     pub part: usize,
 }
 
-fn varints(b: &[u8]) -> Vec<u64> {
+pub fn varints(b: &[u8]) -> Vec<u64> {
     let (mut out, mut n, mut s) = (Vec::new(), 0u64, 0);
     for &c in b {
         n |= ((c & 127) as u64).checked_shl(s).unwrap_or(0);
@@ -44,7 +44,7 @@ fn varints(b: &[u8]) -> Vec<u64> {
 /// Of a list of (first id, length, …) `step` numbers each, the one an id is in: its first id,
 /// where it starts (`at`: the first's) and its length; and the sum of the numbers `sum` along of
 /// those before it.
-fn holds(list: &[u64], step: usize, at: u64, id: u64, sum: usize) -> Option<(u64, (u64, u64), u64)> {
+pub fn holds(list: &[u64], step: usize, at: u64, id: u64, sum: usize) -> Option<(u64, (u64, u64), u64)> {
     let (mut first, mut start, mut before, mut found) = (0, at, 0, None);
     for c in list.get(1..)?.chunks_exact(step) {
         first += c[0];
@@ -56,6 +56,13 @@ fn holds(list: &[u64], step: usize, at: u64, id: u64, sum: usize) -> Option<(u64
         before += c[sum];
     }
     found
+}
+
+/// The tile and theme of a code (its tile's * 8 + its theme), and a part of it.
+pub fn at_code(c: u64, part: usize) -> Found {
+    let (theme, code) = ((c % 8) as usize, c / 8);
+    let (zoom, n) = ((code % 16) as u32, code / 16);
+    Found { zoom, col: (n % (1 << zoom)) as i64, row: (n >> zoom) as i64, theme, part }
 }
 
 impl Ids {
@@ -90,9 +97,7 @@ impl Ids {
         for c in block.chunks_exact(if self.block { 3 } else { 2 }) {
             at += c[0];
             if at >= id {
-                let (theme, code) = ((c[1] % 8) as usize, c[1] / 8);
-                let (zoom, n) = ((code % 16) as u32, code / 16);
-                return (at == id).then(|| Found { zoom, col: (n % (1 << zoom)) as i64, row: (n >> zoom) as i64, theme, part: c.get(2).map_or(0, |p| *p as usize) });
+                return (at == id).then(|| at_code(c[1], c.get(2).map_or(0, |p| *p as usize)));
             }
         }
         None

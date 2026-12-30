@@ -13,10 +13,12 @@ pub type Sort = (u8, u64);
 type Member = (i64, Sort);
 /// Whose list: a relation's or a feature's type and id, and which of its lists.
 type Whose = (u8, i64, bool);
+/// A list, and whether where its members are was asked for (members.bin, #1316).
+type List = (Whose, Vec<Member>, bool);
 
 #[derive(Default)]
 pub struct Lists {
-    lists: VecDeque<(Whose, Vec<Member>)>,
+    lists: VecDeque<List>,
     members: usize,
     /// The sorts looked up so far.
     asked: HashSet<Sort>,
@@ -34,16 +36,23 @@ impl Lists {
             return;
         }
         self.members += list.len();
-        self.lists.push_back((whose, list.collect()));
+        self.lists.push_back((whose, list.collect(), false));
         while self.members > MOST {
             self.members -= self.lists.pop_front().map_or(0, |l| l.1.len());
         }
+    }
+    /// The relation whose list a feature is in, and its members, if that's not been asked before.
+    pub fn untold(&mut self, t: u8, id: i64) -> Option<(i64, Vec<(u8, i64)>)> {
+        let l = self.lists.iter_mut().find(|l| l.1.iter().any(|m| m.0 == id && m.1.0 == t))?;
+        let ((2, rel, true), false) = (l.0, l.2) else { return None };
+        l.2 = true;
+        Some((rel, l.1.iter().map(|m| (m.1.0, m.0)).collect()))
     }
     /// What to look up with a feature: it, and those next in the list it's in, more each time; of
     /// the sorts looked up so far. careful: the query may end before its last row, so at most
     /// about as many again as it has asked for. Empty: it's in none.
     pub fn next(&mut self, t: u8, id: i64, careful: bool) -> Vec<(u8, i64)> {
-        let Some((list, at)) = self.lists.iter().find_map(|(_, l)| Some((l, l.iter().position(|m| m.0 == id && m.1.0 == t)?))) else { return Vec::new() };
+        let Some((list, at)) = self.lists.iter().find_map(|(_, l, _)| Some((l, l.iter().position(|m| m.0 == id && m.1.0 == t)?))) else { return Vec::new() };
         self.asked.insert(list[at].1);
         let (first, more) = if careful { (2, 2) } else { (32, 4) };
         self.last = if self.last == 0 { first } else { (self.last * more).min(AT_ONCE) };
@@ -73,6 +82,16 @@ mod tests {
         assert_eq!(l.next(1, 0, false), []);
         l.gives((2, 7, true), ways(1000).into_iter());
         assert_eq!([0, 2, 6].map(|i| l.next(1, i, true).len()), [2, 4, 8]);
+    }
+    #[test]
+    fn a_relations_list_is_told_once() {
+        let mut l = Lists::default();
+        l.gives((2, 7, true), ways(3).into_iter());
+        l.gives((1, 8, false), [(5, (2, 0)), (6, (2, 0))].into_iter());
+        assert_eq!(l.untold(1, 9), None);
+        assert_eq!(l.untold(1, 2), Some((7, vec![(1, 0), (1, 1), (1, 2)])));
+        assert_eq!(l.untold(1, 1), None);
+        assert_eq!(l.untold(2, 5), None, "a feature's parents");
     }
     #[test]
     fn only_of_the_sorts_asked_for_and_each_once() {

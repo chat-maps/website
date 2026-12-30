@@ -646,6 +646,11 @@ impl Engine {
         let r = id_of(osm).map_or(Ok(None), |(t, id)| {
             let d = self.data()?;
             if !self.host.local() && !d.at_hand(t, id) {
+                // (Failed, or not said: the ids' indexes say.)
+                let of = self.lists.lock().unwrap().untold(t, id);
+                if let Some((rel, list)) = of {
+                    let _ = d.members_ahead(rel, &list);
+                }
                 let next = self.lists.lock().unwrap().next(t, id, self.careful.load(Relaxed));
                 if next.len() > 1 {
                     // (Failed, it may be of those it needn't have read, or over the budget: it alone will say.)
