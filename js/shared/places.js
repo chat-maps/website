@@ -276,7 +276,12 @@ export async function spotPlaces(text, opts = {}) {
       // named by the start of its name ("add oak openings preserve": Oak
       // Openings Preserve Metropark; "add ubc": UBC Vancouver).
       const lead = i > 0 && (PLACE_WORDS.has(words[i - 1]) || words[i - 1] === "add");
-      const [hit] = await searchPlaces(run, { ...opts, limit: 1 });
+      // (By another of its names, one that's well known, and not "the" something: many
+      // are just words. "The city" isn't the City of London, nor "in turn" Angren. A short
+      // one only after "in": "bars in nyc", but "car wash" isn't Washington.)
+      const place = i > 0 && PLACE_WORDS.has(words[i - 1]);
+      const byOther = (p) => p.q >= MAJOR_Q && !run.startsWith("the ") && (run.length > 4 || place);
+      const hit = (await searchPlaces(run, { ...opts, limit: 5 })).find((p) => !p.other || byOther(p));
       const named = hit && (isNamed(hit, run) || (lead && DESTINATIONS.has(hit.kind) && `${normalize(hit.name)} `.startsWith(`${run} `)));
       if (!named || FEATURE_WORDS.has(words[i + n])) continue;
       const nearby = opts.near && distanceKm(opts.near, hit.bbox) < NEARBY_KM;
