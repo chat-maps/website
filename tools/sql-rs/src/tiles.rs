@@ -347,10 +347,10 @@ pub fn has(tags: &[Tag]) -> impl Fn(&tiledec::Strings, &[(u32, Val)]) -> bool + 
     }))
 }
 /// The records of a tile's part with the tags, whose own box meets `bbox` and point is in `points`.
-/// `src`: its block's, for its records' metadata (lastedit.rs).
-pub fn rows_of(raw: &[u8], src: u64, tags: &[Tag], bigs: &Bigs, bbox: &[f64; 4], points: &[f64; 4], bare: bool) -> Vec<Row> {
+/// `src`: its block's, for its records' metadata (lastedit.rs); `at`, where it starts (Tile's).
+pub fn rows_of(raw: &[u8], (src, at): (u64, u64), tags: &[Tag], bigs: &Bigs, bbox: &[f64; 4], points: &[f64; 4], bare: bool) -> Vec<Row> {
     let mut tile = tiledec::decode_as(raw, &has(tags), !bare);
-    tile.src = src;
+    (tile.src, tile.at) = (src, at);
     let tile = Arc::new(tile);
     if bare {
         return (0..tile.recs.len()).filter(|&at| !tiledec::is_empty(&tile.recs[at])).map(|at| Row::bare(&tile, at)).collect();
@@ -534,6 +534,9 @@ pub struct Data {
     tagix: Option<TagParts>,
     tagix_root: Once<tagix::Root>,
     lists: Mutex<HashMap<u64, Arc<Vec<TileAt>>>>,
+    /// The tiles of lists, by where they start and end, and their cells (place_of's): made
+    /// again once there are more lists than when it was.
+    places: Mutex<(usize, Vec<(u64, u64, [i64; 3])>)>,
     /// The tags asked for before, and (from the second time on) each tile's rows with them: a
     /// join's inner table is asked for the same tags in a box after a box.
     asked: Mutex<Vec<Asked>>,
@@ -630,7 +633,7 @@ impl Data {
         let edits = if i.region.as_ref().is_some_and(|r| !r.edits) { lastedit::Edits::new(None, None) } else { lastedit::Edits::new(i.meta, kmeta) };
         let n = |v: Option<u64>| v.map_or_else(|| "?".to_string(), |n| n.to_string());
         let packs = format!("{}/{}", n(i.tiles.count), n(i.tiles.pieces.bytes));
-        Ok(Data { packs, host, reach: i.reach.filter(|_| i.region.as_ref().is_none_or(|r| r.reach)), reach_had: Default::default(), placed: i.format != "goblin-14", format: i.format, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), said: Default::default(), ahead: Default::default(), runs: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), tagix: i.tagix, tagix_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], members: i.members, placed_at: Default::default(), all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
+        Ok(Data { packs, host, reach: i.reach.filter(|_| i.region.as_ref().is_none_or(|r| r.reach)), reach_had: Default::default(), placed: i.format != "goblin-14", format: i.format, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), said: Default::default(), ahead: Default::default(), runs: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), tagix: i.tagix, tagix_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), places: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], members: i.members, placed_at: Default::default(), all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
     }
     /// What its index says of the data: its source, its build, and a region's cut's own, with its box.
     pub fn about(&self) -> (&meta::Source, &meta::Built, Option<&meta::Cut>, Option<[f64; 4]>) {
@@ -929,7 +932,7 @@ impl Data {
     fn looked_up(&self, parts: Vec<(TileAt, (u64, u64))>) -> Res<Vec<Block>> {
         self.looked.fetch_add(parts.iter().map(|p| p.1.1).sum(), Relaxed);
         let raws = self.unpacked(&parts.iter().map(|p| p.1).collect::<Vec<_>>())?;
-        let blocks: Vec<Block> = raws.into_iter().zip(parts).map(|(raw, (tile, p))| Block { raw: Arc::new(raw), src: tile.src_of(p.0), huge: Huge::Tile(tile) }).collect();
+        let blocks: Vec<Block> = raws.into_iter().zip(parts).map(|(raw, (tile, p))| Block { raw: Arc::new(raw), src: tile.src_of(p.0), at: p.0, huge: Huge::Tile(tile) }).collect();
         let mut had = self.in_hand.lock().unwrap();
         blocks.iter().for_each(|b| had.keep(b.clone(), true));
         Ok(blocks)
@@ -946,7 +949,7 @@ impl Data {
         let mut out = Vec::with_capacity(refs.len());
         for &(t, id, b) in refs {
             let mut one = tiledec::one(&raws[at[&(b[0], b[1])]], t, id);
-            one.src = b[2];
+            (one.src, one.at) = (b[2], b[0]);
             if one.recs.is_empty() {
                 continue;
             }
@@ -982,7 +985,7 @@ impl Data {
                 tags.iter().any(|(k, v)| strs.get(*k as usize).is_some_and(|k| keys.contains(&k)) && (keys == ["addr:housenumber"] || matches!(v, tiledec::Val::S(i) if strs.get(*i as usize).is_some_and(|s| named(s)))))
             };
             let mut tile = tiledec::decode(raw, &keep);
-            tile.src = b[2];
+            (tile.src, tile.at) = (b[2], b[0]);
             let tile = Arc::new(tile);
             // (A block's huge shapes, said in it (goblin-15); else, those measured, by id below.)
             let bigs = if self.placed { Arc::new(self.bigs_in(raw)?) } else { Arc::default() };
@@ -1078,7 +1081,7 @@ impl Data {
     /// A block's record, by its type and id. None: it isn't there (or, in a region's cut, not of it).
     fn one_of(&self, b: &Block, t: u8, id: i64) -> Res<Option<Row>> {
         let mut one = tiledec::one(&b.raw, t, id);
-        one.src = b.src;
+        (one.src, one.at) = (b.src, b.at);
         if one.recs.is_empty() {
             return Ok(None);
         }
@@ -1334,11 +1337,11 @@ impl Data {
         if let Some(ask) = frames {
             self.edits.copy_got(ask, got)?;
         }
-        let rows = each.iter().map(|(blocks, tags)| blocks.par_iter().map(|b| rows_of(&raws[&b.0.0], lastedit::of_copy(b.0.0), tags, &bigs_of(b.1, |t, id| self.left(t, id)), &area.bbox, points, area.bare)).collect()).collect();
+        let rows = each.iter().map(|(blocks, tags)| blocks.par_iter().map(|b| rows_of(&raws[&b.0.0], (lastedit::of_copy(b.0.0), lastedit::of_copy(b.0.0)), tags, &bigs_of(b.1, |t, id| self.left(t, id)), &area.bbox, points, area.bare)).collect()).collect();
         let mut had = self.in_hand.lock().unwrap();
         for b in each.iter().flat_map(|e| &e.0) {
             if let Some(raw) = raws.remove(&b.0.0) {
-                had.keep(Block { raw: Arc::new(raw), src: lastedit::of_copy(b.0.0), huge: Huge::Listed(b.1.clone()) }, false);
+                had.keep(Block { raw: Arc::new(raw), src: lastedit::of_copy(b.0.0), at: lastedit::of_copy(b.0.0), huge: Huge::Listed(b.1.clone()) }, false);
             }
         }
         Ok(rows)
@@ -1381,6 +1384,42 @@ impl Data {
     fn tiles_in(&self, area: &Area) -> Res<usize> {
         let near = self.pieces_in(area);
         Ok(if near > PIECES_MOST { near * PIECE_TILES } else { self.tiles(area)?.len() })
+    }
+    /// Where a row was read from (#1461), by its tile's `at`: its tile, "zoom/column/row", if
+    /// its list has been read (a box's read reads them all); else its block, "tiles@N" or
+    /// "kinds@N" (the copy's), where it starts in its pack. None: not said (a record made here).
+    pub fn place_of(&self, at: u64) -> Option<String> {
+        if at == 0 {
+            return None;
+        }
+        // (Rows come a block at a time: the last block's, again. Not a "tiles@N", which may be
+        // its tile's once more lists are read.)
+        thread_local!(static LAST: std::cell::RefCell<(u64, String)> = const { std::cell::RefCell::new((0, String::new())) });
+        if let Some(p) = LAST.with_borrow(|l| (l.0 == at).then(|| l.1.clone())) {
+            return Some(p);
+        }
+        let p = self.place_at(at);
+        if !p.starts_with("tiles@") {
+            LAST.with_borrow_mut(|l| *l = (at, p.clone()));
+        }
+        Some(p)
+    }
+    fn place_at(&self, at: u64) -> String {
+        if at & lastedit::COPY != 0 {
+            return format!("kinds@{}", at & !lastedit::COPY);
+        }
+        let lists = self.lists.lock().unwrap();
+        let mut places = self.places.lock().unwrap();
+        if places.0 != lists.len() {
+            let mut all: Vec<(u64, u64, [i64; 3])> = lists.values().flat_map(|l| l.iter().map(|t| (t.offset, t.offset + t.head + t.way_names + t.parts.iter().flatten().map(|p| p.n).sum::<u64>() + t.big, t.cell))).collect();
+            all.sort_unstable();
+            *places = (lists.len(), all);
+        }
+        let i = places.1.partition_point(|p| p.0 <= at);
+        match i.checked_sub(1).map(|i| places.1[i]).filter(|p| at < p.1) {
+            Some((_, _, [z, x, y])) => format!("{z}/{x}/{y}"),
+            None => format!("tiles@{at}"),
+        }
     }
     /// Whether all of a box is sure to be in the area.
     pub fn all_in(&self, area: &Area, b: &[f64; 4]) -> bool {
@@ -1696,7 +1735,7 @@ impl Data {
             let got: Vec<Vec<Row>> = some.par_iter().zip(raws).map(|(&i, raw)| {
                 let b = &at[i];
                 let src = if b.part == 0 { 0 } else { lastedit::of_tile(b.tile, (b.part - 1) as u32) };
-                Ok(rows_of(&raw, src, tags, &self.bigs_in(&raw)?, &area.bbox, points, area.bare))
+                Ok(rows_of(&raw, (src, b.at), tags, &self.bigs_in(&raw)?, &area.bbox, points, area.bare))
             }).collect::<Res<_>>()?;
             rows.extend(got.into_iter().flatten());
         }
@@ -1842,7 +1881,7 @@ impl Data {
             let read = self.parts_read(tiles, &all)?;
             for (n, parts) in &some {
                 let rows: Vec<(usize, Vec<Row>)> = read.par_iter().filter(|(i, _, _, _, at)| some.len() == 1 || parts[*i].iter().any(|p| p.0 == *at)).map(|(i, bigs, raw, src, at)| {
-                    let mut rows = rows_of(raw, *src, each[*n], bigs, &area.bbox, points, area.bare);
+                    let mut rows = rows_of(raw, (*src, *at), each[*n], bigs, &area.bbox, points, area.bare);
                     if let Some(r) = &reached {
                         r.of(&tiles[*i], *at, &mut rows);
                     }

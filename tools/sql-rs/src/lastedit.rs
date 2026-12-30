@@ -35,7 +35,7 @@ struct KindsFile {
     start: u64,
 }
 
-const COPY: u64 = 1 << 63;
+pub const COPY: u64 = 1 << 63;
 /// A tile pack's block's source: its tile's place among the pack's tiles, its own among the tile's.
 pub fn of_tile(tile: u64, block: u32) -> u64 {
     1 + (tile << 20 | block as u64)

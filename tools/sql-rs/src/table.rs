@@ -28,7 +28,7 @@ use std::hash::{Hash, Hasher};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 
-const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, edited TEXT HIDDEN, version INTEGER HIDDEN, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _length HIDDEN, shared_nodes TEXT HIDDEN, alt_name TEXT HIDDEN, loc_name TEXT HIDDEN, short_name TEXT HIDDEN, official_name TEXT HIDDEN, old_name TEXT HIDDEN, brand TEXT HIDDEN, iata TEXT HIDDEN, icao TEXT HIDDEN, faa TEXT HIDDEN, any_name TEXT HIDDEN, address TEXT HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
+const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, edited TEXT HIDDEN, version INTEGER HIDDEN, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _length HIDDEN, shared_nodes TEXT HIDDEN, alt_name TEXT HIDDEN, loc_name TEXT HIDDEN, short_name TEXT HIDDEN, official_name TEXT HIDDEN, old_name TEXT HIDDEN, brand TEXT HIDDEN, iata TEXT HIDDEN, icao TEXT HIDDEN, faa TEXT HIDDEN, any_name TEXT HIDDEN, address TEXT HIDDEN, tile TEXT HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
 const OSM: c_int = 1;
 const TAGS: c_int = 2;
 const LON: c_int = 4;
@@ -64,8 +64,11 @@ const ALIASES: c_int = 21;
 pub const ANY_NAME: c_int = 30;
 /// Its address, "35 Dekay Street Kitchener" (goblin-rs names.rs address_text): for `address match '…'`.
 pub const ADDRESS: c_int = 31;
+/// Where it was read from (#1461, Data::place_of): its tile, "zoom/column/row", or its block.
+/// Hidden, so that a select * is the same.
+const TILE: c_int = 32;
 /// The first of the _t columns, a tag's value each: of Engine::keys' keys (hidden.rs).
-const VALUES: c_int = 32;
+const VALUES: c_int = 33;
 /// (A plan's, that SQLite tests rows by a column that isn't one of those.)
 const TESTED: c_int = 4;
 /// (And that its rows are asked for in the order of their edits.)
@@ -1819,7 +1822,7 @@ impl crate::vtab::Table for Pois {
                 TAG => result_said(ctx, s.by.as_deref().unwrap_or("")),
                 OSM => result_text(ctx, &format!("{}{}", LETTER[s.id().t as usize], s.id().id)),
                 // (name, tags and popularity.)
-                0 | 2 | 3 | ALIASES..=ADDRESS | VALUES.. => return give(s.row(Made::Tags)),
+                0 | 2 | 3 | ALIASES..=TILE | VALUES.. => return give(s.row(Made::Tags)),
                 _ => return give(s.row(Made::All)),
             }
             return Ok(());
@@ -2045,6 +2048,13 @@ fn name_fits(q: &crate::wordsearch::Query, any: bool, r: &Row) -> bool {
 }
 pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> {
     let rec = r.rec();
+    if col == TILE {
+        match e.data()?.place_of(r.tile.at) {
+            Some(p) => result_text(ctx, &p),
+            None => ffi::sqlite3_result_null(ctx),
+        }
+        return Ok(());
+    }
     if col == EDITED || col == VERSION {
         let d = e.data()?;
         give_edit(ctx, col, if d.edits.any() { edit_of(d, std::iter::empty(), r)? } else { None });

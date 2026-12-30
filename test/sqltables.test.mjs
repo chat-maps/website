@@ -308,6 +308,20 @@ test("members and parents, both ways", async () => {
   assert.deepEqual(await rows("select m.osm from pois r, json_each(r.members) j, pois m where r.osm = 'r7' and m.osm = j.value ->> 'osm' order by 1"), Array.from({ length: 10 }, (_, i) => [`w${3001 + i}`]).sort());
 });
 
+test("tile: where a row was read from, its tile as zoom/column/row; not in a select * (#1461)", async () => {
+  const tiles = [{ tip: 1, zoom: 8, bbox: TILE, records: [node(1, { amenity: "cafe" }, -80.495, 43.4), node(2, { shop: "bakery" }, -80.49, 43.41)] }];
+  const b = await served(tiles), q = await openSql({ goblin: b.url, names: `${b.url}/names`, cache: 0 });
+  try {
+    const got = (await q.query("select osm, tile from pois where lat > 0 order by 1")).rows;
+    assert.deepEqual(got.map((r) => r[0]), ["n1", "n2"]);
+    assert.match(got[0][1], /^8\/\d+\/\d+$/);
+    assert.equal(got[1][1], got[0][1]);
+    assert.deepEqual((await q.query("select tile, count(*) from pois where lat > 0 group by tile")).rows, [[got[0][1], 2]]);
+    assert.deepEqual((await q.query("select osm from pois where lat > 0 and tile = :t order by 1", { params: { t: got[0][1] } })).rows, [["n1"], ["n2"]]);
+    assert.ok(!(await q.query("select * from pois where osm = 'n1'")).columns.includes("tile"));
+  } finally { await q.close(); b.close(); }
+});
+
 test("shared_nodes: those another feature has too, the same point in each; not in a select * (#1283)", async () => {
   const all = [
     way(1, { highway: "residential" }, line([-80.5, 43.4], [-80.5, 43.401], [-80.5, 43.402], [-80.501, 43.403])),
