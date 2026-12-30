@@ -11,7 +11,8 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-const SITE: &str = "https://files.furfle.com/site";
+// (PROTOTYPE, #1390: another server, for timing.)
+static SITE: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| std::env::var("TEST_SITE").unwrap_or_else(|_| "https://files.furfle.com/site".into()));
 const LIVE: &str = "https://www.furfle.com/js/shared/live.js";
 /// (The build this was written for: where the site can't say, and never has.)
 const LIVE_JS: &str = include_str!("../../../js/shared/live.js");
@@ -131,7 +132,7 @@ impl Live {
         let mut wait = Duration::from_millis(250);
         for tries in 0.. {
             self.requests.fetch_add(1, Relaxed);
-            let mut r = http.get(format!("{SITE}/{path}"));
+            let mut r = http.get(format!("{}/{path}", *SITE));
             if let Some((a, b)) = span {
                 r = r.header("range", format!("bytes={a}-{}", b - 1));
             }

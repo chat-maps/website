@@ -113,6 +113,8 @@ pub struct Converted {
     pub pieces: Vec<usize>,
     /// Each piece's box (#1364), on blocks_box's scale.
     pub piece_boxes: Vec<[u8; 4]>,
+    /// PROTOTYPE (#1390): each piece's kinds' number (none: its own place).
+    pub piece_groups: Vec<u8>,
     /// Each theme's blocks (#724, BLOCK): [size, box, points' box (routes')] each, on blocks_box's
     /// scale, one at least of a theme with records (#1364); empty: none, or BLOCK=0 (poi's: its
     /// pieces, never blocks).
@@ -862,10 +864,38 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
         parts[th as usize].push(i);
     }
     // The poi in pieces (themes.rs poi_pieces), and each record's theme bits, its piece's with poi's.
-    let pieces: Vec<Vec<usize>> = if parts[0].is_empty() { Vec::new() } else { poi_pieces(&records, &parts[0], &weights) };
+    let by_area = env_or("POI_BLOCK", 0.0) > 0.0 && std::env::var("POI_BY").is_ok_and(|v| v == "area");
+    let pieces: Vec<Vec<usize>> = if parts[0].is_empty() { Vec::new() } else if by_area {
+        // PROTOTYPE (#1390): the pieces areas of the tile, along the curve.
+        let mut rs = parts[0].clone();
+        rs.sort_by_cached_key(|&r| {
+            let b = box_of(&records[r]).unwrap_or([tile[0], tile[1], tile[0], tile[1]]);
+            let f = |v: f64, lo: f64, hi: f64| (((v - lo) / (hi - lo)).clamp(0.0, 1.0) * 65535.0) as u32;
+            crate::hilbert(f((b[0] + b[2]) / 2.0, tile[0], tile[2]), f((b[1] + b[3]) / 2.0, tile[1], tile[3]))
+        });
+        let total: usize = rs.iter().map(|&r| weights[r]).sum();
+        // (A piece of 4 blocks' weight at least: a block's bytes are about a quarter of its weight.)
+        let min = (env_or("POI_BLOCK", 0.0) as usize * 4).max(total.div_ceil(23));
+        let (mut out, mut cur, mut w) = (Vec::new(), Vec::new(), 0);
+        for r in rs {
+            w += weights[r];
+            cur.push(r);
+            if w >= min {
+                out.push(std::mem::take(&mut cur));
+                w = 0;
+            }
+        }
+        if !cur.is_empty() {
+            out.push(cur);
+        }
+        out
+    } else { poi_pieces(&records, &parts[0], &weights) };
     let mut bits: Vec<u32> = themes.iter().map(|&th| 1 << th).collect();
     for (j, p) in pieces.iter().enumerate() {
         p.iter().for_each(|&i| bits[i] = 1 | (1 << (PIECE + j)));
+    }
+    if env_or("POI_BLOCK", 0.0) > 0.0 && std::env::var("POI_BY").is_ok_and(|v| v == "place") {
+        bits.iter_mut().filter(|b| **b & 1 == 1).for_each(|b| *b = 1 | 1 << PIECE);
     }
     let head_json = head_of_themes(&records, &themes, keys, Some(&bits));
     let own: Vec<(&BigEntry, i64)> = entries.iter().map(|b| (b, if b.kind == "c" { 0 } else { b.at as i64 })).collect();
@@ -891,6 +921,46 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
         b.resize(b.len() + places_len(n), 0);
         b
     };
+    let mut pieces = pieces;
+    let mut piece_groups: Vec<u8> = Vec::new();
+    // PROTOTYPE (#1390): POI_BLOCK bytes: poi in blocks by place, each kinds' piece's (POI_BY=kind) or all as one.
+    let poi_block = env_or("POI_BLOCK", 0.0) as usize;
+    if poi_block > 0 && !pieces.is_empty() {
+        let by_kind = std::env::var("POI_BY").is_ok_and(|v| v != "place");
+        if !by_kind {
+            pieces = vec![pieces.concat()];
+        }
+        let mut out = Vec::new();
+        for (g, p) in pieces.into_iter().enumerate() {
+            let size = encode_rs(0, &p).len();
+            let n = if size <= 2 * poi_block { 1 } else { size.div_ceil(poi_block) };
+            let mut rs = p;
+            if n > 1 {
+                rs.sort_by_cached_key(|&r| {
+                    let b = box_of(&records[r]).unwrap_or([tile[0], tile[1], tile[0], tile[1]]);
+                    let f = |v: f64, lo: f64, hi: f64| (((v - lo) / (hi - lo)).clamp(0.0, 1.0) * 65535.0) as u32;
+                    crate::hilbert(f((b[0] + b[2]) / 2.0, tile[0], tile[2]), f((b[1] + b[3]) / 2.0, tile[1], tile[3]))
+                });
+            }
+            let total: usize = rs.iter().map(|&r| weights[r]).sum();
+            let (mut cur, mut w, mut done) = (Vec::new(), 0usize, 0usize);
+            for r in rs {
+                w += weights[r];
+                cur.push(r);
+                if w * n >= total * (done + 1) && done + 1 < n {
+                    out.push(std::mem::take(&mut cur));
+                    piece_groups.push(g as u8);
+                    done += 1;
+                }
+            }
+            if !cur.is_empty() {
+                out.push(cur);
+                piece_groups.push(g as u8);
+            }
+        }
+        pieces = out;
+    }
+    let pieces = pieces;
     let piece_bytes: Vec<Vec<u8>> = pieces.iter().map(|p| encode_rs(0, p)).collect();
     // A theme's records along a Hilbert curve over the tile, by their boxes' middles.
     let in_order = |i: usize| {
@@ -1096,7 +1166,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
         _ => (Vec::new(), Default::default()),
     };
     let ids_of = |t: u8| records.iter().zip(themes.iter().zip(&block_of)).filter(|(r, _)| r.t == t).map(|(r, (&th, &b))| (r.id, th, b)).collect();
-    Converted { bytes, head: head.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), piece_boxes, blocks, big: at, bounds: Vec::new(), bounds_len: 0, rels: ids_of(2), ids: [ids_of(0), ids_of(1)], kind_weights, key_counts, bigs: entries, places, head_pre, outlines, meta, meta_counts }
+    Converted { bytes, head: head.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), piece_boxes, piece_groups, blocks, big: at, bounds: Vec::new(), bounds_len: 0, rels: ids_of(2), ids: [ids_of(0), ids_of(1)], kind_weights, key_counts, bigs: entries, places, head_pre, outlines, meta, meta_counts }
 }
 
 /// js_json, of a list.
@@ -1415,6 +1485,9 @@ pub fn run(src: &str, out: &str) {
                 if !c.pieces.is_empty() {
                     t.insert("pieces".into(), c.pieces.iter().map(|&n| Value::from(n)).collect());
                     t.insert("pieceBoxes".into(), c.piece_boxes.iter().map(|b| serde_json::json!(b)).collect());
+                    if !c.piece_groups.is_empty() {
+                        t.insert("pieceGroups".into(), c.piece_groups.iter().map(|&b| Value::from(b)).collect());
+                    }
                 }
                 if c.blocks.iter().any(|b| !b.is_empty()) {
                     t.insert("blocks".into(), c.blocks.iter().enumerate().map(|(i, b)| Value::Array(b.iter().map(|(n, q, p)| if i == ROUTES { serde_json::json!([n, q[0], q[1], q[2], q[3], p[0], p[1], p[2], p[3]]) } else { serde_json::json!([n, q[0], q[1], q[2], q[3]]) }).collect())).collect());

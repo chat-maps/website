@@ -315,7 +315,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     let at = t.offset + t.head + (t.wayNames || 0);
     const put = (n, bit, i, j, q = null) => { if (n > 0) out.push(at, n, bit, i, j, ...(q ? blockBox(t.bbox, q) : [NaN, NaN, NaN, NaN])); at += n; };
     t.chunks.forEach((n, i) => {
-      if (i === 0 && t.pieces) t.pieces.forEach((m, j) => put(m, 1 << (PIECE + j), 0, j, t.pieceBoxes?.[j]));
+      if (i === 0 && t.pieces) t.pieces.forEach((m, j) => put(m, 1 << (PIECE + (t.pieceGroups ? t.pieceGroups[j] : j)), 0, j, t.pieceBoxes?.[j]));
       // (A theme in blocks, #724: each its own unit, with its box, read if it meets the query's.)
       // (A routes block has its points' box after it: the SQL page's.)
       else if (i && t.blocks?.[i]?.length) t.blocks[i].forEach(([m, ...q], j) => put(m, 1 << i, i, j, q.slice(0, 4)));
@@ -350,7 +350,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const isPiece = (i) => unitBit(us, i) >= 1 << PIECE;
     const fetch = idx.map((i) => want[i] && !parts[i]);
     const rest = t.pieces && fetch.some((f, i) => f && isPiece(i)) && idx.some((i) => isPiece(i) && cache.has(key(i)));
-    if (rest) idx.forEach((i) => { if (isPiece(i) && !cache.has(key(i))) fetch[i] = true; });
+    if (rest) idx.forEach((i) => { if (isPiece(i) && !cache.has(key(i)) && (!t.pieceGroups || inUnit(us, i, inBox))) fetch[i] = true; });
     let bytes = 0;
     for (let a = 0; a < count; a++) {
       if (!fetch[a]) continue;
@@ -478,7 +478,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const bigHeads = new Map(); // tip -> { big }, its huge shapes from the columns (as a head's)
   const bigPending = new Map(); // tip -> the read of its huge shapes, under way
   // ---------- head columns (js/goblin/columns.js, goblin-rs columns) ----------
-  const allOf = (t) => [7, t.chunks.reduce((m, c, i) => (c ? m | (1 << i) : m), 0) | pieceBits(t.pieces)];
+  const allOf = (t) => [7, t.chunks.reduce((m, c, i) => (c ? m | (1 << i) : m), 0) | pieceBits(t.pieces, t.pieceGroups)];
   // (Kept apart from the cache: it's every column's directory, ~0.7 MB.)
   let colDir = null;
   // (columns.json, as builds before #552 wrote it. In pieces, where index.json says them: their root alone, the pieces read as

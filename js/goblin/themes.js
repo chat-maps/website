@@ -124,7 +124,7 @@ export function poiPieces(records) {
   return pieces;
 }
 /** The theme bits of a tile's pieces (index.json's t.pieces: their sizes). */
-export const pieceBits = (pieces) => (pieces || []).reduce((m, _, j) => m | (1 << (PIECE + j)), 0);
+export const pieceBits = (pieces, groups = null) => (pieces || []).reduce((m, _, j) => m | (1 << (PIECE + (groups ? groups[j] : j))), 0);
 
 const TYPE_BITS = [[1, "node"], [2, "way"], [4, "relation"]];
 

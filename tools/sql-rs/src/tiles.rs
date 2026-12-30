@@ -198,6 +198,8 @@ pub struct Part {
     pub n: u64,
     records: Option<[f64; 4]>,
     points: Option<[f64; 4]>,
+    /// PROTOTYPE (#1390): a poi block's kinds' piece.
+    group: Option<u8>,
 }
 
 #[derive(Clone)]
@@ -244,7 +246,7 @@ impl TileAt {
         let (mut at, mut out) = (self.offset + self.head + self.way_names, Vec::new());
         for (th, parts) in self.parts.iter().enumerate() {
             for (j, p) in parts.iter().enumerate() {
-                let bit = if th == 0 && self.pieces { THEMES + j } else { th };
+                let bit = if th == 0 && self.pieces { THEMES + p.group.map_or(j, |g| g as usize) } else { th };
                 if p.n > 0 && need >> bit & 1 != 0 && p.records.is_none_or(|b| area.meets(&b)) && (area.ring || p.points.is_none_or(|b| area.meets_in(points, &b))) {
                     out.push((at, p.n));
                 }
@@ -2224,7 +2226,7 @@ pub fn tiles_of(b: &[u8]) -> Option<Vec<TileAt>> {
     }
     // (4: poi's pieces have boxes, #1364.)
     let version = get();
-    if version != 3 && version != 4 {
+    if version != 3 && version != 4 && version != 5 {
         return None;
     }
     let (n, themes) = (get() as usize, get() as usize);
@@ -2253,7 +2255,7 @@ pub fn tiles_of(b: &[u8]) -> Option<Vec<TileAt>> {
             parts[th] = (0..blocks[th - 1][i]).map(|_| {
                 let n = get();
                 let mut four = || block_box(&boxes[i], [get(), get(), get(), get()]);
-                Part { n, records: Some(four()), points: (th == ROUTES).then(four) }
+                Part { n, records: Some(four()), points: (th == ROUTES).then(four), group: None }
             }).collect();
         }
         for th in 0..themes {
@@ -2267,6 +2269,7 @@ pub fn tiles_of(b: &[u8]) -> Option<Vec<TileAt>> {
         for (i, parts) in parts.iter_mut().enumerate().filter(|(i, _)| pieces[*i] > 0) {
             for part in &mut parts[0] {
                 part.records = Some(block_box(&boxes[i], [byte(), byte(), byte(), byte()]));
+                if version == 5 { part.group = Some(byte() as u8); }
             }
         }
     }

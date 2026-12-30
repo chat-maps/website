@@ -44,7 +44,8 @@ export function encodeTiles(tiles, themes) {
     for (; n >= 128; n = Math.floor(n / 128)) out.push((n % 128) | 128);
     out.push(n);
   };
-  put(TILES_BIN); put(tiles.length); put(themes);
+  const grouped = tiles.some((t) => t.pieceGroups); // (PROTOTYPE, #1390: 5)
+  put(grouped ? 5 : TILES_BIN); put(tiles.length); put(themes);
   let tip = 0;
   for (const t of tiles) { put(zig(t.tip - tip)); tip = t.tip; }
   for (const t of tiles) put(t.zoom);
@@ -76,7 +77,7 @@ export function encodeTiles(tiles, themes) {
   for (const t of tiles) for (let i = 1; i < themes; i++) if (t.blocks?.[i]?.length && t.blocks[i].reduce((a, b) => a + b[0], 0) !== t.chunks[i]) throw new Error(`tiles.bin: tile ${t.tip}'s blocks aren't its theme ${i}`);
   for (let i = 1; i < themes; i++) for (const t of tiles) put(t.blocks?.[i]?.length || 0);
   for (const t of tiles) for (let i = 1; i < themes; i++) for (const b of t.blocks?.[i] || []) for (const v of b) put(v);
-  for (const t of tiles) for (let j = 0; j < (t.pieces?.length || 0); j++) out.push(...(t.pieceBoxes?.[j] || [0, 0, 255, 255]));
+  for (const t of tiles) for (let j = 0; j < (t.pieces?.length || 0); j++) out.push(...(t.pieceBoxes?.[j] || [0, 0, 255, 255]), ...(grouped ? [t.pieceGroups[j]] : []));
   return Uint8Array.from(out);
 }
 
@@ -91,7 +92,7 @@ export function decodeTiles(bytes) {
   const version = get();
   // (Before #818 each piece had a version by what's in it: 2, no routes blocks with their points'
   // boxes; 1, no blocks at all. planet-20261224c's are all 3, #785: those, and 4, no more.)
-  if (version !== 3 && version !== TILES_BIN) throw new Error(`tiles.bin: version ${version}: this reads 3 and ${TILES_BIN} only (a build since 2026-12-23, #785)`);
+  if (version !== 3 && version !== 5 && version !== TILES_BIN) throw new Error(`tiles.bin: version ${version}: this reads 3 and ${TILES_BIN} only (a build since 2026-12-23, #785)`);
   const n = get(), themes = get();
   const tiles = Array.from({ length: n }, () => ({}));
   let tip = 0;
@@ -116,7 +117,7 @@ export function decodeTiles(bytes) {
     t.blocks = Array.from({ length: themes }, (_, i) => Array.from({ length: (i && nb[k][i]) || 0 }, () => Array.from({ length: i === ROUTES ? 9 : 5 }, get)));
   });
   if (version > 3) {
-    for (const t of tiles) if (t.pieces) t.pieceBoxes = t.pieces.map(() => { at += 4; return [...bytes.subarray(at - 4, at)]; });
+    for (const t of tiles) if (t.pieces) { if (version === 5) t.pieceGroups = []; t.pieceBoxes = t.pieces.map(() => { at += 4; const b = [...bytes.subarray(at - 4, at)]; if (version === 5) t.pieceGroups.push(bytes[at++]); return b; }); }
   }
   let offset = 0;
   tiles.forEach((t, i) => {
