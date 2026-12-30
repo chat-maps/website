@@ -110,7 +110,6 @@ where name match 'public library' and within(geom, 'Region of Waterloo')`,
   {
     label: "the best-known Waterloos",
     shows: "map",
-    budget: 10,
     sql: `select name, osm_summary(tags) as kind, popularity, area(shape) as size_m2, lon, lat
 from pois
 where name = 'Waterloo'
