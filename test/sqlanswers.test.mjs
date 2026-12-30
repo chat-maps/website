@@ -204,6 +204,29 @@ test("a tag that's no kind (a brand), alone or beside one, in an area of many ti
         assert.ok(x.sent < all / 2, `${cond}: ${x.sent} of ${all}`);
       } finally { await s.close(); }
     }
+    // (Over budget: not said to be missing from the index, which has them all, #1478.)
+    const s = await openSql({ goblin: x.url, names: `${x.url}/names`, cache: 0 });
+    try {
+      await assert.rejects(s.query("select osm from pois where tags ->> 'brand' = 'Far'", { budget: 0.03 }), (e) => e.overBudget && /budget\. The features with brand are spread over many places in the data\. Add another tag \(.*\), or a box: within/.test(e.message) || assert.fail(e.message));
+    } finally { await s.close(); }
+  } finally { x.close(); }
+});
+
+test("a tag of features of many kinds: read from the kind most of them have (#1476)", async () => {
+  // (Museums, each something else too, whose kind is before tourism=museum's in the pack; and more of each of those.)
+  const [w, s, e, n] = boxOf(8, 70, 93), note = () => Array.from({ length: 60 }, () => Math.floor(rnd() * 1e9).toString(36)).join(" ");
+  const at = () => [w + (0.05 + 0.9 * rnd()) * (e - w), s + (0.05 + 0.9 * rnd()) * (n - s)];
+  const records = Array.from({ length: 6000 }, (_, i) => ({ t: "n", id: i + 1, tags: { amenity: `a${i % 60}`, note: note(), ...(i % 17 === 0 && { tourism: "museum", museum: i % 3 ? "art" : "history" }) }, p: at() }));
+  const x = await served([{ tip: 1, zoom: 8, bbox: [w, s, e, n], records }], { env: { BLOCK: "20000" } });
+  try {
+    const sent = [];
+    for (const cond of ["tags ->> 'museum' is not null", "tags ->> 'tourism' = 'museum'"]) {
+      const db = await openSql({ goblin: x.url, names: `${x.url}/names`, cache: 0 });
+      x.sent = 0;
+      try { assert.deepEqual(await ids(db, cond), records.filter((r) => r.tags.museum).map(osm).sort(), cond); } finally { await db.close(); }
+      sent.push(x.sent);
+    }
+    assert.ok(sent[0] < 1.3 * sent[1], `${sent[0]} bytes, ${sent[1]} by tourism=museum`);
   } finally { x.close(); }
 });
 

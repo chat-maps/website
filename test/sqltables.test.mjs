@@ -123,6 +123,21 @@ test("within so many metres of something fixed, however it's said: SQLite's rows
   }
 });
 
+test("shapes within so many metres of a point or a shape: SQLite's rows, read by a circle (#1453)", async () => {
+  const [[at]] = await rows("select geom from pois where osm = (select min(osm) from pois where " + BOX + " and tags ->> 'amenity' is not null)");
+  let some = 0;
+  for (const m of [0, 60, 900, 50000]) for (const on of [`dwithin(p.shape, '${at}', ${m})`, `distance('${at}', p.shape) < ${m}`, `dwithin(p.shape, b.geom, ${m})`, `dwithin(b.shape, p.shape, ${m})`]) {
+    const q = `select p.osm from pois p where p.lat between -90 and 90 and ${on.includes("b.") ? `exists (select 1 from pois b where b.tags ->> 'amenity' = 'townhall' and ${on})` : on} order by 1`;
+    const got = await rows(q);
+    assert.deepEqual(got, await rows(q.replace(on, `+(${on})`)), q);
+    some += got.length;
+  }
+  assert.ok(some > 0);
+  // (A line of 20 degrees, told by the latitude halfway: what's 102 m off is 86, so the circle's wider.)
+  const l = JSON.stringify({ type: "LineString", coordinates: [[10, 40], [10, 60]] }), p = JSON.stringify({ type: "Point", coordinates: [10.0012, 40] });
+  assert.deepEqual(await rows(`select dwithin('${l}', '${p}', 100), intersects('${l}', around('${p}', 100 * 2 + 1)), intersects('${l}', around('${p}', 101))`), [[1, 1, 0]]);
+});
+
 test("a join by distance: SQLite's pairs, read by a circle or in a place (#1211); within() of a shape is an error (#1212)", async () => {
   const of = (t) => `${t}.lon between -180 and 180 and ${t}.lat between -90 and 90 and ${t}.tags ->> 'amenity' is not null`;
   for (const m of [0, 60, 900, 50000]) {

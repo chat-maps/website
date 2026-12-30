@@ -125,6 +125,8 @@ impl Asked {
             format!("over budget: with no tag and no box, this query reads the whole planet, over {over}. Add a tag ({eg}), or {place}")
         } else if tags.is_empty() {
             format!("{err}. Add a tag ({eg}), or {place}")
+        } else if !whole && e.data.had().is_some_and(|d| tags.iter().any(|t| d.indexed_all(t))) {
+            format!("{err}. The features with {} are spread over many places in the data. Add another tag ({eg}), or {place}", tags[0].key)
         } else if !whole {
             format!("{err}. The tag index doesn't have every feature with {}: some roads, buildings or points have it, and only their tiles do. Add another tag ({eg}), or {place}", tags[0].key)
         } else if !self.boxed {
