@@ -23,6 +23,7 @@ import { WALK_RULES } from "./routing.js";
 import { boundaryOf, parentsOf } from "../../shared/boundaries.js";
 import { CUT } from "../../shared/cut.js";
 import { LIVE_GOBLIN, LIVE_NAMES } from "../../shared/live.js";
+import { gone } from "../../shared/gone.js";
 import { mainBox } from "./mainbox.js";
 import { countryOf } from "./brands.js";
 
@@ -255,7 +256,7 @@ async function goblinWorker() {
     if (m.part) return void (p.parts ||= []).push(m.part);
     waiting.delete(m.id);
     if (!m.error) p.resolve(joinParts(p.parts, m.result));
-    else p.reject(Object.assign(new Error(m.error.message), { name: m.error.name }));
+    else { gone(m.error.message); p.reject(Object.assign(new Error(m.error.message), { name: m.error.name })); }
   };
   w.onerror = (e) => {
     for (const p of waiting.values()) p.reject(new Error(`goblin worker: ${e.message || "failed"}`));
