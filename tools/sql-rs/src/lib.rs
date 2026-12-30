@@ -151,6 +151,7 @@ impl Sql {
         let d = self.2.data()?;
         match place {
             None => eprintln!("  {:?} (key's records, values, value's): {}", d.probe_all(&tag)?, spent()),
+            Some(p) if std::env::var_os("MIX").is_some() => d.probe_mix(&tag, &self.2.outline(p)?, &spent)?,
             Some(p) => d.probe(&tag, &self.2.outline(p)?, &spent)?,
         }
         Ok(())

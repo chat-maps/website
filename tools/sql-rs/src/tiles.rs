@@ -1695,6 +1695,48 @@ impl Data {
         }
         Ok(())
     }
+    /// PROBE: a tag in a place by the by-kind copy's index, and the tiles' index for what the copy may lack.
+    pub fn probe_mix(&self, tag: &Tag, place: &std::sync::Arc<crate::shapes::Place>, spent: &dyn Fn() -> String) -> Res<()> {
+        let area = Area { bbox: Area::round(place.bbox), outline: Some(place.clone()), ring: false, bare: false };
+        let ix = self.tags.as_ref().ok_or("no tags.bin")?;
+        let root = self.index_root(ix)?;
+        eprintln!("  copy has all: {}", root.has_all(tag));
+        let copy = root.blocks(&[tag], true, |l| self.unpacked_of("tags", &ix.parts, l))?.remove(0).unwrap_or_default();
+        let at = self.indexed(&[&copy[..]])?.remove(0);
+        eprintln!("  copy's blocks anywhere: {}, {:.1} MB ({})", at.len(), at.iter().map(|b| b.0.1).sum::<u64>() as f64 / 1048576.0, spent());
+        let tags = [tag.clone()];
+        if at.iter().map(|b| b.0.1).sum::<u64>() < 280 << 20 {
+            let all = [-180.0, -90.0, 180.0, 90.0];
+            let (mut n, mut mb, mut hits) = (0, 0, rustc_hash::FxHashSet::default());
+            for some in at.chunks(200) {
+                let got = self.blocks_rows(&some.iter().map(|b| (vec![(b.0, &b.1)], &tags[..])).collect::<Vec<_>>(), &area, &all)?;
+                for (b, rows) in some.iter().zip(got) {
+                    let ids: Vec<_> = rows.iter().flatten().filter(|r| place.has([r.x as f64 / 1e7, r.y as f64 / 1e7])).map(|r| (r.rec().t, r.rec().id)).collect();
+                    if !ids.is_empty() { n += 1; mb += b.0.1; hits.extend(ids); }
+                }
+            }
+            eprintln!("  copy's blocks with one in the place: {n}, {:.1} MB, {} features", mb as f64 / 1048576.0, hits.len());
+        }
+        let tiles = self.tiles(&area)?;
+        let rootx = self.tagix_root()?;
+        let pages: BTreeSet<usize> = tiles.iter().flat_map(|t| rootx.pages_between(t.offset, t.end())).collect();
+        let mut list = self.tagix_lists_in(&[tag], self.area_blocks(&area)?.as_deref())?.remove(0);
+        list.retain(|&b| pages.contains(&rootx.block_page_of(b).0));
+        let at = self.tagix_at(&list)?;
+        let mut by: std::collections::BTreeMap<usize, (u64, u64)> = Default::default();
+        let mut rest = Vec::new();
+        for (&n, a) in list.iter().zip(&at) {
+            let Some(t) = tiles.iter().find(|t| a.at >= t.offset && a.at < t.end()) else { continue };
+            let mut pos = t.offset + t.head + t.way_names;
+            for (th, parts) in t.parts.iter().enumerate() {
+                let len: u64 = parts.iter().map(|p| p.n).sum();
+                if a.at < pos + len { let e = by.entry(th).or_default(); e.0 += 1; e.1 += a.len; if [1, 3, 5].contains(&th) { rest.push(n); } break; }
+                pos += len;
+            }
+        }
+        eprintln!("  tiles' blocks by theme (0 poi, 1 buildings, 2 addresses, 3 points, 4 land, 5 roads, 6 routes): {}", by.iter().map(|(k, v)| format!("{k}: {} {:.1} MB", v.0, v.1 as f64 / 1048576.0)).collect::<Vec<_>>().join("; "));
+        Ok(())
+    }
     /// PROBE: a value's records anywhere, as the index says; its key's.
     pub fn probe_all(&self, tag: &Tag) -> Res<(u64, u64, u64)> {
         let (root, n) = (self.tagix_root()?, self.tagix().unwrap().root);
