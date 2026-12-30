@@ -54,7 +54,7 @@ pub struct Words {
 
 /// A name's words, as the index has them.
 pub fn words_of(s: &str) -> Vec<String> {
-    let mut w: Vec<String> = words::tokens(&norm(s));
+    let mut w: Vec<String> = words::name_words(s, norm);
     w.sort_unstable();
     w.dedup();
     w
@@ -121,7 +121,7 @@ impl Query {
     /// Whether a value (of ';'-separated names) has a name with each word, and one starting so.
     pub fn fits(&self, v: &str) -> bool {
         !self.is_empty() && v.split(';').any(|n| {
-            let mine = if self.address { words::address_words(&norm(n)) } else { words_of(n) };
+            let mine = if self.address { words::address_words_in(n, norm) } else { words_of(n) };
             self.ws.iter().all(|w| mine.binary_search(w).is_ok()) && self.prefix.as_ref().is_none_or(|p| mine.iter().any(|m| m.starts_with(p.as_str())))
         })
     }

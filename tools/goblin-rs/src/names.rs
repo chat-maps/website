@@ -234,7 +234,7 @@ fn cmp16(a: &str, b: &str) -> Ordering {
 
 static CJK: LazyLock<Regex> = LazyLock::new(|| Regex::new("[\u{3040}-\u{30ff}\u{3400}-\u{9fff}\u{f900}-\u{faff}\u{ac00}-\u{d7af}]").unwrap());
 
-/// nameKeys: from each word on; text with CJK in it, from each word Intl.Segmenter finds.
+/// nameKeys: from each word on, and from each after an apostrophe (#1438); text with CJK in it, from each word Intl.Segmenter finds.
 fn name_keys(v: &str) -> Vec<String> {
     let t = norm(v);
     if t.is_empty() {
@@ -243,7 +243,9 @@ fn name_keys(v: &str) -> Vec<String> {
     if !t.is_ascii() && CJK.is_match(&t) {
         return segment(&t);
     }
-    by_spaces(&t)
+    let mut out = by_spaces(&t);
+    out.extend(crate::words::after_apostrophes(v).map(norm));
+    out
 }
 /// From each word on, by its spaces. (Each shorter than the one before: none twice.)
 fn by_spaces(t: &str) -> Vec<String> {
@@ -991,7 +993,7 @@ fn rows_of(chunks: &[Tile], at: &[String]) -> Rows {
         // feature's go with its name's, words_of; another's are its own, of its block.)
         // (Its town's and region's too, themed's @town and @region: "35 dekay st kitchener".)
         if let (Some(text), Some(spill)) = (crate::words::address_text(&|k| get(k).map(|v| v.into_owned())), WORDS.get()) {
-            let ws = crate::words::address_words(&norm(&text));
+            let ws = crate::words::address_words_in(&text, norm);
             if !values.is_empty() {
                 ADDR_WORDS.lock().unwrap().insert((r.t, r.id as i64), ws.join("\u{1}").into());
             } else {
@@ -1085,7 +1087,7 @@ static ALIAS_WORDS: std::sync::LazyLock<std::sync::Mutex<rustc_hash::FxHashMap<(
 /// Each named feature's address's words (by type and id, joined by U+0001), as ALIAS_WORDS.
 static ADDR_WORDS: std::sync::LazyLock<std::sync::Mutex<rustc_hash::FxHashMap<(u8, i64), Box<str>>>> = std::sync::LazyLock::new(Default::default);
 fn name_words(v: &str) -> Vec<String> {
-    crate::words::tokens(&norm(v))
+    crate::words::name_words(v, norm)
 }
 fn words_of(r: &str, osm: &str, each: &[&str]) {
     let ws = name_words(r.split('\t').nth(1).unwrap_or(""));

@@ -459,6 +459,19 @@ test("name match counts: a word of another name, no name tag, a list name", asyn
   } finally { b.close(); }
 });
 
+// A word after an apostrophe is a word too (#1438), but not Horton's s, nor O'Brien's brien.
+test("name match: a word after an apostrophe", async () => {
+  const town = [["Musée d'Orsay", { tourism: "museum" }], ["Rue de l’Église", { highway: "residential" }], ["Tim Horton's", { amenity: "cafe" }], ["O'Brien", { amenity: "pub" }], ["Bistro", { amenity: "bar", alt_name: "L'Opéra" }], ["", { building: "house", "addr:housenumber": "5", "addr:street": "Rue de l'Orme" }]].map(([name, t], i) => node(i + 1, { ...t, ...(name && { name }) }, -80.5 + i / 100, 43.45));
+  const b = await served([{ tip: 1, zoom: 8, bbox: TILE, records: town }], { names: { bbox: [-80.6, 43.3, -80.3, 43.6], crossings: [] } });
+  const e = await openSql({ goblin: b.url, names: `${b.url}/names`, cache: 0 });
+  try {
+    for (const [q, want] of [["name match 'orsay'", "n1"], ["name match 'dorsay'", "n1"], ["name match 'd''orsay musee'", "n1"], ["name match 'ors*'", "n1"], ["name match 'eglise'", "n2"], ["name match 'hortons'", "n3"], ["name match 's'", null], ["name match 'brien'", null], ["any_name match 'opera'", "n5"], ["name match 'opera'", null], ["address match '5 orme'", "n6"]]) {
+      assert.deepEqual((await e.query(`select osm from pois where ${q}`)).rows, want ? [[want]] : [], q);
+      assert.deepEqual((await e.query(`select count(*) from pois where ${q}`)).rows, [[want ? 1 : 0]], `count: ${q}`);
+    }
+  } finally { await e.close(); b.close(); }
+});
+
 // A start of more words than are looked up: what else is asked says what to read, and SQLite
 // tests each; with nothing else, it's refused.
 test("name match: a start of too many words, by a tag or a place", async () => {
