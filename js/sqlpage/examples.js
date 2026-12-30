@@ -317,21 +317,17 @@ where tags ->> 'amenity' = 'cafe' and within(geom, 'Kitchener')
 group by cuisine order by n desc`,
   },
   {
-    label: "ski runs in The Blue Mountains, by ski area and difficulty",
-    caption: "Named runs, each in the ski area whose outline it's in. A run may be drawn as several ways, graded differently along it: each counts once, at its hardest grade.",
-    sql: `with runs as (
-  select a.osm as area, a.name as ski_area, r.name as run,
-    max(case r.tags ->> 'piste:difficulty' when 'novice' then 1 when 'easy' then 1
-      when 'intermediate' then 2 when 'advanced' then 3 when 'expert' then 3 end) as level
-  from pois a, pois r
-  where a.tags ->> 'landuse' = 'winter_sports' and within(a.geom, 'The Blue Mountains')
-    and r.tags ->> 'piste:type' = 'downhill' and within(r.geom, a.shape) and r.name is not null
-  group by area, run
-)
-select ski_area, count(*) as runs, sum(level = 1) as green, sum(level = 2) as blue,
-  sum(level = 3) as black, sum(level is null) as unrated
-from runs
-group by area order by runs desc`,
+    label: "ski runs in Colorado, by ski area and difficulty",
+    // (Claude's rough draft of the caption, for Colin to rewrite.)
+    caption: "Downhill runs, each in the ski area whose outline it's in. A run drawn as several ways counts once for each.",
+    sql: `select a.name as ski_area, count(*) as runs,
+  sum(r.tags ->> 'piste:difficulty' = 'easy') as green,
+  sum(r.tags ->> 'piste:difficulty' = 'intermediate') as blue,
+  sum(r.tags ->> 'piste:difficulty' in ('advanced', 'expert')) as black
+from pois a, pois r
+where a.tags ->> 'landuse' = 'winter_sports' and within(a.geom, 'Colorado')
+  and r.tags ->> 'piste:type' = 'downhill' and within(r.geom, a.shape)
+group by a.osm order by runs desc`,
   },
   {
     label: "fast food in the map's view",
