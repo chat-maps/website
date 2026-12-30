@@ -222,7 +222,7 @@ const GUIDES = {
   },
   names: {
     title: "By name",
-    lede: "A name can find features without a tag, and without a place.",
+    lede: "Features can be efficiently queried by name using <code>match</code> or <code>=</code>.",
     examples: ["a name", "the best-known Waterloos", "any five Tim Hortons", "Kitchener's Tim Hortons, the slow way", "Kitchener's Tim Hortons, the quick way", "Canadian Tire in Ontario, by kind"],
   },
   addresses: {
