@@ -26,7 +26,8 @@
 // after the shape, its bytes on the shape's entry, not an entry of its own (fold_coarse); "c"
 // (start, bytes) where it isn't); else a piece of a directory, a packed list of neighbouring refs a
 // level down: in binary since goblin-16 (LIST_BIN, #1414), JSON before. (kinds.json's are
-// JSON. A piece is cut where its refs' JSON would fill DIR_KB, so a tree is as it was.) summary: of the records under it, as head columns (js/goblin/columns.js),
+// JSON. A piece is cut where its refs' JSON would fill DIR_KB, so a tree is as it was.)
+// summary: of the records under it, as head columns (js/goblin/columns.js),
 // [types, themes, { key: entries }], of at most CAP_BLOCK (a block's) or CAP (a
 // directory's) values a key: past that, "some value"; written with the keys of the same
 // entries together. A kind's tree: up to ROOT refs. After names, in every list: the most of its
@@ -2605,7 +2606,7 @@ fn finish(f: &Finish, index: &mut Value, cell_sizes: HashMap<u64, usize>, outsid
         });
         let subs = subs.into_inner();
         if subs > 0 {
-println!("{} cells split again", subs / 4);
+            eprintln!("{} cells split again", subs / 4);
         }
         // Each kind's blocks, numbered in the cells' order.
         let mut kind_id: FxHashMap<String, usize> = FxHashMap::default();
