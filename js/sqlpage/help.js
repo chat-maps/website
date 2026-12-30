@@ -218,7 +218,7 @@ function highlight(sql) {
 const GUIDES = {
   tags: {
     title: "By tag and place",
-    lede: "Most queries pick features by a tag and a place, as the start page's does. These build on that.",
+    lede: "Many queries pick features by a tag and a place.",
     examples: ["Waterloo's biggest parks", "public libraries in the Region of Waterloo", "Paris cafés with outdoor seating", "ski runs in The Blue Mountains, by ski area and difficulty", "Waterloo's longest streets"],
   },
   names: {
