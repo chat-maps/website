@@ -22,11 +22,14 @@ export function houseNumbers(value) {
   return out;
 }
 
+/** Tags that say where a feature's others came from, or its ID in an import (tools/goblin-rs/src/lib.rs
+ *  is_noise): kept, but nothing's found or sorted by them. */
+export const NOISE = /^(?:source|created_by|attribution|import_uuid|(?:source|tiger|nhd|gnis|canvec|geobase|lacounty|yh|osak|massgis):.*|ref:bag.*|(?!(?:.*:)?(?:generator|plant):source$).*:source)$/;
 // Tags that say nothing about what a feature is. (Not QA's: a node with just a fixme or
 // a note is worth a click, #679.)
 const DULL = /^(source|created_by|attribution|type|area|layer|survey:date)(:|$)/;
 /** Features worth listing under a click: ones that say what they are. */
-export const interesting = (tags) => Object.keys(tags).some((k) => !DULL.test(k));
+export const interesting = (tags) => Object.keys(tags).some((k) => !DULL.test(k) && !NOISE.test(k));
 
 // Layer types: "rel" (relations only) or "nwr" (any).
 // A tag value like "<=15" compares numbers instead of matching text. Tags in

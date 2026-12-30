@@ -16,7 +16,7 @@ import { enrichLayer, looksUp, virtualKeys, pluginsFor, placesOfKind, placesLike
 import { mallPhrase } from "../plugins/within/index.js";
 import { fromBrief } from "../../shared/brief.js";
 import { inSlices, joinParts } from "../../shared/pause.js";
-import { makeFilter, filterFor, norm, normSaid } from "../../shared/filters.js";
+import { makeFilter, filterFor, norm, normSaid, NOISE } from "../../shared/filters.js";
 import { keepInArea, keepSteps, inArea, crosses, boxParts, plainBox } from "../../shared/area.js";
 import { buildingOutlines } from "./buildingrels.js";
 import { WALK_RULES } from "./routing.js";
@@ -618,7 +618,7 @@ const wordCount = (normed) => normed.trim().split(" ").filter(Boolean).length;
  */
 export function mostlyNamed(name, props) {
   const want = norm(name);
-  return Object.entries(props).some(([k, v]) => NAME_KEY.test(k) && typeof v === "string" && normSaid(v).includes(want) && wordCount(want) * 2 >= wordCount(norm(v)));
+  return Object.entries(props).some(([k, v]) => NAME_KEY.test(k) && !NOISE.test(k) && typeof v === "string" && normSaid(v).includes(want) && wordCount(want) * 2 >= wordCount(norm(v)));
 }
 
 /**

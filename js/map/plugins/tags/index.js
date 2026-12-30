@@ -12,6 +12,7 @@
 // plugin's own field of the same name wins (js/map/plugins/index.js).
 
 import { TAILWIND } from "../../core/colors.js";
+import { NOISE } from "../../../shared/filters.js";
 
 const WHY = (k) => `its ${k} tag in OpenStreetMap`;
 // A colour each for the commonest values (top 12), apart from each other.
@@ -77,7 +78,7 @@ const sellsFood = (tags = {}) => Object.entries(FOOD).some(([k, vs]) => [tags[k]
 // Copies of another key, in a language ("brand:en", "brand:zh-Hans") or as its links
 // ("brand:wikipedia"), and where it came from: as many kinds as the key, no more.
 const COPY = /^(?!language:).*:(?:[a-z]{2}(?:-[A-Za-z]{2,4})?|wikipedia|wikidata)$|^source_ref$/;
-const usable = (k) => typeof k === "string" && k && !k.startsWith("_") && !k.startsWith("@") && !k.includes(".") && !SKIP.test(k) && !COPY.test(k);
+const usable = (k) => typeof k === "string" && k && !k.startsWith("_") && !k.startsWith("@") && !k.includes(".") && !SKIP.test(k) && !NOISE.test(k) && !COPY.test(k);
 
 /** A key's field: its values, as a ;-list. With `yes`, a tag asked for by its `words`
  *  (js/map/core/where.js); `before`: said right before the thing too ("vegan restaurants"). */

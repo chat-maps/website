@@ -8,6 +8,7 @@ test("a thing that may be a name: only where it's most of the name", () => {
   // Whistler: a sign at a ski hill, found for "ski areas in whistler" over the ski areas.
   assert.ok(!mostlyNamed("ski areas", { tourism: "information", name: "Search Ski Areas, Lifts, and Runs Stuie's Slope" }));
   assert.ok(mostlyNamed("burger king", { amenity: "fast_food", name: "Burger King" }));
+  assert.ok(!mostlyNamed("ski areas", { name: "Blue Mountain", "name:source": "ski areas" }));
   assert.ok(mostlyNamed("home depot", { shop: "doityourself", name: "The Home Depot" }));
   assert.ok(mostlyNamed("home depot", { shop: "doityourself", name: "Home Depot Kitchener", brand: "The Home Depot" }));
   assert.ok(mostlyNamed("victoria park", { leisure: "park", name: "Victoria Park" }));
