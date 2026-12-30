@@ -409,6 +409,122 @@ pub fn hidden(sql: &str) -> Option<(String, Vec<String>)> {
     (from > 0).then(|| (out + &sql[from..], keys))
 }
 
+/// An order by a size rounded or scaled (round(area(shape)), line_length(shape) / 1000, or the
+/// alias of one in its select), as by the size itself: the same order, and one pois can give,
+/// biggest first, so a limit reads less. (Ties of the rounded may come in another order.)
+pub fn sorted_by_size(sql: &str) -> Option<String> {
+    let ks = tokens(sql);
+    let mut depth = Vec::with_capacity(ks.len());
+    let mut d = 0i32;
+    for k in &ks {
+        if op(Some(k), ")") {
+            d -= 1;
+        }
+        depth.push(d);
+        if op(Some(k), "(") {
+            d += 1;
+        }
+    }
+    let mut out: Vec<(usize, usize, String)> = Vec::new();
+    for i in 0..ks.len().saturating_sub(1) {
+        if !(is_word(ks.get(i), &["order"]) && is_word(ks.get(i + 1), &["by"])) {
+            continue;
+        }
+        let d = depth[i];
+        // (Its select: the nearest before it, at its depth; none of a compound's.)
+        let Some(s) = (0..i).rev().take_while(|&j| depth[j] >= d).find(|&j| depth[j] == d && is_word(ks.get(j), &["select"])) else { continue };
+        if (s..i).any(|j| depth[j] == d && is_word(ks.get(j), &["union", "except", "intersect"])) {
+            continue;
+        }
+        let from = (s + 1..i).find(|&j| depth[j] == d && is_word(ks.get(j), &["from"])).unwrap_or(i);
+        let mut aliases: Vec<(String, &str)> = Vec::new();
+        for item in split(&ks, &depth, s + 1, from, d) {
+            let t = &ks[item.0..item.1];
+            let (expr, name) = match t {
+                [e @ .., a, n] if is_word(Some(a), &["as"]) && is_name(Some(n)) => (e, n),
+                [e @ .., n] if e.len() > 1 && is_name(Some(n)) && op(e.last(), ")") => (e, n),
+                _ => continue,
+            };
+            if let Some(b) = size_of(expr) {
+                aliases.push((bare(name), &sql[expr[b.0].at..expr[b.1].end]));
+            }
+        }
+        let end = (i + 2..ks.len()).find(|&j| depth[j] < d || depth[j] == d && (is_word(ks.get(j), &["limit", "offset"]) || op(ks.get(j), ";"))).unwrap_or(ks.len());
+        for item in split(&ks, &depth, i + 2, end, d) {
+            let stop = (item.0..item.1).find(|&j| depth[j] == d && is_word(ks.get(j), &["asc", "desc", "nulls", "collate"])).unwrap_or(item.1);
+            let t = &ks[item.0..stop];
+            let to = match t {
+                [n] if is_name(Some(n)) => aliases.iter().filter(|a| a.0 == bare(n)).map(|a| a.1).next().map(String::from),
+                _ => size_of(t).map(|b| sql[t[b.0].at..t[b.1].end].to_string()),
+            };
+            if let (Some(to), Some(first), Some(last)) = (to, t.first(), t.last()) {
+                out.push((first.at, last.end, to));
+            }
+        }
+    }
+    if out.is_empty() {
+        return None;
+    }
+    let mut sql = sql.to_string();
+    for (a, b, to) in out.into_iter().rev() {
+        sql.replace_range(a..b, &to);
+    }
+    Some(sql)
+}
+/// A list's items, split by its commas at a depth, as token ranges.
+fn split(ks: &[Token], depth: &[i32], from: usize, to: usize, d: i32) -> Vec<(usize, usize)> {
+    let mut out = Vec::new();
+    let mut a = from;
+    for (j, (k, &at)) in ks.iter().zip(depth).enumerate().take(to).skip(from) {
+        if at == d && op(Some(k), ",") {
+            out.push((a, j));
+            a = j + 1;
+        }
+    }
+    if a < to {
+        out.push((a, to));
+    }
+    out
+}
+/// If the expression is a pois size, area(shape) or line_length(shape), rounded, cast, or times
+/// or over a positive number: that size's call, as its first and last token.
+fn size_of(t: &[Token]) -> Option<(usize, usize)> {
+    let close = |from: usize| {
+        let mut d = 0;
+        (from..t.len()).find(|&j| {
+            if op(t.get(j), "(") { d += 1 } else if op(t.get(j), ")") { d -= 1 }
+            d == 0
+        })
+    };
+    match t {
+        [f, o, rest @ .., c] if op(Some(o), "(") && op(Some(c), ")") && close(1) == Some(t.len() - 1) => {
+            let name = bare(f);
+            if name == "area" || name == "line_length" {
+                // (Its shape: shape, or a table's.)
+                return matches!(rest, [s] if bare(s) == "shape")
+                    .then_some(())
+                    .or_else(|| matches!(rest, [q, dot, s] if is_name(Some(q)) && op(Some(dot), ".") && bare(s) == "shape").then_some(()))
+                    .map(|_| (0, t.len() - 1));
+            }
+            let inner = match name.as_str() {
+                "round" => match rest {
+                    [e @ .., comma, n] if op(Some(comma), ",") && n.t == K::Num => e,
+                    e => e,
+                },
+                "cast" => match rest {
+                    [e @ .., a, ty] if is_word(Some(a), &["as"]) && is_word(Some(ty), &["integer", "int", "real"]) => e,
+                    _ => return None,
+                },
+                _ => return None,
+            };
+            size_of(inner).map(|(a, b)| (a + 2, b + 2))
+        }
+        [e @ .., o, n] if (op(Some(o), "/") || op(Some(o), "*")) && n.t == K::Num && n.s.parse::<f64>().is_ok_and(|v| v > 0.0) => size_of(e),
+        [o, e @ .., c] if op(Some(o), "(") && op(Some(c), ")") => size_of(e).map(|(a, b)| (a + 1, b + 1)),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -522,6 +638,27 @@ mod tests {
             ("select distance(a.shape, b.shape), dwithin(a.geom, b.shape, 5) from pois a, pois b", "select distance(a._shape_bin, b._shape_bin), dwithin(a.geom, b._shape_bin, 5) from pois a, pois b", ""),
         ] {
             assert_eq!(hidden(q), Some((to.into(), keys.split_whitespace().map(String::from).collect())), "{q}");
+        }
+    }
+    #[test]
+    fn a_rounded_or_scaled_size_is_sorted_by_as_the_size() {
+        for (sql, to) in [
+            ("select round(area(shape)) as m2 from pois order by m2 desc limit 10", "select round(area(shape)) as m2 from pois order by area(shape) desc limit 10"),
+            ("select name, round(area(p.shape) / 1000000, 2) km2 from pois p order by km2 desc", "select name, round(area(p.shape) / 1000000, 2) km2 from pois p order by area(p.shape) desc"),
+            ("select line_length(shape) / 1000 as km from pois order by round(line_length(shape) / 1000), name", "select line_length(shape) / 1000 as km from pois order by line_length(shape), name"),
+            ("select cast(area(shape) as integer) a from pois order by a", "select cast(area(shape) as integer) a from pois order by area(shape)"),
+            ("select area(shape) m2 from pois order by m2", "select area(shape) m2 from pois order by area(shape)"),
+        ] {
+            assert_eq!(sorted_by_size(sql).as_deref(), Some(to), "{sql}");
+        }
+        for sql in [
+            "select round(area(shape)) m2 from pois order by -m2",
+            "select area(shape) * -1 m2 from pois order by m2",
+            "select round(distance(geom, geom)) m from pois order by m",
+            "with x as (select round(area(shape)) m2 from pois) select * from x order by m2",
+            "select round(area(shape)) m2 from pois union select 1 order by m2",
+        ] {
+            assert_eq!(sorted_by_size(sql), None, "{sql}");
         }
     }
     #[test]
