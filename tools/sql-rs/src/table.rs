@@ -294,7 +294,10 @@ impl Engine {
     /// of the place is less.
     /// With a limit, its blocks a few at a time, more each time, till that many rows are kept
     /// (`keep`: of the tags asked), or there are none left.
-    pub fn named_rows(&self, name: &str, like: bool, bbox: Option<[f64; 4]>, place: Option<&str>, tags: &[Tag], limit: Option<usize>, keep: &dyn Fn(&Row) -> bool) -> Res<Option<Vec<Row>>> {
+    /// By popularity (`popular`): the most popular first, as the index says, a few at a time, till
+    /// the limit's are kept and none left can be more popular (#1483); the rows then in that order.
+    #[allow(clippy::too_many_arguments)]
+    pub fn named_rows(&self, name: &str, like: bool, bbox: Option<[f64; 4]>, place: Option<&str>, tags: &[Tag], limit: Option<usize>, popular: bool, keep: &dyn Fn(&Row) -> bool) -> Res<Option<Vec<Row>>> {
         const MOST: usize = 4096; // (blocks)
         // (A box's read cheap enough, it's read, and the name index isn't: kept, it's every
         // other row's of a join too, which a name's blocks aren't.)
@@ -330,8 +333,55 @@ impl Engine {
         let w = crate::named::STANDS_WITHIN;
         let near = (!whole).then(|| [b[0] - w, b[1] - w, b[2] + w, b[3] + w]);
         let Some(refs) = crate::named::refs_named(n, name, like, near, MOST)? else { return Ok(None) };
+        if popular {
+            return self.popular_by_refs(refs, by_box, whole, b, o, limit, keep);
+        }
         let refs: Vec<crate::named::Ref> = refs.into_iter().map(|f| f.0).collect();
         self.rows_by_refs(refs, by_box, whole, b, o, limit, keep)
+    }
+    /// rows_by_refs's, the most popular first (#1483): their refs by the index's popularity, a
+    /// batch at a time (more each time), till `limit` are kept and the next is less popular than
+    /// the least of them. Its rows, the most popular first.
+    #[allow(clippy::too_many_arguments)]
+    fn popular_by_refs(&self, mut refs: Vec<crate::named::Found>, by_box: u64, whole: bool, b: [f64; 4], o: Option<Arc<Place>>, limit: Option<usize>, keep: &dyn Fn(&Row) -> bool) -> Res<Option<Vec<Row>>> {
+        let d = self.data()?;
+        let Some(limit) = limit else {
+            let refs = refs.into_iter().map(|f| f.0).collect();
+            let mut rows = self.rows_by_refs(refs, by_box, whole, b, o, None, keep)?;
+            if let Some(rows) = &mut rows {
+                rows.sort_by_key(|r| std::cmp::Reverse(crate::few::popularity(r)));
+            }
+            return Ok(rows);
+        };
+        refs.sort_by_key(|f| std::cmp::Reverse(f.3));
+        // (What all of them would cost: more than a box's, it's not by them.)
+        let mut blocks: Vec<(u64, u64)> = refs.iter().map(|f| (f.0 .2[0], f.0 .2[1])).collect();
+        blocks.sort_unstable();
+        blocks.dedup();
+        if d.read_cost(&blocks) > by_box {
+            return Ok(None);
+        }
+        let mut seen = rustc_hash::FxHashSet::default();
+        let pt = |r: &Row| [r.x as f64 / 1e7, r.y as f64 / 1e7];
+        let had = d.had_of(Area::round(b));
+        let fits = |r: &Row| keep(r) && (whole || r.in_box(&had, &b) && o.as_ref().is_none_or(|o| o.has(pt(r))));
+        let (mut out, mut at, mut step): (Vec<Row>, usize, usize) = (Vec::new(), 0, limit.max(8));
+        while at < refs.len() {
+            let end = (at + step).min(refs.len());
+            let mut batch: Vec<crate::named::Ref> = refs[at..end].iter().map(|f| f.0).collect();
+            batch.sort_unstable_by_key(|r| (r.2[0], r.1));
+            out.extend(d.by_refs(&batch)?.into_iter().filter(|r| seen.insert((r.rec().t, r.rec().id)) && fits(r)));
+            at = end;
+            if out.len() >= limit {
+                out.sort_by_key(|r| std::cmp::Reverse(crate::few::popularity(r)));
+                if refs.get(at).is_none_or(|f| f.3 <= crate::few::popularity(&out[limit - 1])) {
+                    break;
+                }
+            }
+            step = step.saturating_mul(4);
+        }
+        out.sort_by_key(|r| std::cmp::Reverse(crate::few::popularity(r)));
+        Ok(Some(out))
     }
     /// The rows of the features these refs say, read block by block (if that's less than
     /// by_box), with the box b and place o's test and keep's.
@@ -525,7 +575,7 @@ impl Engine {
             return Ok(None);
         }
         let mut seen = rustc_hash::FxHashSet::default();
-        let mut out: Vec<(Arc<str>, u8, i64)> = found.into_iter().filter(|(r, tag, _)| *tag == crate::named::SAME && seen.insert((r.0, r.1))).map(|(r, _, name)| (name, r.0, r.1)).collect();
+        let mut out: Vec<(Arc<str>, u8, i64)> = found.into_iter().filter(|(r, tag, _, _)| *tag == crate::named::SAME && seen.insert((r.0, r.1))).map(|(r, _, name, _)| (name, r.0, r.1)).collect();
         if !other.is_empty() {
             for r in d.by_refs(&other)? {
                 if let Some(name) = r.tile.get(r.rec(), "name").filter(|_| seen.insert((r.rec().t, r.rec().id))) {
@@ -1362,7 +1412,7 @@ impl crate::vtab::Table for Pois {
         let mut plan = String::new();
         // (A limit is said only if every condition is taken: those that aren't ours, for SQLite
         // to test as it would. Not with an order that isn't kept: all the rows, then.)
-        let by = self.by(e, info);
+        let by = self.by(e, info).or_else(|| self.by_name_popularity(e, info));
         let (by_col, reached) = (placed(ii, PLACE), placed(ii, REACH));
         let placed = by_col;
         let mut each = false;
@@ -1662,9 +1712,11 @@ impl crate::vtab::Table for Pois {
             Some(ns) => Some(ns.iter().filter(|n| !n.is_empty()).map(|n| (n.clone(), false)).collect()),
             None => name.clone().map(|n| vec![(n, false)]).or(like.clone().map(|l| vec![(l, true)])),
         };
-        if let Some(ns) = by_name.filter(|_| id.is_none() && reach.is_none() && near.is_none() && order & !TESTED == 0) {
+        // (Or by popularity, of one name: the index says each one's, #1483.)
+        let popular = order & !TESTED == 1 && by_name.as_ref().is_some_and(|ns| ns.len() == 1) && asked.clone().each().len() == 1;
+        if let Some(ns) = by_name.filter(|_| id.is_none() && reach.is_none() && near.is_none() && (order & !TESTED == 0 || popular)) {
             // (Its name and osm only, and of every one: the index's rows say them.)
-            if bare && asked.none() && b.0.is_none() && place.is_none() {
+            if bare && !popular && asked.none() && b.0.is_none() && place.is_none() {
                 let mut all: Option<Vec<(Arc<str>, u8, i64)>> = Some(Vec::new());
                 for (n, is_like) in &ns {
                     match e.named_bare(n, *is_like).map_err(|err| c.advise(e, err))? {
@@ -1688,7 +1740,7 @@ impl crate::vtab::Table for Pois {
             for (n, is_like) in &ns {
                 // (A limit's of them all, not each one's: SQLite stops when it's met.)
                 let lim = limit.filter(|_| ns.len() == 1);
-                match e.named_rows(n, *is_like, b.0, place.as_deref(), &tags, lim, &keep).map_err(|err| c.advise(e, err))? {
+                match e.named_rows(n, *is_like, b.0, place.as_deref(), &tags, lim, popular, &keep).map_err(|err| c.advise(e, err))? {
                     Some(rows) => all.as_mut().unwrap().extend(rows),
                     None => { all = None; break }
                 }
@@ -1951,6 +2003,26 @@ impl Tagged {
 }
 
 impl Pois {
+    /// By popularity, with one name (= or a like's start), a limit and no tag: the name index
+    /// says each one's popularity, so the most popular are read first (#1483). Not by an id,
+    /// what it meets or shares, nor near another's row: SQLite sorts those.
+    unsafe fn by_name_popularity(self, e: &Engine, info: *mut ffi::sqlite3_index_info) -> Option<By> {
+        let ii = &*info;
+        if ii.nOrderBy != 1 || !e.limited() || (*ii.aOrderBy).desc == 0 || (*ii.aOrderBy).iColumn != 3 {
+            return None;
+        }
+        let (mut named, mut other) = (false, false);
+        for i in 0..ii.nConstraint as usize {
+            let c = &*ii.aConstraint.add(i);
+            let op = c.op as c_int;
+            if c.usable == 0 {
+                continue;
+            }
+            named |= c.iColumn == 0 && binary(info, i) && (op == EQ && ffi::sqlite3_vtab_in(info, i as c_int, -1) == 0 || op == LIKE && said(info, i).is_some_and(|l| crate::named::has_start(&l)));
+            other |= (c.iColumn == OSM || c.iColumn == REACH || c.iColumn == TAG) && op == EQ || op == INTERSECTS || c.iColumn == TAGS && op == HAS_TAG || c.iColumn == OSM && op == SHARES || c.iColumn == GEOM && op == WITHIN && unsaid(info, i);
+        }
+        (named && !other).then_some(By::Popularity)
+    }
     /// The order asked for, if it's one to read in: a query's with a limit (SQLite sorts others,
     /// and a region's cut's of tiles alone, whose rows are gone through and not held).
     unsafe fn by(self, e: &Engine, info: *mut ffi::sqlite3_index_info) -> Option<By> {

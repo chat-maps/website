@@ -281,7 +281,7 @@ pub type Ref = (u8, i64, [u64; 3]);
 /// A feature refs_named found: where its block is, whether its name tag is its row's name as
 /// it's written (goblin-rs names: "=" SAME, "!" OTHER, none NONE: it has no name tag; of an
 /// index from before that was said, UNSAID), and that name.
-pub type Found = (Ref, u8, Arc<str>);
+pub type Found = (Ref, u8, Arc<str>, i64);
 pub const SAME: u8 = 0;
 pub const OTHER: u8 = 1;
 pub const NONE: u8 = 2;
@@ -336,6 +336,8 @@ pub fn refs_named(n: &Names, name: &str, like: bool, bbox: Option<[f64; 4]>, mos
             }
             let mut last = None;
             let said: Arc<str> = c.get(r, names::NAME).into();
+            // (Its popularity, as its feature's "@pop": the same QRank, #1483.)
+            let pop = c.get(r, names::FLAGS).parse::<i64>().map_or(0, |f| f >> 2);
             for (k, one) in at.split(';').enumerate() {
                 let (osm, block) = if k == 0 { (c.get(r, names::OSM), one) } else { one.split_once('@').unwrap_or((one, "")) };
                 // (Its name's mark, before its block: none written, an index from before them.)
@@ -349,7 +351,7 @@ pub fn refs_named(n: &Names, name: &str, like: bool, bbox: Option<[f64; 4]>, mos
                 let (Some(tag), Some(id), Some(b)) = (tag, id_of(osm), b) else { return Err(format!("the name index: a row's blocks aren't as it writes them: {at}")) };
                 last = Some(b);
                 blocks.insert((b[0], b[1]));
-                out.push(((id.0, id.1, b), tag, said.clone()));
+                out.push(((id.0, id.1, b), tag, said.clone(), pop));
             }
             if blocks.len() > most {
                 return Ok(None);
