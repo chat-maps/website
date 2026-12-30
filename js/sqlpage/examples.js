@@ -248,17 +248,6 @@ where tags ->> 'amenity' = 'cafe' and tags ->> 'outdoor_seating' = 'yes'
   and within(geom, 'Paris, France')`,
   },
   {
-    label: "Waterloo's longest streets",
-    caption: "`road_length()` counts a divided road's two carriageways once. (Two streets of one name would be one here, and a way that leaves Waterloo counts whole.)",
-    shows: "map",
-    sql: `select name, round(road_length(collect(shape))) as metres, collect(shape) as shape
-from pois
-where tags ->> 'highway' is not null and name is not null and within(geom, 'Waterloo, Ontario')
-  and json_extract(tags, '$.highway') in ('primary', 'secondary', 'tertiary', 'residential', 
-    'unclassified', 'trunk')
-group by name order by metres desc limit 10`,
-  },
-  {
     label: "dead ends in Waterloo",
     caption: "Roads that meet have the same point in their shapes. An end that's on only one road is a dead end.",
     shows: "map",
