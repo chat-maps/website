@@ -141,7 +141,7 @@ impl Sql {
         TABLES.iter().chain(UNSAID).filter(|t| is_named(ks, t)).flat_map(|t| self.columns_of(t)).collect()
     }
     fn columns_of(&self, t: &str) -> Vec<String> {
-        self.names_of(&format!("select name from pragma_table_xinfo('{t}') where hidden = 0 or name = 'shared_nodes'"))
+        self.names_of(&format!("select name from pragma_table_xinfo('{t}') where hidden = 0 or name in ('shared_nodes', 'edited', 'version')"))
     }
 
     /// Every table's.
