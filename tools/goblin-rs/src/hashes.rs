@@ -371,23 +371,20 @@ pub fn run(packs: &str, names: &str, out: &str) {
         let parts = parts_of(&dir["parts"], "kinds");
         let (mut blocks, mut dirs) = (Vec::new(), Vec::new());
         // (Directory pieces read as the tree is walked; the blocks hashed after, side by side.)
-        fn visit(refs: &Value, base: (u64, u64), packs: &Path, parts: &[(String, u64)], blocks: &mut Vec<(u64, u64)>, dirs: &mut Vec<[u8; 8]>) {
-            for r in refs.as_array().unwrap() {
-                let at = r[1].as_u64().unwrap();
-                let length = r[2].as_u64().unwrap();
-                let level = r[4].as_u64().unwrap_or(0);
-                let b = r.get(6).and_then(|v| v.as_u64()).unwrap_or(base.0);
-                let d = r.get(7).and_then(|v| v.as_u64()).unwrap_or(base.1);
+        fn visit(refs: &[(u64, u64, u64, Option<(u64, u64)>)], base: (u64, u64), packs: &Path, parts: &[(String, u64)], blocks: &mut Vec<(u64, u64)>, dirs: &mut Vec<[u8; 8]>) {
+            for &(at, length, level, own) in refs {
+                let (b, d) = own.unwrap_or(base);
                 if level == 0 {
                     blocks.push((b + at, length));
                 } else {
                     let bytes = read_range(packs, parts, d + at, length);
                     dirs.push(h8(&bytes));
-                    visit(&serde_json::from_slice(&unpack(&bytes)).unwrap(), (b, d), packs, parts, blocks, dirs);
+                    visit(&crate::kinds::list_places(&unpack(&bytes)), (b, d), packs, parts, blocks, dirs);
                 }
             }
         }
-        visit(&dir["refs"], (0, 0), packs, &parts, &mut blocks, &mut dirs);
+        // (kinds.json's refs, in JSON.)
+        visit(&crate::kinds::list_places(dir["refs"].to_string().as_bytes()), (0, 0), packs, &parts, &mut blocks, &mut dirs);
         let mut all = hash_ranges(packs, &parts, &blocks);
         let nb = all.len();
         all.extend(&dirs);

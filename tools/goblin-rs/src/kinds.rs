@@ -24,8 +24,10 @@
 // a block, packed records (big: their huge shapes, [type, id, "g"|"o", start in the tile
 // pack, bytes(, its list's end if it's in runs, runs.rs, or null, its coarse outline's bytes)]: the outline, #905, written right
 // after the shape, its bytes on the shape's entry, not an entry of its own (fold_coarse); "c"
-// (start, bytes) where it isn't); else a piece of a directory, a packed JSON list of neighbouring refs a
-// level down. summary: of the records under it, as head columns (js/goblin/columns.js),
+// (start, bytes) where it isn't); else a piece of a directory, a packed list of neighbouring refs a
+// level down: in binary since goblin-16 (LIST_BIN, #1414), JSON before. (kinds.json's are
+// JSON. A piece is cut where its refs' JSON would fill DIR_KB, so a tree is as it was.)
+// summary: of the records under it, as head columns (js/goblin/columns.js),
 // [types, themes, { key: entries }], of at most CAP_BLOCK (a block's) or CAP (a
 // directory's) values a key: past that, "some value"; written with the keys of the same
 // entries together. A kind's tree: up to ROOT refs. After names, in every list: the most of its
@@ -1265,6 +1267,172 @@ fn ref_json(out: &mut String, r: &Ref, written: bool, rest: bool) {
     }
     out.push(']');
 }
+/// A directory piece's list in binary (#1414; goblin-16): LIST_BIN, then how many refs, and
+/// each as ref_json writes it (written, not rest), but its box on OSM's grid, rounded out
+/// (grid): its west and south from the ref before's (the first's from 0), its east and north
+/// from them, then at, from where the ref before ends (zigzag, as the box's), length,
+/// level, what it says of the rest (bits: 1 base and dirBase, 2 names, 4 pop, 8 a coarse twin,
+/// 16 long, 32 small), them (most always), its summary (compact_json's, in binary: compact_bin)
+/// and its huge shapes (their JSON; none, ""), each after its length. Every number a varint.
+/// (JSON's, to a reader, each a ref's summary scanned through to find where the next starts:
+/// most of a big tag's query's time on the planet, but the blocks', #1414.)
+pub const LIST_BIN: u8 = 1;
+fn put(out: &mut Vec<u8>, mut n: u64) {
+    while n >= 128 {
+        out.push(n as u8 | 128);
+        n >>= 7;
+    }
+    out.push(n as u8);
+}
+fn put_str(out: &mut Vec<u8>, s: &str) {
+    put(out, s.len() as u64);
+    out.extend_from_slice(s.as_bytes());
+}
+/// A key's entries: how many, then each: what it is (0 null, 1 true, 2 a string, then it; + 4
+/// if its named types and themes aren't its types and themes), and them.
+fn entries_bin(out: &mut Vec<u8>, es: &[E]) {
+    put(out, es.len() as u64);
+    for E(v, a) in es {
+        let full = !(a[2] == a[0] && a[3] == a[1]);
+        let kind = match v { V::N => 0, V::T => 1, V::S(_) => 2 } + if full { 4 } else { 0 };
+        out.push(kind);
+        if let V::S(t) = v {
+            put_str(out, t);
+        }
+        for x in &a[..if full { 4 } else { 2 }] {
+            put(out, *x as u64);
+        }
+    }
+}
+/// compact_json's, not rest, in binary: types, themes, its keys of their own entries (how
+/// many, then each: its name, its entries), then its groups of keys of the same entries (how
+/// many, then each: how many keys, them, their entries).
+fn compact_bin(out: &mut Vec<u8>, s: &Summary) {
+    let same = |a: &[E], b: &[E]| a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x.0 == y.0 && x.1 == y.1);
+    // (Each key's group: the first key's of the same entries.)
+    let mut groups: Vec<(usize, usize)> = Vec::new();
+    let of: Vec<usize> = s.2.iter().enumerate().map(|(i, (_, es))| match groups.iter().position(|&(f, _)| same(&s.2[f].1, es)) {
+        Some(g) => { groups[g].1 += 1; g }
+        None => { groups.push((i, 1)); groups.len() - 1 }
+    }).collect();
+    put(out, s.0 as u64);
+    put(out, s.1 as u64);
+    put(out, groups.iter().filter(|g| g.1 == 1).count() as u64);
+    for ((k, es), g) in s.2.iter().zip(&of) {
+        if groups[*g].1 == 1 {
+            put_str(out, k);
+            entries_bin(out, es);
+        }
+    }
+    put(out, groups.iter().filter(|g| g.1 > 1).count() as u64);
+    for (g, &(first, n)) in groups.iter().enumerate() {
+        if n > 1 {
+            put(out, n as u64);
+            for ((k, _), _) in s.2.iter().zip(&of).filter(|(_, o)| **o == g) {
+                put_str(out, k);
+            }
+            entries_bin(out, &s.2[first].1);
+        }
+    }
+}
+/// A ref in a list, in binary (LIST_BIN).
+fn zig(n: i64) -> u64 {
+    if n < 0 { (-2 * n - 1) as u64 } else { 2 * n as u64 }
+}
+/// A box's side on OSM's grid (1e-7°), rounded out: down (west, south) or up (east, north),
+/// so that it read back (as n / 1e7) is never inside where it was.
+fn grid(v: f64, up: bool) -> i64 {
+    let mut n = if up { (v * 1e7).ceil() } else { (v * 1e7).floor() } as i64;
+    while up && (n as f64) / 1e7 < v {
+        n += 1;
+    }
+    while !up && (n as f64) / 1e7 > v {
+        n -= 1;
+    }
+    n
+}
+/// (last: the box before's, on the grid.)
+fn ref_bin(out: &mut Vec<u8>, r: &Ref, end: &mut u64, last: &mut [i64; 4]) {
+    // (Its box on the grid, rounded out: west and south from the box before's, east and north
+    // from them.)
+    let o = [grid(r.bx[0], false), grid(r.bx[1], false), grid(r.bx[2], true), grid(r.bx[3], true)];
+    for (v, from) in [(o[0], last[0]), (o[1], last[1]), (o[2], o[0]), (o[3], o[1])] {
+        put(out, zig(v - from));
+    }
+    *last = o;
+    // (Its place from where the one before ends, mostly where it starts: zigzag.)
+    let gap = r.at as i64 - *end as i64;
+    put(out, zig(gap));
+    *end = r.at + r.len;
+    put(out, r.len);
+    put(out, r.level as u64);
+    let pop = crate::qrank::given() || CUT_POP.load(Ordering::Relaxed);
+    let bits = r.base.is_some() as u64 | (r.names.is_some() as u64) << 1 | (pop as u64) << 2 | ((r.coarse.1 > 0) as u64) << 3 | (r.long.is_some() as u64) << 4 | ((r.long.is_some() && r.small) as u64) << 5;
+    put(out, bits);
+    if let Some((a, b)) = r.base {
+        put(out, a);
+        put(out, b);
+    }
+    if let Some((a, b)) = r.names {
+        put(out, a as u64);
+        put(out, b as u64);
+    }
+    put(out, r.most as u64);
+    if pop {
+        put(out, r.pop as u64);
+    }
+    if r.coarse.1 > 0 {
+        put(out, r.coarse.0);
+        put(out, r.coarse.1);
+    }
+    if let Some(l) = r.long {
+        put(out, l as u64);
+    }
+    let mut sum = Vec::new();
+    compact_bin(&mut sum, &r.sum);
+    put(out, sum.len() as u64);
+    out.extend_from_slice(&sum);
+    put_str(out, r.big);
+}
+/// A directory piece's refs (unpacked; in binary, LIST_BIN, or JSON), as much of each as a walk
+/// of its tree needs: at, length, level, and its base and dirBase if it says.
+pub fn list_places(b: &[u8]) -> Vec<(u64, u64, u64, Option<(u64, u64)>)> {
+    if b.first() != Some(&LIST_BIN) {
+        let refs: Vec<Value> = serde_json::from_slice(b).unwrap();
+        let n = |r: &Value, i: usize| r.get(i).and_then(Value::as_u64);
+        return refs.iter().map(|r| (n(r, 1).unwrap(), n(r, 2).unwrap(), n(r, 4).unwrap_or(0), n(r, 6).zip(n(r, 7)))).collect();
+    }
+    fn u(b: &[u8], i: &mut usize) -> u64 {
+        let (mut n, mut shift) = (0u64, 0);
+        loop {
+            let c = b[*i];
+            *i += 1;
+            n |= ((c & 127) as u64) << shift;
+            if c < 128 {
+                return n;
+            }
+            shift += 7;
+        }
+    }
+    let unzig = |n: u64| if n & 1 != 0 { -((n >> 1) as i64) - 1 } else { (n >> 1) as i64 };
+    let (mut i, mut end) = (1, 0i64);
+    (0..u(b, &mut i))
+        .map(|_| {
+            (0..4).for_each(|_| _ = u(b, &mut i));
+            let at = (end + unzig(u(b, &mut i))) as u64;
+            let (len, level, bits) = (u(b, &mut i), u(b, &mut i), u(b, &mut i));
+            end = (at + len) as i64;
+            let base = (bits & 1 != 0).then(|| (u(b, &mut i), u(b, &mut i)));
+            // (Its names, most, pop, coarse twin and long; then its summary and huge shapes.)
+            let rest = 2 * (bits >> 1 & 1) + 1 + (bits >> 2 & 1) + 2 * (bits >> 3 & 1) + (bits >> 4 & 1);
+            (0..rest).for_each(|_| _ = u(b, &mut i));
+            for _ in 0..2 {
+                i += u(b, &mut i) as usize;
+            }
+            (at, len, level, base)
+        })
+        .collect()
+}
 /// kinds.json's refs, the last it says: each as the root has it (js/goblin/kindsroot.js), with
 /// no coarse twin (#1197).
 fn tops_json(kj: &mut String, top: &[Ref]) {
@@ -1313,15 +1481,13 @@ impl<'a> Piece<'a> {
     /// A piece of these refs: what it is doesn't hang on where it goes, so a tree's lowest
     /// pieces are made on every core (tree_of), then written in order.
     fn of(list: &[Ref<'a>], o: &Opts) -> Piece<'a> {
-        let mut s = String::from("[");
-        for (i, r) in list.iter().enumerate() {
-            if i > 0 {
-                s.push(',');
-            }
-            ref_json(&mut s, r, true, false);
+        let mut b = vec![LIST_BIN];
+        put(&mut b, list.len() as u64);
+        let (mut end, mut last) = (0, [0; 4]);
+        for r in list {
+            ref_bin(&mut b, r, &mut end, &mut last);
         }
-        s.push(']');
-        let bytes = pack(s.as_bytes());
+        let bytes = pack(&b);
         let level = 1 + list.iter().map(|r| r.level).max().unwrap();
         let sum = merged(&list.iter().map(|r| &r.sum).collect::<Vec<_>>(), o.cap);
         // (A piece of refs with names: its own, from 0, and theirs, first to last.)

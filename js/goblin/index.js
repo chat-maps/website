@@ -18,6 +18,7 @@ import { decodeTiles, decodePiece, pieceBox, blockBox } from "./tilesbin.js";
 import { headOf } from "./heads.js";
 import { partsOf, partAt, partIndex } from "./parts.js";
 import { reaches, widened } from "./reach.js";
+import { decodeList } from "./kindlist.js";
 
 const TYPES = { n: "node", w: "way", r: "relation" };
 const TILES_AT_ONCE = 32;
@@ -894,7 +895,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const dirs = refs.filter((r) => r[4] > 0);
       if (dirs.length) {
         const runs = [];
-        const got = kindReads(files, dirs.map(([, at, length]) => ({ key: `kd${at}`, at, length })), (bytes) => JSON.parse(new TextDecoder().decode(bytes)), reads, runs);
+        const got = kindReads(files, dirs.map(([, at, length]) => ({ key: `kd${at}`, at, length })), decodeList, reads, runs);
         const baseOf = new Map(dirs.map((r) => [`kd${r[1]}`, r[6]]));
         for (const keys of runs) out.push((async () => (await Promise.all(visit((await Promise.all(keys.map(async (k) => from(await got.get(k), baseOf.get(k))))).flat()))).flat())());
       }

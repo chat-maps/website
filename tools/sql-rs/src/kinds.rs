@@ -170,6 +170,9 @@ impl Ref {
     }
     /// The refs in its list that may have a record of these kinds with all the tags, in the area.
     pub fn under(&self, raw: &[u8], tags: &[Tag], kinds: &[u64], area: &Area) -> Res<Vec<Ref>> {
+        if raw.first() == Some(&LIST_BIN) {
+            return self.under_bin(&raw[1..], tags, kinds, area).map_err(|e| format!("the by-kind copy: {e}"));
+        }
         let bad = |e| format!("the by-kind copy: {e}");
         let list: Vec<Listed> = serde_json::from_slice(raw).map_err(bad)?;
         let mut out = Vec::new();
@@ -185,6 +188,136 @@ impl Ref {
         }
         Ok(out)
     }
+}
+
+impl Ref {
+    /// under's, of a list in binary (goblin-rs kinds.rs ref_bin): a ref's summary and huge
+    /// shapes passed over by their lengths, unless it's here.
+    fn under_bin(&self, raw: &[u8], tags: &[Tag], kinds: &[u64], area: &Area) -> Res<Vec<Ref>> {
+        let mut r = Bin(raw);
+        let n = r.u()?;
+        let mut out = Vec::new();
+        let (mut last, mut end) = ([0i64; 4], 0i64);
+        for _ in 0..n {
+            // (Its box on OSM's grid: west and south from the ref before's, east and north from
+            // them; at from where the ref before ends.)
+            let (w, s) = (last[0] + r.z()?, last[1] + r.z()?);
+            last = [w, s, w + r.z()?, s + r.z()?];
+            let bbox = last.map(|v| v as f64 / 1e7);
+            let at = (end + r.z()?) as u64;
+            let (len, level, bits) = (r.u()?, r.u()?, r.u()?);
+            end = (at + len) as i64;
+            let (base, dirs) = if bits & 1 != 0 { (r.u()?, r.u()?) } else { (self.base, self.dirs) };
+            let names = if bits & 2 != 0 { Some((r.u()?, r.u()?)) } else { None };
+            let most = Some(r.u()? as u32);
+            let pop = if bits & 4 != 0 { Some(r.u()?) } else { None };
+            if bits & 8 != 0 {
+                (r.u()?, r.u()?);
+            }
+            let long = if bits & 16 != 0 { Some(r.u()? as u32) } else { None };
+            let sum = r.part()?;
+            let big = r.part()?;
+            let at = at + if level > 0 { dirs } else { base };
+            let x = Ref { bbox, at, len, level, base, dirs, names, most, pop, long, big: Value::Null };
+            if x.here(kinds, area) && (tags.is_empty() || summed_bin(sum, tags)?) {
+                let big = if big.is_empty() { Value::Array(Vec::new()) } else { serde_json::from_slice(big).map_err(|e| e.to_string())? };
+                out.push(Ref { big, ..x });
+            }
+        }
+        Ok(out)
+    }
+}
+/// A list's first byte if it's in binary (goblin-rs kinds.rs LIST_BIN); JSON's is '['.
+const LIST_BIN: u8 = 1;
+/// A list in binary, as it's read: varints, and bytes.
+struct Bin<'a>(&'a [u8]);
+impl<'a> Bin<'a> {
+    fn u(&mut self) -> Res<u64> {
+        let (mut n, mut shift) = (0u64, 0);
+        loop {
+            let (&b, rest) = self.0.split_first().ok_or("a list cut short")?;
+            self.0 = rest;
+            n |= ((b & 127) as u64) << shift;
+            if b < 128 {
+                return Ok(n);
+            }
+            shift += 7;
+        }
+    }
+    /// A zigzag varint.
+    fn z(&mut self) -> Res<i64> {
+        let n = self.u()?;
+        Ok(if n & 1 != 0 { -((n >> 1) as i64) - 1 } else { (n >> 1) as i64 })
+    }
+    fn bytes(&mut self, n: usize) -> Res<&'a [u8]> {
+        let (a, b) = self.0.split_at_checked(n).ok_or("a list cut short")?;
+        self.0 = b;
+        Ok(a)
+    }
+    /// Its length, then it.
+    fn part(&mut self) -> Res<&'a [u8]> {
+        let n = self.u()? as usize;
+        self.bytes(n)
+    }
+    fn str(&mut self) -> Res<&'a str> {
+        std::str::from_utf8(self.part()?).map_err(|e| e.to_string())
+    }
+}
+/// summed's, of a summary in binary (goblin-rs kinds.rs compact_bin): whether it may have
+/// each tag, by its key's entries.
+fn summed_bin(raw: &[u8], tags: &[Tag]) -> Res<bool> {
+    // (Each key's entries, where they start.)
+    let mut r = Bin(raw);
+    let (_types, _themes) = (r.u()?, r.u()?);
+    let mut at: Vec<(&str, &[u8])> = Vec::new();
+    let skip = |r: &mut Bin| -> Res<()> {
+        for _ in 0..r.u()? {
+            let kind = r.bytes(1)?[0];
+            if kind & 3 == 2 {
+                r.part()?;
+            }
+            for _ in 0..if kind & 4 != 0 { 4 } else { 2 } {
+                r.u()?;
+            }
+        }
+        Ok(())
+    };
+    for _ in 0..r.u()? {
+        let k = r.str()?;
+        let from = r.0;
+        skip(&mut r)?;
+        at.push((k, from));
+    }
+    for _ in 0..r.u()? {
+        let keys: Vec<&str> = (0..r.u()?).map(|_| r.str()).collect::<Res<_>>()?;
+        let from = r.0;
+        skip(&mut r)?;
+        at.extend(keys.into_iter().map(|k| (k, from)));
+    }
+    for t in tags {
+        let Some(&(_, from)) = at.iter().find(|(k, _)| *k == t.key) else { return Ok(false) };
+        let mut r = Bin(from);
+        let mut any = false;
+        for _ in 0..r.u()? {
+            let kind = r.bytes(1)?[0];
+            let fits = match kind & 3 {
+                0 => false,
+                2 => t.fits(r.str()?),
+                _ => true,
+            };
+            for _ in 0..if kind & 4 != 0 { 4 } else { 2 } {
+                r.u()?;
+            }
+            if fits {
+                any = true;
+                break;
+            }
+        }
+        if !any {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }
 
 /// A ref as a list has it (goblin-rs kinds.rs): [bbox, at, length, summary, level, big(, base,
@@ -270,5 +403,75 @@ mod tests {
         assert_eq!((r.level, r.base, r.dirs, r.names, r.most, r.pop, r.long), (1, 100, 200, Some((3, 4)), Some(9), None, Some(11)));
         assert_eq!(r.big, serde_json::json!({"w1": [[1, 2]]}));
         assert!(dir.under(b"[[[0,0,1,1],1]]", &[], &[], &area).is_err());
+    }
+
+    /// The same, of a list in binary (goblin-rs kinds.rs ref_bin), made here.
+    #[test]
+    fn a_lists_refs_in_binary() {
+        fn put(b: &mut Vec<u8>, mut n: u64) {
+            while n >= 128 {
+                b.push(n as u8 | 128);
+                n >>= 7;
+            }
+            b.push(n as u8);
+        }
+        let z = |n: i64| if n < 0 { (-2 * n - 1) as u64 } else { 2 * n as u64 };
+        let s = |b: &mut Vec<u8>, t: &str| {
+            put(b, t.len() as u64);
+            b.extend_from_slice(t.as_bytes());
+        };
+        // ([types, themes, {cuisine: [ramen, null]}, [[[name, brand], [true]]]]: one key's own,
+        // a group's; a value's named types and themes said once.)
+        let mut sum = Vec::new();
+        for n in [0, 0, 1] {
+            put(&mut sum, n);
+        }
+        s(&mut sum, "cuisine");
+        put(&mut sum, 2);
+        sum.push(2);
+        s(&mut sum, "ramen");
+        sum.extend([0, 0, 4, 0, 0, 1, 1]);
+        put(&mut sum, 1);
+        put(&mut sum, 2);
+        s(&mut sum, "name");
+        s(&mut sum, "brand");
+        sum.extend([1, 1, 0, 0]);
+        // (Each: its box on the grid, at, length, level, what it says, and that; its summary, its
+        // huge shapes.)
+        let refs: [([i64; 4], u64, u64, u64, u64, &[u64], &str); 4] = [
+            ([0, 0, 10_000_000, 10_000_000], 0, 7, 0, 0, &[3], ""),
+            ([0, 0, 10_000_000, 10_000_000], 5, 8, 1, 1 | 2 | 8 | 16, &[100, 200, 3, 4, 9, 1, 2, 11], r#"{"w1":[[1,2]]}"#),
+            ([50_000_000, 50_000_000, 60_000_000, 60_000_000], 0, 1, 0, 0, &[3], ""),
+            ([0, 0, 10_000_000, 10_000_000], 20, 2, 0, 2, &[7, 8, 3], ""),
+        ];
+        let mut list = vec![1];
+        put(&mut list, refs.len() as u64);
+        let (mut last, mut end) = ([0i64; 4], 0i64);
+        for (bx, at, len, level, bits, rest, big) in refs {
+            for (v, from) in [(bx[0], last[0]), (bx[1], last[1]), (bx[2], bx[0]), (bx[3], bx[1])] {
+                put(&mut list, z(v - from));
+            }
+            last = bx;
+            put(&mut list, z(at as i64 - end));
+            end = (at + len) as i64;
+            for n in [len, level, bits].into_iter().chain(rest.iter().copied()) {
+                put(&mut list, n);
+            }
+            put(&mut list, sum.len() as u64);
+            list.extend_from_slice(&sum);
+            s(&mut list, big);
+        }
+        let dir = Ref { base: 1000, dirs: 2000, level: 1, ..Ref::block(((0, 0), Value::Null)) };
+        let area = Area { bbox: [0.5, 0.5, 2.0, 2.0], outline: None, ring: false, bare: false };
+        let got = |tags: &[&str], kinds: &[u64]| dir.under(&list, &tags.iter().map(|t| Tag::parse(t)).collect::<Vec<_>>(), kinds, &area).unwrap();
+        let ats = |tags: &[&str], kinds: &[u64]| got(tags, kinds).iter().map(|r| (r.at, r.len)).collect::<Vec<_>>();
+        assert_eq!(ats(&[], &[4, 7]), [(1000, 7), (205, 8), (1020, 2)]);
+        assert_eq!(ats(&[], &[5]), [(1000, 7)]);
+        assert_eq!(ats(&["cuisine=ramen", "brand=x"], &[4]), [(1000, 7), (205, 8)]);
+        assert!(ats(&["cuisine=pizza"], &[4]).is_empty() && ats(&["surface"], &[4]).is_empty());
+        let r = &got(&[], &[4])[1];
+        assert_eq!((r.level, r.base, r.dirs, r.names, r.most, r.pop, r.long, r.bbox), (1, 100, 200, Some((3, 4)), Some(9), None, Some(11), [0.0, 0.0, 1.0, 1.0]));
+        assert_eq!(r.big, serde_json::json!({"w1": [[1, 2]]}));
+        assert!(dir.under(&list[..list.len() - 3], &[], &[], &area).is_err());
     }
 }

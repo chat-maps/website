@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { zstdCompressSync } from "node:zlib";
 import { unpack } from "../js/goblin/unpack.js";
+import { decodeList } from "../js/goblin/kindlist.js";
 import { partsOf, partAt } from "../js/goblin/parts.js";
 import { goblin } from "./goblin.helper.mjs";
 
@@ -38,11 +39,19 @@ test("goblin kinds: the cuts' list, every block once, as its kind's tree has it"
     const at = (start, length) => { const f = partAt(files, start); return readFileSync(join(out, f.file)).subarray(start - f.start, start - f.start + length); };
     // Each kind's tree's blocks: [box, at (from 0), length, summary, 0, big, names, most(, pop)].
     const tree = [];
+    // (A list's box in binary, #1414: on OSM's grid, rounded out, as goblin-rs kinds.rs grid.)
+    const side = (v, up) => {
+      let n = up ? Math.ceil(v * 1e7) : Math.floor(v * 1e7);
+      while (up && n / 1e7 < v) n++;
+      while (!up && n / 1e7 > v) n--;
+      return n / 1e7;
+    };
+    const grid = (b) => [side(b[0], false), side(b[1], false), side(b[2], true), side(b[3], true)];
     const walk = async (list, [b0, d0], kind) => {
       for (const r of list) {
         const b = r[6] ?? b0, d = r[7] ?? d0, k = r[8] ? r[8][0] : kind;
         if (!r[4]) tree.push(JSON.stringify([r[0], b + r[1], r[2], r[3], 0, r[5], [k, k], ...r.slice(9)]));
-        else await walk(JSON.parse(new TextDecoder().decode(await unpack(at(d + r[1], r[2])))), [b, d], k);
+        else await walk(decodeList(await unpack(at(d + r[1], r[2]))), [b, d], k);
       }
     };
     await walk(kj.refs, [0, 0], null);
@@ -71,7 +80,7 @@ test("goblin kinds: the cuts' list, every block once, as its kind's tree has it"
         assert.ok(cutClass(r[0]) >= last, "the widest first");
         last = cutClass(r[0]);
         assert.deepEqual([r[4], r[6], r[7]], [0, 0, 0], "a block, whole");
-        listed.push(JSON.stringify([r[0], r[1], r[2], r[3], 0, r[5], r[8], ...r.slice(9)]));
+        listed.push(JSON.stringify([grid(r[0]), r[1], r[2], r[3], 0, r[5], r[8], ...r.slice(9)]));
       }
     }
     assert.equal(p, bytes.length);
