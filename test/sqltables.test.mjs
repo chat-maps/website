@@ -391,8 +391,6 @@ test("geometry: lengths, areas, distances, and what's made of shapes", async () 
   const M = 111195; // (metres a degree, at the equator)
   await near(`line_length(${j(beside)})`, 0.01 * M, 1);
   await near(`line_length(${j(sq)})`, 0.04 * M, 4);
-  // (A divided road's two sides, 11 m apart: their stretch once.)
-  await near(`road_length(${`(select collect(column1) from (values (${j(line([0, 0], [0.01, 0]))}), (${j(line([0.01, 0.0001], [0, 0.0001]))})))`})`, 0.01 * M, 60);
   await near(`area(${j(sq)})`, (0.01 * M) ** 2, 2000);
   await near(`area(${j(holed)})`, 0.96 * (0.01 * M) ** 2, 2000);
   await near(`distance(${j(pt(0.025, 0.005))}, ${j(beside)})`, 556, 1);

@@ -2247,11 +2247,11 @@ unsafe fn result(ctx: *mut ffi::sqlite3_context, v: Res<Option<String>>) {
         Err(e) => result_error(ctx, &e),
     }
 }
-/// line_length, road_length, area: which, the function's own data.
+/// line_length, area: which, the function's own data.
 unsafe extern "C" fn measure_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *mut *mut ffi::sqlite3_value) {
     let which = ffi::sqlite3_user_data(ctx) as usize;
     let g = shape_at(*argv);
-    match caught(|| Ok(g.map(|g| match which { 0 => g.length(), 1 => g.road_length(), _ => g.area() }))) {
+    match caught(|| Ok(g.map(|g| match which { 0 => g.length(), _ => g.area() }))) {
         Ok(v) => number(ctx, v),
         Err(e) => result_error(ctx, &e),
     }
@@ -2408,7 +2408,7 @@ pub fn add(db: &rusqlite::Connection, e: &'static Engine) -> Res<()> {
         rc |= func(c"has_tag", 2, std::ptr::null_mut(), has_tag_fn);
         rc |= func(c"tag_is", 2, 1 as *mut c_void, has_tag_fn);
         rc |= func(c"osm_id", 1, e, osm_id_fn);
-        for (which, name) in [c"line_length", c"road_length", c"area"].into_iter().enumerate() {
+        for (which, name) in [c"line_length", c"area"].into_iter().enumerate() {
             rc |= func(name, 1, which as *mut c_void, measure_fn);
         }
         let none = std::ptr::null_mut();

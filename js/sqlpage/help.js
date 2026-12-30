@@ -65,7 +65,6 @@ const FUNCTIONS = [
     ["distance(a, b)", "Metres between two points, or shapes (a line's or an area's nearest edge)."],
     ["dwithin(a, b, metres)", "Whether two points, or shapes, are within <code>metres</code> of each other. For speed, prefer <code>within(a.geom, around(b.geom, metres))</code>."],
     ["line_length(shape)", "Metres along a line."],
-    ["road_length(collect(shape))", "The same, but a divided road's two sides once."],
     ["area(shape)", "Square metres."],
     ["centroid(shape)", "Its middle, as a point."],
     ["hull(shapes)", "returns the smallest convex polygon that contains every point of the input"],

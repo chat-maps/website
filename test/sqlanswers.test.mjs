@@ -409,7 +409,7 @@ test("intersects: a place that's a circle, a line, a collection, or inside it al
   assert.deepEqual(await rows(one, `select within(${j(pt(0.5, 0.5))}, ${both}), within(${j(pt(3, 0.5))}, ${both})`), [[1, 0]]);
 });
 
-test("hull, collect, centroid and road_length: what's left of their cases", async () => {
+test("hull, collect and centroid: what's left of their cases", async () => {
   const get = async (e) => { const [[v]] = await rows(one, `select ${e}`); return typeof v === "string" ? JSON.parse(v) : v; };
   const of = (...gs) => `(select collect(column1) from (values ${gs.map((g) => `(${g === null || typeof g === "string" ? (g === null ? "null" : `'${g}'`) : j(g)})`).join(", ")}))`;
   const L = { type: "Polygon", coordinates: [[[0, 0], [2, 0], [2, 1], [1, 1], [1, 2], [0, 2], [0, 0]]] };
@@ -424,14 +424,6 @@ test("hull, collect, centroid and road_length: what's left of their cases", asyn
   assert.deepEqual(await get(`centroid(${j(line([-0.01, 0.005], [0.02, 0.005]))})`), pt(0.005, 0.005));
   assert.deepEqual(await get(`centroid(${j({ type: "MultiPoint", coordinates: [[0, 0], [2, 4]] })})`), pt(1, 2));
   assert.equal(await get(`area(${j(line([0, 0], [1, 1]))})`), 0);
-  // (Metres east at the equator. Two ways end to end; a stretch divided after one that isn't;
-  // one line drawn both ways; two streets a block apart, both.)
-  const m = 1 / 111320, way = (y, x0, x1) => line([x0 * m, y * m], [x1 * m, y * m]);
-  const km = await get(`line_length(${j(way(0, 0, 1000))})`);
-  for (const [gs, want] of [[[way(0, 0, 500), way(0, 500, 1000)], 1], [[way(0, 1000, 2000), way(20, 2000, 1000)], 1], [[way(0, 0, 1000), way(0, 1000, 2000), way(20, 2000, 1000)], 2], [[way(0, 0, 1000), way(0, 1000, 0)], 1], [[way(0, 0, 1000), way(100, 0, 1000)], 2]]) {
-    const got = await get(`road_length(${of(...gs)})`);
-    assert.ok(Math.abs(got - want * km) < 2, `${got}, not ${want} km: ${JSON.stringify(gs)}`);
-  }
 });
 
 test("a shape function in a CTE, a group, a join, an order: the shape's own", async () => {
@@ -440,7 +432,7 @@ test("a shape function in a CTE, a group, a join, an order: the shape's own", as
     `select shape ->> '$.type' t, sum(line_length(shape)), max(line_length(shape)) from pois where ${W} group by t order by t`,
     `with r as (select osm, line_length(shape) m from pois where ${W}) select r.osm, r.m, shape from r join (select 1 as shape) order by 1`,
     `select a.osm, line_length(a.shape) + line_length(b.shape) from pois a join pois b on b.osm = a.osm and b.tags ->> 'highway' is not null and ${HERE.replace(/\bl(on|at)/g, "b.l$1")} where a.tags ->> 'highway' = 'tertiary' and ${HERE.replace(/\bl(on|at)/g, "a.l$1")} order by 1`,
-    `select tags ->> 'highway' h, hull(collect(shape)), road_length(collect(shape)) from (select * from pois where ${W} order by osm) group by h order by h`,
+    `select tags ->> 'highway' h, hull(collect(shape)) from (select * from pois where ${W} order by osm) group by h order by h`,
   ]) await same(q);
   assert.deepEqual(await rows(one, "select line_length(x'0102'), area('x'), centroid(null), hull('{}')"), [[null, null, null, null]]);
 });

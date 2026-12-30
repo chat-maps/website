@@ -82,7 +82,7 @@ select b.osm, count(*) from pois b, pois a where b.tags ->> 'aeroway' = 'aerodro
 
 select osm, line_length(shape) from pois where tags ->> 'route' = 'ferry' and intersects(shape, 'Vancouver')
 
-select sum(line_length(shape)), sum(road_length(shape)), count(*) from pois where tags ->> 'highway' = 'motorway' and within(geom, 'Toronto')
+select sum(line_length(shape)), count(*) from pois where tags ->> 'highway' = 'motorway' and within(geom, 'Toronto')
 
 select area(outline('Ontario')), centroid(outline('Ontario')), area(hull(outline('Canada')))
 
