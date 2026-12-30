@@ -268,7 +268,9 @@ const legend = () => el("p", "help-legend", `<span class="read">Green</span>: li
     // lines: Claude's rough draft, for Colin to rewrite.)
     const label = (p) => PAGES.find(([q]) => q === p)[1];
     const link = (p, line) => { const a = el("a", "help-card help-mini", `<b>${esc(label(p))}</b><p>${esc(line)}</p>`); a.dataset.go = p; return a; };
-    parts.push(el("p", "help-lede", "Only the data used by your query is fetched. Its <code>where</code> clause informs which slices of the planet are needed."));
+    parts.push(el("p", "help-lede", "With a typical client-server app, you send your query, the server does computations and returns the answer."));
+    parts.push(el("p", "help-lede", "Furfle SQL is not like that."));
+    parts.push(el("p", "help-lede", "Instead, your computer uses your query to determine which pieces of data are needed. It fetches those pieces from Furfle and does its own computations to produce the answer. This means it is important to filter your queries so that the least amount of data needs to be fetched."));
     const pre = el("pre", "", highlight(READS.sql).replace(/(&#39;|')cafe'<\/span>(<\/span>)?/, "$&<sup class=\"n\">2</sup>").replace(/Paris, France'<\/span>\)<\/span>/, "$&<sup class=\"n\">3</sup>").replace(/'%coffee%'<\/span>/, "$&<sup class=\"n\">4</sup>").replace('<span class="kw">from</span> pois', '<span class="kw">from</span> <span class="read">pois</span><sup class="n">1</sup>'));
     const ex = card(READS); ex.querySelector("pre").replaceWith(pre);
     const grid = el("div", "help-split");
@@ -277,7 +279,7 @@ const legend = () => el("p", "help-legend", `<span class="read">Green</span>: li
       "<li><b>What:</b> a tag picks which features are read: only cafés.</li>" +
       "<li><b>Where:</b> <code>within()</code> (or <code>intersects()</code>) limits results to only those inside of a named administrative boundary. <code>lon</code> and <code>lat</code> ranges can do the same for a box.</li>" +
       "<li><b>Checked after:</b> other <code>where</code> clauses are evaluated after the data is fetched, they don't help to limit network reads.</li>"), ex);
-    parts.push(grid, el("p", "help-lede", "Without a filter to limit its size, the query will stop and ask for one."));
+    parts.push(grid);
     parts.push(el("p", "help-lede", "Results are streamed until the query is complete or the <a href=\"#\" data-go=\"budget\">configurable data read limit</a> is reached."));
     ROADMAP.forEach(([h, pages]) => {
       const g = el("div", "help-cards help-grid");
