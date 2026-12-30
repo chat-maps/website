@@ -118,6 +118,12 @@ jobs:
             rm out/cut-before/index.json
             jq 'del(.kinds.tags)' out/cut/index.json > out/cut-before/index.json
           fi
+          # (An engine before #1414 reads a by-kind copy's lists in JSON alone: it answers
+          # without the copy.)
+          if ! grep -q LIST_BIN out/before/tools/sql-rs/src/kinds.rs; then
+            jq 'del(.kinds)' out/cut/index.json > out/cut-before/index.json.new
+            mv out/cut-before/index.json.new out/cut-before/index.json
+          fi
       - name: The same answers as the one before, on the cut and live (by id); and as WASM (the SQL page's), on the cut
         run: |
           mkdir -p logs

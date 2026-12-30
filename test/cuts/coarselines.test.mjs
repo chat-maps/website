@@ -5,6 +5,7 @@
 // more than they did, so a small cut's, its blocks all top refs, say none.) The reader, asked
 // for coarseShapes, reads a twin in its block's place: its lines "@coarse", their shapes, when
 // shapesFor asks, the block's.
+import { decodeList } from "../../js/goblin/kindlist.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, openSync, readSync } from "node:fs";
@@ -43,7 +44,7 @@ function blocksOf(dir, starts, top) {
     for (const r of refs) {
       const b = r[6] ?? B, d = r[7] ?? D, at = (r[4] ? d : b) + r[1];
       if (r[4] === 0) out.push({ at, len: r[2], twin: r[11] && { at: b + r[11][0], len: r[11][1] } });
-      else walk(JSON.parse(new TextDecoder().decode(unpackSync(read(at, r[2]), dict))), [b, d]);
+      else walk(decodeList(unpackSync(read(at, r[2]), dict)), [b, d]);
     }
   };
   walk(top, [0, 0]);
