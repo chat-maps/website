@@ -90,3 +90,8 @@ select osm from pois where name = '!!!'
 -- (Every name of the cut's, each through the name index: what that misses of all its rows. With
 -- the index of the builder before, the same, so a change to its rows can't miss any, #1331.)
 select count(*) from (select name, osm from pois where name is not null except select p.name, p.osm from (select distinct name from pois where name is not null) d join pois p on p.name = d.name)
+
+-- a name's most popular first, by the name index's popularity (#1483)
+select popularity from pois where name like 'w%' order by popularity desc limit 5
+
+select popularity, count(*) over () from pois where name = 'King Street North' order by popularity desc limit 3
