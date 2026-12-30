@@ -20,6 +20,8 @@ pub struct Place {
     q: f64,
     p: f64,
     display: String,
+    /// Whether the name is another of the place's (New York's NYC).
+    other: bool,
 }
 impl Place {
     fn parse(line: &str) -> Option<Place> {
@@ -35,6 +37,7 @@ impl Place {
             q: c.get(5)?.parse().ok()?,
             p: c.get(6)?.parse().ok()?,
             display: c.get(8).copied().unwrap_or("").into(),
+            other: c.get(9) == Some(&"1"),
         })
     }
     /// Its name as shown, and the name it was found by, if another.
@@ -304,7 +307,15 @@ fn score(p: &Place, query: &str) -> f64 {
     if compact(&name) == compact(query) {
         s += (30.0 * (typed - 1.0)).min(120.0);
     }
+    if p.other {
+        s -= other_name_loss(typed, compact(&name).encode_utf16().count() as f64);
+    }
     s
+}
+
+/// What a match by another of a place's names loses to one by its own (data-places' otherNameLoss).
+fn other_name_loss(typed: f64, length: f64) -> f64 {
+    if typed < length { 55.0 + 60.0 * (1.0 - typed / length) } else { (20.0 * (typed - 1.0)).min(55.0) }
 }
 
 fn big(p: &Place) -> bool {
@@ -321,4 +332,36 @@ fn cut_short(query: &str, p: &Place) -> bool {
     !q.is_empty() && [Some(name), matched].into_iter().flatten().filter(|n| !n.is_empty()).all(|n| {
         normalize(n).strip_prefix(q).is_some_and(|rest| !rest.is_empty() && !rest.starts_with(' '))
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A place by another of its names (the index's last column) comes after one by its own,
+    /// unless that one is far less known.
+    #[test]
+    fn another_name_counts_for_less_than_its_own() {
+        let lines = [
+            "r304938\tIslamic Republic of Iran\t1\t\t44.032,24.835,19.301,14.947\t73\t79\tQ794\tIran\t1",
+            "r299133\tIceland\t1\t\t-25.014,63.086,12.209,4.267\t67\t55\tQ189",
+            "r299133\tÍsland\t1\t\t-25.014,63.086,12.209,4.267\t67\t55\tQ189\tIceland",
+            "r7485368\tCity of London\t8\tOntario, Canada\t-81.391,42.825,0.284,0.248\t57\t55\tQ92561\tLondon\t1",
+            "r51800\tCity of London\t8\tEngland, United Kingdom\t-0.114,51.507,0.041,0.016\t59\t40\tQ23311",
+            "r111968\tFrisco\t8\tCalifornia, United States\t-123.174,37.64,0.893,0.29\t64\t59\tQ62\tSan Francisco\t1",
+            "r6579857\tFrisco\t8\tTexas, United States\t-96.923,33.081,0.19,0.139\t54\t53\tQ128269",
+            "r7888990\tBombay\t8\tMaharashtra, India\t72.776,18.892,0.206,0.377\t64\t70\tQ1156\tMumbai\t1",
+            "r175531\tBombay\t9\tNew York, United States\t-74.6,44.9,0.1,0.1\t30\t31\tQ3464892",
+        ];
+        let first = |query: &str| {
+            let of = lines.iter().filter_map(|l| Place::parse(l)).filter(|p| matches(p, query));
+            of.max_by(|a, b| score(a, query).total_cmp(&score(b, query))).unwrap().describe()
+        };
+        assert_eq!(first("isl"), "Iceland (Ísland, country)");
+        assert_eq!(first("islamic"), "Iran (Islamic Republic of Iran, country)");
+        assert_eq!(first("city of london"), "City of London (city) · England, United Kingdom");
+        assert_eq!(first("frisco"), "Frisco (city) · Texas, United States");
+        assert_eq!(first("frisco california"), "San Francisco (Frisco, city) · California, United States");
+        assert_eq!(first("bombay"), "Mumbai (Bombay, city) · Maharashtra, India");
+    }
 }
