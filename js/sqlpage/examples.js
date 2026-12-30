@@ -318,7 +318,7 @@ group by cuisine order by n desc`,
   },
   {
     label: "ski runs in Colorado, by ski area and difficulty",
-    caption: "Named downhill runs by difficulty, grouped by ski area.",
+    caption: "Named downhill runs by difficulty, grouped by ski area, as mapped in OSM: often more than a resort's own count.",
     params: { ":region": "Colorado" },
     sql: `select
   a.name as ski_area,
