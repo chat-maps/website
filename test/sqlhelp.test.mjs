@@ -107,3 +107,12 @@ test("the help as a page of its own (/sql/help) is made by help.js, as the modal
   assert.match(readFileSync(new URL("../sql/help.html", import.meta.url), "utf8"), /<script type="module" src="\/js\/sqlpage\/helppage\.js"><\/script>/);
   assert.match(readFileSync(new URL("../js/sqlpage/helppage.js", import.meta.url), "utf8"), /renderHelpPage\(/);
 });
+
+test("what's checked after the read: each other condition, in yellow; a like from a wildcard is one", async () => {
+  const { afterSpans } = await import("../js/sqlpage/help.js");
+  const after = (sql) => afterSpans(sql).map(([a, b]) => sql.slice(a, b));
+  assert.deepEqual(marked("select name from pois where tags ->> 'a' = 'b' and name like '%coffee%'"), ["tags ->> 'a' = 'b'"]);
+  assert.deepEqual(after("select name from pois where tags ->> 'a' = 'b' and name like '%coffee%'"), ["name like '%coffee%'"]);
+  assert.deepEqual(after("select 1 from pois where popularity between 1 and 2 or (lon > 3 and tags is not null) group by name having count(*) > 1 order by 1"), ["popularity between 1 and 2", "(lon > 3 and tags is not null)", "count(*) > 1"]);
+  assert.deepEqual(after("select 1 from pois a join pois b on shared_node_count(a.osm, b.osm) > 0 and a.lat > b.lat -- and x = 'where y'"), ["a.lat > b.lat"]);
+});

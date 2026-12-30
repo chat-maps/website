@@ -217,6 +217,7 @@ a.help-try { padding: 3px 12px; font-size: 13px; flex-shrink: 0; border-radius: 
 .help-ex pre { margin: 0; padding: 10px 14px; font: 12.5px/1.55 ui-monospace, monospace; white-space: pre-wrap; }
 .help .kw { color: #7c3aed; } .help .st { color: #047857; } .help .fn { color: #1d4ed8; } .help .cm { color: #6b7280; }
 .help .read { background: #dcfce7; border-radius: 3px; padding: 0 2px; box-shadow: 0 0 0 1px #86efac; }
+.help .after { background: #fef9c3; border-radius: 3px; padding: 0 2px; box-shadow: 0 0 0 1px #fde047; }
 .help-anno { margin: 10px 0 14px; padding-left: 22px; color: #374151; }
 .help-anno li { margin: 0 0 10px; }
 .help-anno li::marker { color: #2563eb; font-weight: 700; }

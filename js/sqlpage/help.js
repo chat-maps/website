@@ -133,17 +133,20 @@ export function readSpans(sql) {
   const tableOf = (q) => (q ? tables.get(q) : named.size === 1 ? [...named][0] : undefined);
   const spans = [];
   const lit = String.raw`(?:'(?:[^']|'')*'|[:@$]\w+)`;
-  const cond = new RegExp(String.raw`\b(?:(\w+)\.)?(\w+)\s*(?:=|like|in|match)\s*(?:${lit}|\((?:\s*${lit}\s*,?)+\))`, "gi");
-  for (const m of code.matchAll(cond)) if (PUSHED[tableOf(m[1])]?.includes(m[2].toLowerCase())) spans.push([m.index, m.index + m[0].length]);
+  const cond = new RegExp(String.raw`\b(?:(\w+)\.)?(\w+)\s*(=|like|in|match)\s*(${lit}|\((?:\s*${lit}\s*,?)+\))`, "gi");
+  // (A like that starts with a wildcard, '%coffee%', reads what it would without it.)
+  for (const m of code.matchAll(cond)) if (PUSHED[tableOf(m[1])]?.includes(m[2].toLowerCase()) && !(/^like$/i.test(m[3]) && /^'[%_]/.test(m[4]))) spans.push([m.index, m.index + m[0].length]);
   // (A tag test, pois': tags ->> 'k', bracketed or as json_extract, = a
   // value or :param, in a list, or is not null: what the read's by, tageq.js.)
   const tag = String.raw`(?:\(\s*(?:(\w+)\.)?tags\s*->>\s*'[^']*'\s*\)|(?:(\w+)\.)?tags\s*->>\s*'[^']*'|json_extract\(\s*(?:(\w+)\.)?tags\s*,\s*'\$\.[^']*'\s*\))`;
   const test = new RegExp(String.raw`${tag}\s*(?:=\s*${lit}|in\s*\((?:\s*${lit}\s*,?)+\)|is\s+not\s+null)`, "gi");
   for (const m of code.matchAll(test)) if (tableOf(m[1] || m[2] || m[3]) === "pois") spans.push([m.index, m.index + m[0].length]);
   for (const m of code.matchAll(/\b(?:(\w+)\.)?(?:lon|lat)\s+between\s+[-\d.]+\s+and\s+[-\d.]+/gi)) if (tableOf(m[1])) spans.push([m.index, m.index + m[0].length]);
-  for (const m of code.matchAll(/\b(within|has_tag|nearest|intersects)\(\s*(?:(\w+)\.)?(\w*)/gi)) {
+  for (const m of code.matchAll(/\b(within|has_tag|nearest|intersects|shared_node_count)\(\s*(?:(\w+)\.)?(\w*)/gi)) {
     const f = m[1].toLowerCase();
-    if (f !== "nearest" && !tableOf(m[2])) continue;
+    // (shared_node_count: read by if either is a table's osm, the other a feature's.)
+    const args = f === "shared_node_count" ? [...code.slice(m.index).matchAll(/(?:\(|,)\s*(?:(\w+)\.)?(\w+)/g)].slice(0, 2) : [];
+    if (f === "shared_node_count" ? !args.some((x) => x[2].toLowerCase() === "osm" && tableOf(x[1])) : f !== "nearest" && !tableOf(m[2])) continue;
     if (f === "intersects" && !(tableOf(m[2]) === "pois" && m[3].toLowerCase() === "shape")) continue;
     let depth = 0, i = m.index + m[1].length;
     for (; i < code.length; i++) { if (code[i] === "(") depth++; else if (code[i] === ")" && --depth === 0) break; }
@@ -171,10 +174,41 @@ function notHaving(sql) {
   }
   return out.join("");
 }
+// The conditions of a where, an on or a having that aren't read by (readSpans): each of
+// those an and or an or joins, as [start, end], none inside another or round a read one.
+export function afterSpans(sql, reads = readSpans(sql)) {
+  // (Comments and strings blanked: no keyword in them.)
+  const code = sql.replace(/--[^\n]*/g, (c) => " ".repeat(c.length)).replace(/'(?:[^']|'')*'/g, (q) => "'" + " ".repeat(q.length - 2) + "'");
+  const ends = /^(?:group\s+by|order\s+by|limit|window|union|except|intersect|join|left|right|inner|outer|cross|natural|where|select|from|on|having)\b/i;
+  const parts = [];
+  for (const m of code.matchAll(/\b(?:where|on|having)\b/gi)) {
+    let depth = 0, from = m.index + m[0].length, between = false, i = from;
+    const part = (to) => { const t = code.slice(from, to); const a = from + t.length - t.trimStart().length, b = to - (t.length - t.trimEnd().length); if (b > a) parts.push([a, b]); };
+    for (; i < code.length; i++) {
+      const c = code[i];
+      if (c === "(") depth++;
+      else if (c === ")" && --depth < 0) break;
+      else if (depth || !/\W/.test(code[i - 1] || " ")) continue;
+      else if (i > from && ends.test(code.slice(i))) break;
+      else if (/^between\b/i.test(code.slice(i))) between = true;
+      else if (/^(?:and|or)\b/i.test(code.slice(i))) {
+        if (between && /^and\b/i.test(code.slice(i))) { between = false; continue; }
+        part(i);
+        from = i + (/^and/i.test(code.slice(i)) ? 3 : 2);
+      } else if (c === ";") break;
+    }
+    part(Math.min(i, code.length));
+  }
+  const kept = [];
+  for (const sp of parts.filter(([a, b]) => !reads.some(([x, y]) => x < b && a < y)).sort((x, y) => x[0] - y[0] || y[1] - x[1])) if (!kept.length || sp[0] >= kept.at(-1)[1]) kept.push(sp);
+  return kept;
+}
+
 function highlight(sql) {
-  const spans = readSpans(sql);
+  const reads = readSpans(sql);
+  const spans = [...reads.map((s) => [...s, "read"]), ...afterSpans(sql, reads).map((s) => [...s, "after"])].sort((x, y) => x[0] - y[0]);
   let out = "", at = 0;
-  for (const [a, b] of spans) { out += colour(sql.slice(at, a)) + `<span class="read">${colour(sql.slice(a, b))}</span>`; at = b; }
+  for (const [a, b, cls] of spans) { out += colour(sql.slice(at, a)) + `<span class="${cls}">${colour(sql.slice(a, b))}</span>`; at = b; }
   return out + colour(sql.slice(at));
 }
 
@@ -215,7 +249,7 @@ const PAGES = [
 // Start here's roadmap: its steps after the tables, each its pages, with a line each.
 // (Claude's rough draft of the headings and lines, for Colin to rewrite.)
 const ROADMAP = [
-  ["Finding things", [["tags", "Features by what they are and where."], ["names", "Features by name, anywhere."], ["addresses", "Features by address."]]],
+  ["Finding things", [["tags", "Features by what they are and where."], ["names", "Features by name."], ["addresses", "Features by address."]]],
   ["Go further", [["connections", "Where roads and paths meet."], ["relations", "Routes, boundaries and what they're made of."], ["functions", "Lengths, areas, distances, and what's inside what."], ["styling", "Colours, labels and widths on the map."], ["advanced", "Bigger queries, built up a step at a time."]]],
   ["When you're stuck", [["osm", "What OSM calls the thing you're after."], ["params", "Inputs for a query: :place."], ["budget", "Why a query stopped, and how to let it read more."], ["meta", "How recent the data is, and where it's from."]]],
 ];
@@ -279,7 +313,7 @@ function pageParts(id, { byLabel, cardOf }) {
   const card = cardOf;
   const parts = [];
 const examplesOf = (id) => (PAGE_EXAMPLES[id] || []).map((l) => byLabel.get(l)).filter(Boolean).map(card);
-const legend = () => el("p", "help-legend", `<span class="read">Green</span>: limits how much data is sent over the network. The more of your conditions are green, the less is downloaded.`);
+const legend = () => el("p", "help-legend", `<span class="read">Green</span>: limits how much data is sent over the network. The more of your conditions are green, the less is downloaded. <span class="after">Yellow</span>: checked after the data is fetched.`);
   if (id === "start") {
     parts.push(el("h3", "", "Query OpenStreetMap using SQL"));
     // A roadmap: how a query reads, then the rest. (Its step headings and
@@ -289,7 +323,7 @@ const legend = () => el("p", "help-legend", `<span class="read">Green</span>: li
     parts.push(el("p", "help-lede", "With a typical client-server app, you send your query, the server does computations and returns the answer."));
     parts.push(el("p", "help-lede", "Furfle SQL is not like that."));
     parts.push(el("p", "help-lede", "Instead, your computer uses your query to determine which pieces of data are needed. It fetches those pieces from Furfle and does its own computations to produce the answer. This means it is important to filter your queries so that the least amount of data needs to be fetched."));
-    const pre = el("pre", "", highlight(READS.sql).replace(/(&#39;|')cafe'<\/span>(<\/span>)?/, "$&<sup class=\"n\">2</sup>").replace(/Paris, France'<\/span>\)<\/span>/, "$&<sup class=\"n\">3</sup>").replace(/'%coffee%'<\/span>/, "$&<sup class=\"n\">4</sup>").replace('<span class="kw">from</span> pois', '<span class="kw">from</span> <span class="read">pois</span><sup class="n">1</sup>'));
+    const pre = el("pre", "", highlight(READS.sql).replace(/(&#39;|')cafe'<\/span>(<\/span>)?/, "$&<sup class=\"n\">2</sup>").replace(/Paris, France'<\/span>\)<\/span>/, "$&<sup class=\"n\">3</sup>").replace(/'%coffee%'<\/span>/, "$&<sup class=\"n\">4</sup>").replace('<span class="kw">from</span> pois', '<span class="kw">from</span> pois<sup class="n">1</sup>'));
     const ex = card(READS); ex.querySelector("pre").replaceWith(pre);
     // (The example first, then its notes below it.)
     parts.push(ex, el("ol", "help-anno",
