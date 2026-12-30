@@ -230,6 +230,8 @@ const TAKES: &[&str] = &["pois"];
 /// The other may be a shape (b.shape, a river's): what's within so many metres of it (#1271).
 /// Or it's what's no row's of that table: a shape as it's written, a parameter, another table's
 /// column, a (select …), a function of those (#1452).
+/// Of a table's shape, what of its shapes a circle of twice the metres meets (#1453): distance() is by
+/// the latitude midway up both, so of a long one it may say as little as half what it is.
 /// And each distance(a.geom, b.geom) < 100, <= 100, or 100 > it, the same (#1394). (is_text: whether a
 /// parameter's value is text, that every distance is under: no circle for that.)
 pub fn near_as_circle(sql: &str, is_text: impl Fn(&str) -> bool) -> Option<String> {
@@ -246,10 +248,11 @@ pub fn near_as_circle(sql: &str, is_text: impl Fn(&str) -> bool) -> Option<Strin
         let col = |i: usize| {
             let to = if op(ks.get(i + 1), ".") { i + 2 } else { i };
             let k = ks.get(to).filter(|k| is_name(Some(k)) && ["geom", "shape"].contains(&&*bare(k)))?;
-            // (A bare geom beside other tables is a table's of points, if there's one: another with one too is an error.)
-            let of = if to > i || bare(k) != "geom" { q.table_of(i, to) } else {
+            // (A bare one beside other tables is of the one that has it: another with one too is an error.)
+            let of = if to > i { q.table_of(i, to) } else {
                 let (bracket, at) = q.select_of(i);
-                q.sources(bracket, at).and_then(|mut l| { if l.len() > 1 { l.retain(|s| POINTS.contains(&&*s.table)); } (l.len() == 1).then(|| (l.remove(0).table, true)) })
+                let has = if bare(k) == "geom" { POINTS } else { TAKES };
+                q.sources(bracket, at).and_then(|mut l| { if l.len() > 1 { l.retain(|s| has.contains(&&*s.table)); } (l.len() == 1).then(|| (l.remove(0).table, true)) })
             };
             Some((&sql[ks[i].at..k.end], bare(k) == "geom", of, to + 1, (to > i).then(|| bare(&ks[i]))))
         };
@@ -290,12 +293,13 @@ pub fn near_as_circle(sql: &str, is_text: impl Fn(&str) -> bool) -> Option<Strin
             if x == y || by_x == by_y && (by_x.is_some() || col(f + 2).is_some() && col(i + 1).is_some()) {
                 return None;
             }
-            // (Of a point's: a table's geom is a point.)
-            let point = |geom: bool, of: &Option<(String, bool)>| geom && of.as_ref().is_some_and(|o| POINTS.contains(&&*o.0));
-            let round = |x: &str, y: &str| format!("within({y}, around({x}, {} * 1.001 + 1)) and ", m.s);
-            // (A circle round the other, or what's near its shape, for a table that takes within().)
-            let each = [(point(geom_y, &of_y), &of_y, round(x, y)), (point(geom_x, &of_x), &of_x, round(y, x))];
-            Some(each.into_iter().filter(|(p, of, _)| *p && of.as_ref().is_some_and(|(t, own)| *own && TAKES.contains(&&**t))).map(|e| e.2).collect::<String>())
+            // (A circle round the other, or what's near its shape, for a table of this select's that takes it.)
+            let round = |x: &str, geom: bool, of: &Option<(String, bool)>, y: &str| match of {
+                Some((t, true)) if TAKES.contains(&&**t) && geom => format!("within({x}, around({y}, {} * 1.001 + 1)) and ", m.s),
+                Some((t, true)) if TAKES.contains(&&**t) => format!("intersects({x}, around({y}, {} * 2 + 1)) and ", m.s),
+                _ => String::new(),
+            };
+            Some(round(y, geom_y, &of_y, x) + &round(x, geom_x, &of_x, y))
         })();
         if let Some(near) = near.filter(|n| !n.is_empty()) {
             out += &sql[done..ks[a].at];
@@ -602,7 +606,11 @@ mod tests {
             ("select 1 from pois a, pois b where a.lat > 1 and ~100 >= distance(a.geom, b.geom)", format!("{ab}{ba}")),
             ("select 1 from names a, pois b where ~100 > distance(a.geom, b.geom)", ab.to_string()),
             ("select 1 from pois a where exists (select 1 from pois where ~distance(a.geom, geom) < :m)", "within(geom, around(a.geom, :m * 1.001 + 1)) and ".into()),
-            ("select 1 from pois a, pois b where ~dwithin(a.geom, b.shape, 100)", "within(a.geom, around(b.shape, 100 * 1.001 + 1)) and ".into()),
+            ("select 1 from pois a, pois b where ~dwithin(a.geom, b.shape, 100)", "intersects(b.shape, around(a.geom, 100 * 2 + 1)) and within(a.geom, around(b.shape, 100 * 1.001 + 1)) and ".into()),
+            ("select 1 from pois a where exists (select 1 from pois b where ~dwithin(b.shape, a.geom, 100))", "intersects(b.shape, around(a.geom, 100 * 2 + 1)) and ".into()),
+            ("select 1 from pois a, pois b where ~distance(a.shape, b.shape) < 100", "intersects(b.shape, around(a.shape, 100 * 2 + 1)) and intersects(a.shape, around(b.shape, 100 * 2 + 1)) and ".into()),
+            ("select 1 from pois where ~dwithin(shape, '…', :m)", "intersects(shape, around('…', :m * 2 + 1)) and ".into()),
+            ("with c as (select '…' as g) select 1 from pois, c where ~dwithin(shape, c.g, 100)", "intersects(shape, around(c.g, 100 * 2 + 1)) and ".into()),
             ("select 1 from pois a, (select shape as geom from pois) b where ~dwithin(a.geom, b.geom, 100)", ba.to_string()),
             ("with river as (select shape from pois where osm = 'r1') select d.osm from pois d, river r where d.tags ->> 'waterway' = 'dam' and ~dwithin(d.geom, r.shape, 100)", "within(d.geom, around(r.shape, 100 * 1.001 + 1)) and ".into()),
         ] {
@@ -626,7 +634,7 @@ mod tests {
         for q in [
             "select 1 from pois where dwithin(geom, centroid(shape), 100)",
             "select 1 from pois p where dwithin(p.geom, p.tags, 100)",
-            "select 1 from pois where dwithin(shape, '…', 100)",
+            "select 1 from names where dwithin(shape, '…', 100)",
             "select 1 from names where dwithin(geom, '…', 100)",
             "select 1 from pois a, pois b where dwithin(geom, '…', 100)",
             "select 1 from pois where dwithin(geom, '…' || '…', 100)",
