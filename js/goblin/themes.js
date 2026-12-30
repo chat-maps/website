@@ -51,7 +51,7 @@ export function hintsOf([name, ...args]) {
  *  (Older heads also had names: per theme, a Bloom filter of its names, unread since #406.) */
 const TYPE_BIT = { n: 1, w: 2, r: 4 };
 // bits: each record's theme bits, if not its theme's alone (goblin-10: a poi record's
-// piece too, poiPieces).
+// area's too, below).
 export function headOf(records, { keys = null, bits = null } = {}) {
   const themes = records.map(themeOf);
   const uses = new Map();
@@ -80,51 +80,17 @@ export function headOf(records, { keys = null, bits = null } = {}) {
   return { probes: [...probes.values()].map(([kept, stripped, ...rest]) => [kept, [...stripped].sort(), ...rest]) };
 }
 
-// ---------- poi pieces (goblin-10) ----------
-// A tile's poi, sorted by what each is (its first PLACE_KEYS tag), in pieces read
-// apart, so a query for schools reads the piece with the schools, not the whole poi
-// (#333). Each piece has a theme bit of its own after THEMES' (PIECE + its index);
-// a poi record's theme bits are poi's and its piece's. At most MAX_PIECES pieces,
-// each, but the last, of at least PIECE_WEIGHT (about its JSON's bytes).
+// ---------- poi's pieces ----------
+// A tile's poi is read in pieces. Since goblin-17 (#1390) each is a block of what's near by, in
+// one of at most MAX_AREAS areas of the tile (t.pieceAreas), and a poi record's theme bits are
+// poi's and its area's (PIECE + its number): so a query for a rare tag reads the areas the head
+// says have it. Before, a piece was of a few kinds of thing, and had a bit of its own.
 export const PIECE = THEMES.length;
-export const MAX_PIECES = 24;
-export const PIECE_WEIGHT = 8192;
-const kindOf = (r) => { for (const k of PLACE_KEYS) if (k in r.tags) return `${k}=${r.tags[k]}`; return "~"; };
-const pointsOf = (g) => {
-  if (!g) return 0;
-  switch (g.type) {
-    case "Point": return 1;
-    case "LineString": case "MultiPoint": return g.coordinates.length;
-    case "Polygon": case "MultiLineString": return g.coordinates.reduce((n, l) => n + l.length, 0);
-    case "MultiPolygon": return g.coordinates.reduce((n, p) => n + p.reduce((m, l) => m + l.length, 0), 0);
-    case "GeometryCollection": return g.geometries.reduce((n, x) => n + pointsOf(x), 0);
-  }
-  return 0;
-};
-const weightOf = (r) => {
-  let n = 16 + 8 * (pointsOf(r.g) + pointsOf(r.o));
-  for (const k in r.tags) n += k.length + (typeof r.tags[k] === "string" ? r.tags[k].length : 8);
-  return n;
-};
-/** A tile's poi records, in pieces: [records, …], sorted by kind (UTF-16 order, as
- *  JS sorts), each kind's in their order. */
-export function poiPieces(records) {
-  const kinds = new Map();
-  for (const r of records) { const k = kindOf(r); if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(r); }
-  const sorted = [...kinds.keys()].sort();
-  const total = records.reduce((n, r) => n + weightOf(r), 0);
-  const min = Math.max(PIECE_WEIGHT, Math.ceil(total / (MAX_PIECES - 1))); // (so at most MAX_PIECES)
-  const pieces = [];
-  let cur = [], w = 0;
-  for (const k of sorted) {
-    for (const r of kinds.get(k)) { cur.push(r); w += weightOf(r); }
-    if (w >= min) { pieces.push(cur); cur = []; w = 0; }
-  }
-  if (cur.length) pieces.push(cur);
-  return pieces;
-}
+export const MAX_AREAS = 24;
+/** The theme bit of a tile's piece j. */
+export const pieceBit = (t, j) => 1 << (PIECE + (t.pieceAreas ? t.pieceAreas[j] : j));
 /** The theme bits of a tile's pieces (index.json's t.pieces: their sizes). */
-export const pieceBits = (pieces) => (pieces || []).reduce((m, _, j) => m | (1 << (PIECE + j)), 0);
+export const pieceBits = (t) => (t.pieces || []).reduce((m, _, j) => m | pieceBit(t, j), 0);
 
 const TYPE_BITS = [[1, "node"], [2, "way"], [4, "relation"]];
 
