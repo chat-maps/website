@@ -38,6 +38,11 @@ type Check = (u32, u8, u8, i64);
 const PREFIX_WORDS: usize = 32;
 const PREFIX_WORDS_FIRST: usize = 512;
 
+/// What's said of such a start with nothing else to go by.
+pub fn too_short(start: &str) -> String {
+    format!("match '{}*' starts too many words to look up on its own. Add a tag (tags ->> 'tourism' = 'museum'), a box (within(geom, 'Kitchener')), more letters or another word", start.trim_start_matches(words::ADDRESS))
+}
+
 pub struct Words {
     host: Arc<dyn Host>,
     ix: Index,
@@ -157,17 +162,30 @@ impl Words {
         let had = self.dict.lock().unwrap();
         Ok(ws.iter().map(|w| page_of(w).and_then(|p| words::entry(&had[&p], self.ix.dict[p].3, w))).collect())
     }
-    /// The lines of the words starting so, each one's.
-    fn starting(&self, start: &str) -> Res<Vec<(usize, u64, usize, usize)>> {
+    /// The lines of the words starting so, each one's. None: more than PREFIX_WORDS_FIRST.
+    fn starting(&self, start: &str) -> Res<Option<Vec<(usize, u64, usize, usize)>>> {
         let d = &self.ix.dict;
         let first = d.partition_point(|p| p.0.as_str() <= start).saturating_sub(1);
         let mut last = first;
         while last + 1 < d.len() && d[last + 1].0.starts_with(start) {
             last += 1;
         }
+        // (A page is some 2,000 words: with all of one in it, that's too many, and none's read.)
+        if last > first + 1 {
+            return Ok(None);
+        }
         self.dict_pages((first..=last).collect())?;
         let had = self.dict.lock().unwrap();
-        Ok((first..=last).flat_map(|p| words::starting(&had[&p], d[p].3, start)).collect())
+        let all: Vec<_> = (first..=last).flat_map(|p| words::starting(&had[&p], d[p].3, start)).collect();
+        Ok(Some(all).filter(|a| a.len() <= PREFIX_WORDS_FIRST))
+    }
+    /// Whether q is no more than a start of too many words to look each up ('air*'): it's for
+    /// what else is asked to say which features to test.
+    pub fn too_short(&self, q: &Query) -> Res<bool> {
+        Ok(match &q.prefix {
+            Some(p) if q.ws.is_empty() => self.starting(p)?.is_none(),
+            _ => false,
+        })
     }
     /// The dictionary's pages, read if they're not yet.
     fn dict_pages(&self, mut want: Vec<usize>) -> Res<()> {
@@ -318,23 +336,23 @@ impl Words {
             None => return Ok((Vec::new(), true)),
         };
         // (Each a list or a prefix's lists, with how many features they have, fewest first.)
+        let mut all = true;
         let mut groups: Vec<(usize, Vec<(usize, u64, usize, usize)>)> = exact.into_iter().map(|e| (e.0, vec![e])).collect();
         if let Some(p) = &q.prefix {
-            let es = self.starting(p)?;
-            if es.is_empty() {
-                return Ok((Vec::new(), true));
+            match self.starting(p)? {
+                Some(es) if es.is_empty() => return Ok((Vec::new(), true)),
+                Some(es) => groups.push((es.iter().map(|e| e.0).sum(), es)),
+                // (Of too many: the other words', and their blocks say which have it.)
+                None if groups.is_empty() => return Err(too_short(p)),
+                None => all = false,
             }
-            groups.push((es.iter().map(|e| e.0).sum(), es));
         }
         groups.sort_unstable_by_key(|g| g.0);
-        let (mut have, mut all): (Option<Vec<u32>>, bool) = (None, true);
+        let mut have: Option<Vec<u32>> = None;
         for (_, es) in groups {
             if es.len() > PREFIX_WORDS && have.is_some() {
                 all = false;
                 continue;
-            }
-            if es.len() > PREFIX_WORDS_FIRST {
-                return Err(format!("name match: '{}*' starts {} words; give it more letters, or another word", q.prefix.as_deref().unwrap_or(""), es.len()));
             }
             let mut list = Vec::new();
             for e in es.iter() {
