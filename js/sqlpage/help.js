@@ -18,7 +18,7 @@ export const TABLES = {
       ["names", "All its names, <code>;</code>-separated: its <code>name</code>, <code>alt_name</code>, <code>loc_name</code>, <code>short_name</code>, <code>official_name</code>, <code>old_name</code> and <code>brand</code>, and an airport's <code>iata</code>, <code>icao</code> and <code>faa</code>.<p>Each of those tags is a column too (<code>alt_name</code>, <code>brand</code>, …).</p><p>Not in <code>select *</code>.</p>", "read"],
       ["address", "Its address: house number, street, city, and region it's in.<p><code>address match '35 dekay st kitchener'</code> limits network data and requires every word in any order to be present.</p>", "read"],
       ["osm", "Its OSM id, <code>w45</code>: links to openstreetmap.org, and <code>within()</code> takes it.", "read"],
-      ["tags", "All its tags, as JSON. <code>tags ->> 'brand' = 'Tim Hortons'</code> (or <a href=\"#\" data-go=\"functions\"><code>has_tag(tags, 'brand=Tim Hortons')</code></a>) limits network data. For a quick summary of what a feature is, use <a href=\"#\" data-go=\"functions\"><code>osm_summary(tags)</code></a>: <code>amenity=cafe</code>, <code>highway=residential</code>…", "has_tag"],
+      ["tags", "All its tags, as JSON. <code>tags ->> 'brand' = 'Tim Hortons'</code> limits network data. For a quick summary of what a feature is, use <a href=\"#\" data-go=\"functions\"><code>osm_summary(tags)</code></a>: <code>amenity=cafe</code>, <code>highway=residential</code>…", "has_tag"],
       ["popularity", "How well known it is based on <a href=\"https://qrank.wmcloud.org/\" target=\"_blank\" rel=\"noopener\">QRank</a>. Bigger numbers are more popular."],
       ["lon, lat, geom", "Its point for nodes, or a point in/on the shape for ways/relations. <code>geom</code> is the same point as GeoJSON", "box"],
       ["shape", "Its GeoJSON: point, line or outline. For <code>line_length()</code>, <code>area()</code>, <code>within(x.geom, n.shape)</code>, etc. For speed, prefer <code>geom</code> if you don't need the full shape."],
@@ -59,7 +59,6 @@ const FUNCTIONS = [
     ["around(geom, metres)", "A circle, for <code>within()</code>: <code>within(a.geom, around(n.geom, 300))</code>, within 300 m of each <code>n</code>. Reads only the circle's box.", true],
     ["outline(place)", "The outline <code>within()</code> uses for a place, as a shape, to draw it: <code>select outline('Kitchener') as shape</code>."],
     ["osm_id(place)", "Returns the OSM id of the given place, e.g. <code>osm_id('Canada') = 'r1428125'</code>"],
-    ["has_tag(tags, 'key=value')", "<code>pois</code>: whether a feature has the tag (or <code>'key'</code>, any value). Reads only what has it. The same as <code>tags ->> 'key' = 'value'</code> (or <code>tags ->> 'key' is not null</code>).", true],
     ["intersects(a, b)", "Whether two shapes touch. The second argument can additionally take the same kind of arguments as <code>within</code>, in which case it limits network data.", "sometimes"],
   ]],
   ["Measuring", [

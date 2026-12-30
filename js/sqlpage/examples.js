@@ -130,7 +130,7 @@ order by popularity desc limit 10`,
   count(h.osm) as label, 0.3 as opacity
 from pois s
 join pois h on h.tags ->> 'addr:housenumber' is not null and within(h.geom, around(s.geom, 500))
-where s.tags ->> 'railway' = 'station' and has_tag(s.tags, 'station=light_rail')
+where s.tags ->> 'railway' = 'station' and s.tags ->> 'station' = 'light_rail'
   and within(s.geom, 'Region of Waterloo')
 group by s.osm order by homes desc`,
   },
@@ -168,7 +168,7 @@ where tags ->> 'piste:type' = 'downhill' and within(geom, 'The Blue Mountains')`
     label: "Kitchener's neighbourhoods with the most cafés",
     sql: `select n.name, count(*) as cafes
 from pois n, pois c
-where n.tags ->> 'boundary' = 'administrative' and has_tag(n.tags, 'admin_level=10')
+where n.tags ->> 'boundary' = 'administrative' and n.tags ->> 'admin_level' = '10'
   and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
   and c.tags ->> 'amenity' = 'cafe' and within(c.geom, n.shape)
 group by n.osm order by cafes desc limit 10`,
@@ -179,7 +179,7 @@ group by n.osm order by cafes desc limit 10`,
     sql: `select n.name, count(p.osm) as playgrounds, n.shape
 from pois n
 left join pois p on p.tags ->> 'leisure' = 'playground' and within(p.geom, n.shape)
-where n.tags ->> 'boundary' = 'administrative' and has_tag(n.tags, 'admin_level=10')
+where n.tags ->> 'boundary' = 'administrative' and n.tags ->> 'admin_level' = '10'
   and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
 group by n.osm having playgrounds = 0 order by n.name`,
   },
@@ -244,7 +244,7 @@ where osm = 'r51701'`,
     shows: "map",
     sql: `select name, lon, lat
 from pois
-where tags ->> 'amenity' = 'cafe' and has_tag(tags, 'outdoor_seating=yes')
+where tags ->> 'amenity' = 'cafe' and tags ->> 'outdoor_seating' = 'yes'
   and within(geom, 'Paris, France')`,
   },
   {
@@ -449,7 +449,7 @@ from (select * from crawl order by step)
   json_extract(a.tags, '$."addr:street"') as street, a.osm, a.lon, a.lat
 from pois a
 where a.tags ->> 'addr:housenumber' is not null and within(a.geom, 'Waterloo, Ontario')
-  and has_tag(a.tags, 'addr:street')
+  and a.tags ->> 'addr:street' is not null
   and not exists (select 1 from pois s
     where s.tags ->> 'highway' is not null and intersects(s.shape, 'Waterloo, Ontario')
       and s.name = json_extract(a.tags, '$."addr:street"'))
@@ -554,7 +554,7 @@ where tags ->> 'route' = 'subway'
   select n.osm, n.name, count(p.osm) as cafes, n.shape
   from pois n
   left join pois p on p.tags ->> 'amenity' = 'cafe' and within(p.geom, n.shape)
-  where n.tags ->> 'boundary' = 'administrative' and has_tag(n.tags, 'admin_level=9')
+  where n.tags ->> 'boundary' = 'administrative' and n.tags ->> 'admin_level' = '9'
     and within(n.geom, 'Paris, France') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
   group by n.osm
 )
@@ -570,7 +570,7 @@ from n order by cafes desc`,
   select n.osm, n.name, count(p.osm) as playgrounds, n.shape
   from pois n
   left join pois p on p.tags ->> 'leisure' = 'playground' and within(p.geom, n.shape)
-  where n.tags ->> 'boundary' = 'administrative' and has_tag(n.tags, 'admin_level=10')
+  where n.tags ->> 'boundary' = 'administrative' and n.tags ->> 'admin_level' = '10'
     and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
   group by n.osm
 )
@@ -642,7 +642,7 @@ from layer_nearest_stops`,
   4 + 3 * sqrt(count(c.osm)) as size, count(c.osm) as label
 from pois n
 join pois c on c.tags ->> 'amenity' = 'cafe' and within(c.geom, n.shape)
-where n.tags ->> 'boundary' = 'administrative' and has_tag(n.tags, 'admin_level=10')
+where n.tags ->> 'boundary' = 'administrative' and n.tags ->> 'admin_level' = '10'
   and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
 group by n.osm order by cafes desc`,
   },
@@ -665,7 +665,7 @@ order by size`,
   select n.osm, n.name, count(c.osm) as cafes, area(n.shape) / 1e6 as km2, n.shape
   from pois n
   left join pois c on c.tags ->> 'amenity' = 'cafe' and within(c.geom, n.shape)
-  where n.tags ->> 'boundary' = 'administrative' and has_tag(n.tags, 'admin_level=10')
+  where n.tags ->> 'boundary' = 'administrative' and n.tags ->> 'admin_level' = '10'
     and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
   group by n.osm
 )
