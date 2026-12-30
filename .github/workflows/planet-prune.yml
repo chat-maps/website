@@ -1,0 +1,72 @@
+# Old planet builds, in R2 at site/goblin/ (#1464): lists, daily, those there's no more need for.
+# Which ones is goblin-rs builds old's to say (tools/goblin-rs/src/builds.rs): older than the live
+# one, once that's been live for 48 hours, and what failed runs left. It deletes them only when run
+# by hand with "delete" on. Their records (site/goblin-baselines/) stay: a name is never used again,
+# as Cloudflare may still have the old files.
+name: Old planet builds
+
+on:
+  schedule:
+    - cron: "41 11 * * *"
+  workflow_dispatch:
+    inputs:
+      delete:
+        description: Delete them (off, they're only listed)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: planet-prune
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.CHAT_MAPS_R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.CHAT_MAPS_R2_SECRET_ACCESS_KEY }}
+      RCLONE_S3_PROVIDER: Cloudflare
+      RCLONE_S3_ENV_AUTH: "true"
+      RCLONE_S3_ENDPOINT: https://8bff8eb260187c73b1cbd37122c44312.r2.cloudflarestorage.com
+      RCLONE_S3_NO_CHECK_BUCKET: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: rclone
+        run: curl -fsSL -o /tmp/rclone.deb https://downloads.rclone.org/rclone-current-linux-amd64.deb && sudo dpkg -i /tmp/rclone.deb > /dev/null
+      - name: The old ones
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HOURS: 48
+        run: |
+          set -euo pipefail
+          tools/goblin/fetch-goblin-rs.sh
+          said() { sed -n "s/^export const $1 = \"\(.*\)\";.*/\1/p" "$2"; }
+          # (What's live: main's say, and the site's own. They differ while a change is going out, or if it failed to.)
+          curl -fsS --retry 3 -o /tmp/live.js "https://www.furfle.com/js/shared/live.js?$GITHUB_RUN_ID"
+          live=$(said LIVE_GOBLIN js/shared/live.js) names=$(said LIVE_NAMES js/shared/live.js)
+          [ -n "$live" ] && [ "$live $names" = "$(said LIVE_GOBLIN /tmp/live.js) $(said LIVE_NAMES /tmp/live.js)" ] || { echo "::error::main and www.furfle.com don't say the same build is live: nothing deleted"; exit 1; }
+          since=$(gh api "repos/$GITHUB_REPOSITORY/commits?path=js/shared/live.js&sha=main&per_page=1" --jq '.[0].commit.committer.date')
+          echo "live: $live, since $since"
+          TZ=UTC rclone lsf -R --files-only --fast-list --use-server-modtime --format tp --separator $'\t' --include '/planet-*/**' :s3:chat-maps/site/goblin/ > /tmp/files
+          tools/goblin-rs/target/release/goblin-rs builds old "$live" "$names" "$since" "$HOURS" < /tmp/files > /tmp/old 2> /tmp/why || { cat /tmp/why; exit 1; }
+          { echo "Live: $live, since $since"; echo; echo '```'; cat /tmp/why; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Deleted
+        if: github.event_name == 'workflow_dispatch' && inputs.delete
+        run: |
+          set -euo pipefail
+          while read -r n; do
+            [[ "$n" =~ ^planet-(names-)?[0-9]{8}[a-z]?$ ]] || { echo "::error::not a planet build's name: '$n'"; exit 1; }
+            at=:s3:chat-maps/site
+            # (Its name kept as used, in its record; then index.json first, so what a stopped run leaves counts as never finished.)
+            [[ "$n" == planet-names-* ]] || date -u +%FT%TZ | rclone rcat "$at/goblin-baselines/$n/deleted.txt"
+            rclone deletefile "$at/goblin/$n/index.json" || true
+            rclone purge "$at/goblin/$n"
+            echo "deleted: $n" | tee -a "$GITHUB_STEP_SUMMARY"
+          done < /tmp/old

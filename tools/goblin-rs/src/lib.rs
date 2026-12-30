@@ -31,6 +31,7 @@ mod bench;
 mod area;
 mod blockcols;
 mod build;
+mod builds;
 mod words;
 mod cellparts;
 mod bytes;
@@ -328,6 +329,11 @@ pub fn main(args: Vec<String>) {
         edits::run(&args[2..]);
         return;
     }
+    // (Which planet to build next, and which old ones to delete: the workflows'.)
+    if args.len() >= 2 && args[1] == "builds" {
+        builds::run(&args[2..]);
+        return;
+    }
     if args.len() == 2 && args[1] == "bench" {
         bench::run();
         return;
@@ -382,7 +388,7 @@ pub fn main(args: Vec<String>) {
         std::process::exit(2);
     }
     if args.len() != 3 {
-        eprintln!("usage: goblin-rs GOB OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs hashes PACKS_DIR NAMES_DIR OUT, or: goblin-rs edit SIDECAR_DIR OUTDIR EDIT, or: goblin-rs churn WORK WORK..., or: goblin-rs cellparts GOBLIN_DIR, or: goblin-rs reach GOBLIN_DIR, or: goblin-rs dicts SAMPLES OUT, or: goblin-rs points GOB, or: goblin-rs bench)");
+        eprintln!("usage: goblin-rs GOB OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs hashes PACKS_DIR NAMES_DIR OUT, or: goblin-rs edit SIDECAR_DIR OUTDIR EDIT, or: goblin-rs churn WORK WORK..., or: goblin-rs cellparts GOBLIN_DIR, or: goblin-rs reach GOBLIN_DIR, or: goblin-rs dicts SAMPLES OUT, or: goblin-rs points GOB, or: goblin-rs builds next|old …, or: goblin-rs bench)");
         std::process::exit(2);
     }
     let (gob_path, out_dir) = (&args[1], &args[2]);
