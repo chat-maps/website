@@ -9,11 +9,11 @@ test("provenance: a read of files.furfle.com's says the page and version, any ot
   const got = [], f = saying((url, init) => got.push([url, init]), "/map?site=20261226-69180b7");
   f("https://files.furfle.com/site/x.bin", { headers: { Range: "bytes=0-9" } });
   f("https://example.com/x.csv", { credentials: "omit" });
-  f("/misses");
+  f("/data/x.json");
   assert.deepEqual(got, [
     ["https://files.furfle.com/site/x.bin", { headers: { Range: "bytes=0-9" }, referrer: "/map?site=20261226-69180b7", referrerPolicy: "no-referrer-when-downgrade" }],
     ["https://example.com/x.csv", { credentials: "omit" }],
-    ["/misses", undefined],
+    ["/data/x.json", undefined],
   ]);
 });
 
