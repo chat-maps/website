@@ -88,13 +88,14 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 use tile::{decode_tile, Str};
 
-/// build.mjs NOISE: tags that say nothing about a feature (geodesk:*: GeoDesk's, on untagged nodes).
+/// Tags that say nothing about a feature: one with no others is left out, and one with others keeps
+/// them all (but geodesk:*, GeoDesk's own, on untagged nodes).
 /// As the regex ^(source|source:.*|.*:source|created_by|tiger:.*|attribution|import_uuid|nhd:.*|
 /// gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*|geodesk:.*)$,
 /// without one (it was ~2% of a build): its `.` is any character but a newline. (check_date*,
 /// fixme, FIXME, note and note:* are kept, for QA queries: +0.4% on Belgium's packs, #679.
 /// And generator:source and plant:source, disused:… too: what it runs on, not where a tag's from, #1449.)
-fn is_noise(k: &str) -> bool {
+pub(crate) fn is_noise(k: &str) -> bool {
     const EXACT: [&str; 4] = ["source", "created_by", "attribution", "import_uuid"];
     const PREFIX: [&str; 12] = ["source:", "tiger:", "nhd:", "gnis:", "canvec:", "geobase:", "lacounty:", "yh:", "osak:", "ref:bag", "massgis:", "geodesk:"];
     if EXACT.contains(&k) {
@@ -112,13 +113,15 @@ fn noise() -> &'static regex::Regex {
     R.get_or_init(|| regex::Regex::new(r"^(source|source:.*|.*:source|created_by|tiger:.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*|geodesk:.*)$").unwrap())
 }
 
-/// build.mjs clean: the tags without noise, or None when none are left.
+/// A feature's tags, all but GeoDesk's own, or None when they're all noise.
 fn clean(tags: &tile::Tags) -> Option<build::Tags> {
-    let out: build::Tags = tags.iter().filter(|(k, _)| is_tag(k)).cloned().collect();
-    if out.is_empty() { None } else { Some(out) }
+    if !tags.iter().any(|(k, _)| is_tag(k)) {
+        return None;
+    }
+    Some(tags.iter().filter(|(k, _)| !k.is_empty() && junctions::is_tag(k)).cloned().collect())
 }
 
-/// A key kept once cleaned?
+/// A key that says something of its feature?
 fn is_tag(k: &str) -> bool {
     !k.is_empty() && !is_noise(k)
 }
@@ -844,6 +847,15 @@ mod tests {
         }
         let pier = t(&[("man_made", "pier"), ("geodesk:duplicate", "yes")]);
         assert_eq!(clean(&pier).unwrap(), v(&[("man_made", "pier")]));
+    }
+
+    // A feature with something to say keeps every tag; one with only noise is left out.
+    #[test]
+    fn noise_kept_beside_other_tags() {
+        let v = |kv: &[(&str, &str)]| -> Vec<(Str, Str)> { kv.iter().map(|(k, v)| (Str::from(*k), Str::from(*v))).collect() };
+        let road = v(&[("highway", "residential"), ("source", "survey"), ("tiger:reviewed", "no"), ("maxspeed:source", "sign"), ("created_by", "JOSM")]);
+        assert_eq!(clean(&std::sync::Arc::new(road.clone())).unwrap(), road);
+        assert!(clean(&std::sync::Arc::new(road[1..].to_vec())).is_none());
     }
 
     #[test]

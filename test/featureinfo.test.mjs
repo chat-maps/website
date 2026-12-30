@@ -74,6 +74,7 @@ test("what's under a click: points, then lines, then the smallest area", () => {
   assert.deepEqual(hitTest([...fs, plaza], (c) => c, [0, 0], { farTol: 25 }).map((f) => f.id), ["cafe", "road", "park", "city", "plaza"]);
   assert.deepEqual(hitTest([...fs, plaza], (c) => c, [0, 0]).map((f) => f.id), ["cafe", "road", "park", "city"]);
   assert.ok(interesting({ name: "x" }) && !interesting({ source: "survey", type: "multipolygon" }));
+  assert.ok(!interesting({ layer: "1", "tiger:cfcc": "A41", "name:source": "x", "ref:bag": "1" }) && interesting({ "generator:source": "solar" }) && interesting({ "tiger": "yes" }));
 });
 
 import { withoutExcluded } from "../js/map/core/spec.js";
