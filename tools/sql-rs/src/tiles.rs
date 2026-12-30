@@ -1337,6 +1337,11 @@ impl Data {
     pub fn copy_has(&self, t: &Tag) -> bool {
         self.root.had().is_none_or(|r| r.has_all(t, &self.themes, &self.kind_keys))
     }
+    /// Whether a tag index says every place a tag is, anywhere (#1478): the complete one (#877), or
+    /// the copy's, if it has all of its key. (By what's been read of it.)
+    pub fn indexed_all(&self, t: &Tag) -> bool {
+        self.tagix().is_some() || self.tags_root.had().is_some_and(|r| r.has_all(t))
+    }
     /// Of each (the copy's blocks: where each is, and its huge shapes; and tags), each block's rows with those.
     pub fn blocks_rows(&self, each: &[(Vec<((u64, u64), &Value)>, &[Tag])], area: &Area, points: &[f64; 4]) -> Res<Vec<Vec<Vec<Row>>>> {
         self.blocks_rows_with(each, area, points, false)

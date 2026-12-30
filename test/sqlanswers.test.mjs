@@ -204,6 +204,11 @@ test("a tag that's no kind (a brand), alone or beside one, in an area of many ti
         assert.ok(x.sent < all / 2, `${cond}: ${x.sent} of ${all}`);
       } finally { await s.close(); }
     }
+    // (Over budget: not said to be missing from the index, which has them all, #1478.)
+    const s = await openSql({ goblin: x.url, names: `${x.url}/names`, cache: 0 });
+    try {
+      await assert.rejects(s.query("select osm from pois where tags ->> 'brand' = 'Far'", { budget: 0.03 }), (e) => e.overBudget && /budget\. The features with brand are spread over many places in the data\. Add another tag \(.*\), or a box: within/.test(e.message) || assert.fail(e.message));
+    } finally { await s.close(); }
   } finally { x.close(); }
 });
 
