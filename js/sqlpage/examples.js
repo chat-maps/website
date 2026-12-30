@@ -19,21 +19,18 @@ from pois
 where address match '327 northlake dr waterloo'`,
   },
   {
-    label: "where King meets Weber (three times)",
-    shows: "map",
-    sql: `select a, b, lon, lat
-from crossings
-where a like 'king%' and b like 'weber%'
-  and within(geom, 'Region of Waterloo')`,
-  },
-  {
     label: "every street that crosses Weber",
     shows: "map",
-    sql: `select b, lon, lat
-from crossings
-where a like 'weber%'
-  and within(geom, 'Region of Waterloo')
-order by b`,
+    sql: `with weber as (
+  select collect(shape) as shape from pois
+  where tags ->> 'highway' is not null and name like 'weber street%'
+    and within(geom, 'Region of Waterloo')
+)
+select r.name, collect(r.shape) as shape
+from weber, pois r
+where r.tags ->> 'highway' is not null and r.name not like 'weber street%'
+  and intersects(r.shape, weber.shape)
+group by r.name order by r.name`,
   },
   {
     label: "every address on a street",

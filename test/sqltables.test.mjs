@@ -69,7 +69,7 @@ async function same(q, { params, some = true } = {}) {
 }
 
 test("the help's tables have the engine's columns, and mark those it reads by", async () => {
-  const by = { crossings: ["a", "b"], pois: ["address", "any_name", "name", "osm"] };
+  const by = { pois: ["address", "any_name", "name", "osm"] };
   for (const [t, read] of Object.entries(by)) {
     assert.deepEqual(HELP[t].cols.flatMap(([c]) => c.split(/,\s*/)).sort(), (await rows(`select name from pragma_table_xinfo('${t}') where hidden = 0 or name in ('shared_nodes', 'any_name', 'address') order by 1`)).flat(), t);
     assert.deepEqual(HELP[t].cols.filter((c) => c[2] === "read").map((c) => c[0]).sort(), read, t);
