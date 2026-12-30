@@ -169,7 +169,7 @@ fn decode_tiles(b: &[u8]) -> Vec<Tile> {
     // (Its themes' blocks, #746, after the rest: read past. Their sizes add up to their
     // theme's, hashed as a whole here.)
     let version = get();
-    assert!(version == 3 || version == 4, "tiles.bin: versions 3 and 4 only (#785)");
+    assert!((3..=5).contains(&version), "tiles.bin: versions 3 to 5 only (#785)");
     let n = get() as usize;
     let themes = get() as usize;
     let mut tip = 0i64;
@@ -222,9 +222,9 @@ fn decode_tiles(b: &[u8]) -> Vec<Tile> {
             get();
         }
     }
-    // (Its poi pieces' boxes, #1364: four bytes each.)
+    // (Its poi pieces' boxes, #1364: four bytes each; and from 5 its area, one, #1390.)
     if version > 3 {
-        at += 4 * counts.iter().sum::<u64>() as usize;
+        at += (if version > 4 { 5 } else { 4 }) * counts.iter().sum::<u64>() as usize;
     }
     assert_eq!(at, b.len(), "tiles.bin: bytes left over");
     tiles

@@ -25,7 +25,7 @@ use std::sync::{Arc, Mutex};
 /// The formats read (15: every part of a tile has a box, #1364).
 /// (goblin-16: its tiles as 15's; its by-kind copy's tag index's values folded, and the complete
 /// tag index, #877.)
-pub const FORMATS: [&str; 3] = ["goblin-14", "goblin-15", "goblin-16"];
+pub const FORMATS: [&str; 4] = ["goblin-14", "goblin-15", "goblin-16", "goblin-17"];
 const THEMES: usize = 7;
 const ROUTES: usize = 6;
 
@@ -201,6 +201,9 @@ pub struct Part {
     pub n: u64,
     records: Option<[f64; 4]>,
     points: Option<[f64; 4]>,
+    /// The area of its tile a poi piece is of (goblin-17, #1390), as a head's bits have it: its
+    /// own place, before.
+    area: usize,
 }
 
 #[derive(Clone)]
@@ -246,8 +249,8 @@ impl TileAt {
     fn wanted(&self, need: u64, area: &Area, points: &[f64; 4]) -> Vec<(u64, u64)> {
         let (mut at, mut out) = (self.offset + self.head + self.way_names, Vec::new());
         for (th, parts) in self.parts.iter().enumerate() {
-            for (j, p) in parts.iter().enumerate() {
-                let bit = if th == 0 && self.pieces { THEMES + j } else { th };
+            for p in parts {
+                let bit = if th == 0 && self.pieces { THEMES + p.area } else { th };
                 if p.n > 0 && need >> bit & 1 != 0 && p.records.is_none_or(|b| area.meets(&b)) && (area.ring || p.points.is_none_or(|b| area.meets_in(points, &b))) {
                     out.push((at, p.n));
                 }
@@ -2257,9 +2260,9 @@ pub fn tiles_of(b: &[u8]) -> Option<Vec<TileAt>> {
             get();
         }
     }
-    // (4: poi's pieces have boxes, #1364.)
+    // (4: poi's pieces have boxes, #1364; 5: and say which area each is of, #1390.)
     let version = get();
-    if version != 3 && version != 4 {
+    if !(3..=5).contains(&version) {
         return None;
     }
     let (n, themes) = (get() as usize, get() as usize);
@@ -2278,7 +2281,7 @@ pub fn tiles_of(b: &[u8]) -> Option<Vec<TileAt>> {
     let pieces = list();
     let mut parts: Vec<Vec<Vec<Part>>> = pieces.iter().map(|&k| {
         let mut v = vec![Vec::new(); themes];
-        v[0] = (0..k).map(|_| Part { n: get(), ..Part::default() }).collect();
+        v[0] = (0..k).map(|j| Part { n: get(), area: j as usize, ..Part::default() }).collect();
         v
     }).collect();
     let boxes: Vec<[f64; 4]> = (0..n).map(|i| tile_box(zooms[i], cols[i], rows[i])).collect();
@@ -2288,7 +2291,7 @@ pub fn tiles_of(b: &[u8]) -> Option<Vec<TileAt>> {
             parts[th] = (0..blocks[th - 1][i]).map(|_| {
                 let n = get();
                 let mut four = || block_box(&boxes[i], [get(), get(), get(), get()]);
-                Part { n, records: Some(four()), points: (th == ROUTES).then(four) }
+                Part { n, records: Some(four()), points: (th == ROUTES).then(four), area: 0 }
             }).collect();
         }
         for th in 0..themes {
@@ -2302,6 +2305,9 @@ pub fn tiles_of(b: &[u8]) -> Option<Vec<TileAt>> {
         for (i, parts) in parts.iter_mut().enumerate().filter(|(i, _)| pieces[*i] > 0) {
             for part in &mut parts[0] {
                 part.records = Some(block_box(&boxes[i], [byte(), byte(), byte(), byte()]));
+                if version > 4 {
+                    part.area = byte() as usize;
+                }
             }
         }
     }

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// A goblin sidecar (goblin-rs's tiles: binary records, recbin.rs, or JSON) as "goblin-16": a
+// A goblin sidecar (goblin-rs's tiles: binary records, recbin.rs, or JSON) as "goblin-17": a
 // pack of tiles read by byte range, in parts of at most PART_MAX bytes, each tile a head
 // (js/goblin/themes.js), its records theme by theme (poi in pieces,
-// poi_pieces: t.pieces their sizes), then its huge shapes one by one, each part packed on
+// by where: t.pieces their sizes, #1390), then its huge shapes one by one, each part packed on
 // its own (js/goblin/codec.js, version 11). Its square and mostly-square rings (a building's,
 // r.sq) are kept as such; the rest are written as they are, on the tile grid (the build put
 // them there). Tiles in quadtree order (#432, js/goblin/tilesbin.js inTileOrder). goblin-15:
@@ -10,7 +10,8 @@
 // packed on its own, t.blocks their sizes and boxes: a small box reads the blocks it meets. One of
 // less is one block, and poi's pieces have boxes too, t.pieceBoxes (#1364).
 // goblin-16: the same tiles; its by-kind copy's tag index's values folded, and the complete tag
-// index, tagix.rs (#877).
+// index, tagix.rs (#877). goblin-17: poi's pieces blocks too, of up to MAX_AREAS areas of the tile
+// (t.pieceAreas: which each is of), not of kinds (#1390).
 //   goblin-rs themed SIDECAR_DIR OUTDIR   [JOBS, PART_MAX, ROOT, BLOCK, QRANK]
 // TOL_C, a huge shape's coarse outline's error, in degrees (0.0026): each is written apart
 // beside it, kind "c" (#905), for a map zoomed out and a region's cut.
@@ -24,7 +25,7 @@ use crate::json;
 use crate::keys::query_keys;
 use crate::records::Parser;
 use crate::tiledec::{write_huge, HugeAt, HUGE, PLACE};
-use crate::themes::{head_of_themes, poi_pieces, tags_weight, theme_of, weight_of, PIECE, THEMES};
+use crate::themes::{head_of_themes, tags_weight, theme_of, weight_of, AREA_WEIGHT, MAX_AREAS, PIECE, THEMES};
 use rustc_hash::FxHashMap;
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, HashSet};
@@ -113,6 +114,8 @@ pub struct Converted {
     pub pieces: Vec<usize>,
     /// Each piece's box (#1364), on blocks_box's scale.
     pub piece_boxes: Vec<[u8; 4]>,
+    /// The area of the tile each is of (#1390): its bit in the head's.
+    pub piece_areas: Vec<u8>,
     /// Each theme's blocks (#724, BLOCK): [size, box, points' box (routes')] each, on blocks_box's
     /// scale, one at least of a theme with records (#1364); empty: none, or BLOCK=0 (poi's: its
     /// pieces, never blocks).
@@ -759,6 +762,23 @@ pub fn row_point(r: &Rec, big: bool) -> Option<[f64; 2]> {
     }
 }
 
+/// These, in their order, cut into at most n of about the same weight.
+fn cut_by_weight<T>(rs: Vec<T>, weight: impl Fn(&T) -> usize, n: usize) -> Vec<Vec<T>> {
+    let total: usize = rs.iter().map(&weight).sum();
+    let (mut out, mut cur, mut w) = (Vec::new(), Vec::new(), 0);
+    for r in rs {
+        w += weight(&r);
+        cur.push(r);
+        if w * n >= total * (out.len() + 1) && out.len() + 1 < n {
+            out.push(std::mem::take(&mut cur));
+        }
+    }
+    if !cur.is_empty() {
+        out.push(cur);
+    }
+    out
+}
+
 fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4], block: usize, meta_from: Option<i64>, ends: &crate::lossy::Ends, count: bool) -> Converted {
     let pack = crate::pack::pack;
     records.retain(|r| !shape_only(r));
@@ -863,11 +883,33 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
     for (i, &th) in themes.iter().enumerate() {
         parts[th as usize].push(i);
     }
-    // The poi in pieces (themes.rs poi_pieces), and each record's theme bits, its piece's with poi's.
-    let pieces: Vec<Vec<usize>> = if parts[0].is_empty() { Vec::new() } else { poi_pieces(&records, &parts[0], &weights) };
+    // A theme's records along a Hilbert curve over the tile, by their boxes' middles.
+    let in_order = |i: usize| {
+        let by_point = i == ROUTES;
+        let key = |r: usize, b: Option<[f64; 4]>| {
+            let b = b.unwrap_or([tile[0], tile[1], tile[0], tile[1]]);
+            let c = match by_point.then(|| row_point(&records[r], had_big[r])).flatten() {
+                Some(p) => p,
+                None => [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0],
+            };
+            let f = |v: f64, lo: f64, hi: f64| (((v - lo) / (hi - lo)).clamp(0.0, 1.0) * 65535.0) as u32;
+            crate::hilbert(f(c[0], tile[0], tile[2]), f(c[1], tile[1], tile[3]))
+        };
+        // (Each with its box, and its place on the curve.)
+        let mut rs: Vec<(u64, usize, Option<[f64; 4]>)> = parts[i].iter().map(|&r| { let b = box_of(&records[r]); (key(r, b), r, b) }).collect();
+        rs.sort_by_key(|r| r.0);
+        rs
+    };
+    // The poi in areas of the tile (themes.rs MAX_AREAS), stretches of the curve about as big, and
+    // each record's theme bits, its area's with poi's: a head says which areas have a tag.
+    let areas: Vec<Vec<usize>> = if parts[0].is_empty() { Vec::new() } else {
+        let total: usize = parts[0].iter().map(|&r| weights[r]).sum();
+        let n = (total / AREA_WEIGHT.max(4 * block)).clamp(1, MAX_AREAS);
+        cut_by_weight(in_order(0).into_iter().map(|r| r.1).collect(), |&r| weights[r], n)
+    };
     let mut bits: Vec<u32> = themes.iter().map(|&th| 1 << th).collect();
-    for (j, p) in pieces.iter().enumerate() {
-        p.iter().for_each(|&i| bits[i] = 1 | (1 << (PIECE + j)));
+    for (j, a) in areas.iter().enumerate() {
+        a.iter().for_each(|&i| bits[i] = 1 | (1 << (PIECE + j)));
     }
     let head_json = head_of_themes(&records, &themes, keys, Some(&bits));
     let own: Vec<(&BigEntry, i64)> = entries.iter().map(|b| (b, if b.kind == "c" { 0 } else { b.at as i64 })).collect();
@@ -893,24 +935,23 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
         b.resize(b.len() + places_len(n), 0);
         b
     };
+    // Its pieces: each area whole, or in blocks if it's more than two blocks' bytes, as the other
+    // themes' are (#1390), and which area each is of.
+    // (How big, by its weight and what one of them is packed: packing each whole to find out, and
+    // then its blocks, was a tenth of themed's CPU.)
+    let weigh = |a: &[usize]| a.iter().map(|&r| weights[r]).sum::<usize>();
+    let packs_to = areas.get(areas.len() / 2).map_or(0.0, |a| encode_rs(0, a).len() as f64 / weigh(a).max(1) as f64);
+    let (mut pieces, mut piece_areas) = (Vec::new(), Vec::new());
+    for (j, a) in areas.into_iter().enumerate() {
+        let bytes = (weigh(&a) as f64 * packs_to) as usize;
+        if block == 0 || bytes <= 2 * block {
+            pieces.push(a);
+        } else {
+            pieces.extend(cut_by_weight(a, |&r| weights[r], bytes.div_ceil(block)));
+        }
+        piece_areas.resize(pieces.len(), j as u8);
+    }
     let piece_bytes: Vec<Vec<u8>> = pieces.iter().map(|p| encode_rs(0, p)).collect();
-    // A theme's records along a Hilbert curve over the tile, by their boxes' middles.
-    let in_order = |i: usize| {
-        let by_point = i == ROUTES;
-        let key = |r: usize, b: Option<[f64; 4]>| {
-            let b = b.unwrap_or([tile[0], tile[1], tile[0], tile[1]]);
-            let c = match by_point.then(|| row_point(&records[r], had_big[r])).flatten() {
-                Some(p) => p,
-                None => [(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0],
-            };
-            let f = |v: f64, lo: f64, hi: f64| (((v - lo) / (hi - lo)).clamp(0.0, 1.0) * 65535.0) as u32;
-            crate::hilbert(f(c[0], tile[0], tile[2]), f(c[1], tile[1], tile[3]))
-        };
-        // (Each with its box, and its place on the curve.)
-        let mut rs: Vec<(u64, usize, Option<[f64; 4]>)> = parts[i].iter().map(|&r| { let b = box_of(&records[r]); (key(r, b), r, b) }).collect();
-        rs.sort_by_key(|r| r.0);
-        rs
-    };
     // How many bytes a big theme is, whole: guessed, for how many blocks to cut it into (below),
     // from SAMPLES stretches of it along the curve, by weight, each of SAMPLE blocks' weight
     // (about a block's bytes, or less). Compressing it all to find out, and then its blocks,
@@ -1016,19 +1057,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
             let rs = std::mem::take(&mut ordered[i]);
             let rs = if rs.is_empty() { in_order(i) } else { rs };
             let n = whole[i].div_ceil(block);
-            let total: usize = rs.iter().map(|r| weights[r.1]).sum();
-            let (mut out, mut cur, mut w, mut done) = (Vec::new(), Vec::new(), 0usize, 0usize);
-            for r in rs {
-                w += weights[r.1];
-                cur.push(r);
-                if w * n >= total * (done + 1) && done + 1 < n {
-                    out.push(std::mem::take(&mut cur));
-                    done += 1;
-                }
-            }
-            if !cur.is_empty() {
-                out.push(cur);
-            }
+            let out = cut_by_weight(rs, |r| weights[r.1], n);
             let mut bytes = Vec::new();
             for (j, rs) in out.iter().enumerate() {
                 rs.iter().for_each(|r| block_of[r.1] = j as u32 + 1);
@@ -1098,7 +1127,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
         _ => (Vec::new(), Default::default()),
     };
     let ids_of = |t: u8| records.iter().zip(themes.iter().zip(&block_of)).filter(|(r, _)| r.t == t).map(|(r, (&th, &b))| (r.id, th, b)).collect();
-    Converted { bytes, head: head.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), piece_boxes, blocks, big: at, bounds: Vec::new(), bounds_len: 0, rels: ids_of(2), wants: crate::members::wants(&records), ids: [ids_of(0), ids_of(1)], kind_weights, key_counts, bigs: entries, places, head_pre, outlines, meta, meta_counts }
+    Converted { bytes, head: head.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), piece_boxes, piece_areas, blocks, big: at, bounds: Vec::new(), bounds_len: 0, rels: ids_of(2), wants: crate::members::wants(&records), ids: [ids_of(0), ids_of(1)], kind_weights, key_counts, bigs: entries, places, head_pre, outlines, meta, meta_counts }
 }
 
 /// js_json, of a list.
@@ -1425,6 +1454,7 @@ pub fn run(src: &str, out: &str) {
                 if !c.pieces.is_empty() {
                     t.insert("pieces".into(), c.pieces.iter().map(|&n| Value::from(n)).collect());
                     t.insert("pieceBoxes".into(), c.piece_boxes.iter().map(|b| serde_json::json!(b)).collect());
+                    t.insert("pieceAreas".into(), c.piece_areas.iter().map(|&a| Value::from(a)).collect());
                 }
                 if c.blocks.iter().any(|b| !b.is_empty()) {
                     t.insert("blocks".into(), c.blocks.iter().enumerate().map(|(i, b)| Value::Array(b.iter().map(|(n, q, p)| if i == ROUTES { serde_json::json!([n, q[0], q[1], q[2], q[3], p[0], p[1], p[2], p[3]]) } else { serde_json::json!([n, q[0], q[1], q[2], q[3]]) }).collect())).collect());
@@ -1558,7 +1588,7 @@ pub fn run(src: &str, out: &str) {
     for (name, ix) in by_id {
         o.insert(name.into(), Value::Object(ix));
     }
-    o.insert("format".into(), "goblin-16".into());
+    o.insert("format".into(), "goblin-17".into());
     o.insert("relations".into(), Value::Object(rel_index));
     o.insert("members".into(), Value::Object(member_index));
     if let (Some(files), Some(from)) = (meta_files, meta_from) {

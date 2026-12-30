@@ -142,19 +142,15 @@ fn quick_norm(s: &str) -> Option<String> {
 }
 
 /// JS's default sort: by UTF-16 code units.
-// ---------- poi pieces (goblin-10): js/goblin/themes.js poiPieces ----------
+// ---------- poi's areas (goblin-17, #1390) ----------
+/// The first of the theme bits of a tile's poi's areas, after THEMES': a head's probe says which
+/// areas its records are in, so a query for a rare tag reads those alone.
 pub const PIECE: usize = THEMES.len();
-const MAX_PIECES: usize = 24;
-const PIECE_WEIGHT: usize = 8192;
+/// The most areas a tile's poi is in (js/goblin/themes.js MAX_AREAS): its bits are of 31.
+pub const MAX_AREAS: usize = 24;
+/// An area's least weight.
+pub const AREA_WEIGHT: usize = 8192;
 
-fn kind_of(r: &Rec) -> String {
-    for k in PLACE_KEYS {
-        if let Some(v) = r.tag(k) {
-            return format!("{k}={v}");
-        }
-    }
-    "~".into()
-}
 fn points_of(g: &Option<crate::geometry::Geom>) -> usize {
     g.as_ref().map_or(0, points_in)
 }
@@ -179,35 +175,6 @@ pub(crate) fn weight_of(r: &Rec, tags: usize) -> usize {
 pub(crate) fn tags_weight(r: &Rec) -> usize {
     r.tags.iter().map(|(k, v)| units(k) + units(v)).sum()
 }
-/// A tile's poi records, those `of` them (by index into `records`), in pieces, as poiPieces.
-/// weights: every record's.
-pub fn poi_pieces(records: &[Rec], of: &[usize], weights: &[usize]) -> Vec<Vec<usize>> {
-    let mut kinds: FxHashMap<String, Vec<usize>> = FxHashMap::default();
-    for &i in of {
-        kinds.entry(kind_of(&records[i])).or_default().push(i);
-    }
-    let mut sorted: Vec<&String> = kinds.keys().collect();
-    sorted.sort_by(|a, b| js_cmp(a, b));
-    let total: usize = of.iter().map(|&i| weights[i]).sum();
-    let min = PIECE_WEIGHT.max(total.div_ceil(MAX_PIECES - 1));
-    let mut pieces = Vec::new();
-    let (mut cur, mut w) = (Vec::new(), 0);
-    for k in sorted {
-        for &i in &kinds[k] {
-            cur.push(i);
-            w += weights[i];
-        }
-        if w >= min {
-            pieces.push(std::mem::take(&mut cur));
-            w = 0;
-        }
-    }
-    if !cur.is_empty() {
-        pieces.push(cur);
-    }
-    pieces
-}
-
 pub fn js_cmp(a: &str, b: &str) -> std::cmp::Ordering {
     // (As their bytes, but where they first differ by a character past U+D7FF, whose units may
     // be a pair, 0xD800 to 0xDFFF.)
