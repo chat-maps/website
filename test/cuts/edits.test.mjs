@@ -48,6 +48,7 @@ async function rightCut(cut) {
   // (By their ids: some at the edge.)
   const some = rows.filter((_, i) => i % 97 === 0).map((r) => `'${r.osm}'`);
   right(await ask(cut, `select osm, edited, version from pois where osm in (${some})`), some.length);
+  right(await ask(cut, "select n.osm, n.edited, n.version from pois p, nearest('amenity=cafe', p.geom, 3, 5000) n where has_tag(p.tags, 'amenity=library')"), 300);
   return rows;
 }
 

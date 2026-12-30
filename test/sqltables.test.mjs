@@ -71,7 +71,7 @@ async function same(q, { params, some = true } = {}) {
 test("the help's tables have the engine's columns, and mark those it reads by", async () => {
   const by = { pois: ["address", "any_name", "name", "osm"] };
   for (const [t, read] of Object.entries(by)) {
-    assert.deepEqual(HELP[t].cols.flatMap(([c]) => c.split(/,\s*/)).sort(), (await rows(`select name from pragma_table_xinfo('${t}') where hidden = 0 or name in ('shared_nodes', 'any_name', 'address') order by 1`)).flat(), t);
+    assert.deepEqual(HELP[t].cols.flatMap(([c]) => c.split(/,\s*/)).sort(), (await rows(`select name from pragma_table_xinfo('${t}') where hidden = 0 or name in ('shared_nodes', 'edited', 'version', 'any_name', 'address') order by 1`)).flat(), t);
     assert.deepEqual(HELP[t].cols.filter((c) => c[2] === "read").map((c) => c[0]).sort(), read, t);
   }
   assert.deepEqual(META.map(([c]) => c), (await rows("select name from pragma_table_info('meta')")).flat());
@@ -224,9 +224,13 @@ test("most popular first: as every row sorted", async () => {
 test("a row's columns, a nearest's the same and its distance; no size_m2, but names' (#1208)", async () => {
   const near = `nearest('natural=water', (select geom from pois where osm = 'w9001'), 1, 50)`;
   const [p, n] = await Promise.all(["pois where osm = 'w9001'", near].map((t) => sql.query(`select * from ${t}`)));
-  assert.deepEqual(p.columns, ["name", "osm", "tags", "popularity", "lon", "lat", "geom", "shape", "members", "parents", "edited", "version"]);
+  assert.deepEqual(p.columns, ["name", "osm", "tags", "popularity", "lon", "lat", "geom", "shape", "members", "parents"]);
   assert.deepEqual(n.columns, [...p.columns, "distance"]);
   assert.deepEqual(n.rows, [[...p.rows[0], 0]]);
+  // (Its last edit and version, by name: #1376.)
+  const [pe, ne] = await Promise.all(["pois where osm = 'w9001'", near].map((t) => sql.query(`select *, edited, version from ${t}`)));
+  assert.deepEqual(pe.columns, [...p.columns, "edited", "version"]);
+  assert.deepEqual(ne.rows, [[...p.rows[0], 0, ...pe.rows[0].slice(-2)]]);
   const of = "area(shape), osm, lon, popularity, shape, parents";
   const [row] = await rows(`select ${of} from pois where osm = 'w9001'`);
   assert.ok(row[0] > 1e6);
