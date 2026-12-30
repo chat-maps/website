@@ -217,8 +217,7 @@ a.help-try { padding: 3px 12px; font-size: 13px; flex-shrink: 0; border-radius: 
 .help-ex pre { margin: 0; padding: 10px 14px; font: 12.5px/1.55 ui-monospace, monospace; white-space: pre-wrap; }
 .help .kw { color: #7c3aed; } .help .st { color: #047857; } .help .fn { color: #1d4ed8; } .help .cm { color: #6b7280; }
 .help .read { background: #dcfce7; border-radius: 3px; padding: 0 2px; box-shadow: 0 0 0 1px #86efac; }
-.help-split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; margin: 6px 0 14px; }
-.help-anno { margin: 0; padding-left: 22px; color: #374151; }
+.help-anno { margin: 10px 0 14px; padding-left: 22px; color: #374151; }
 .help-anno li { margin: 0 0 10px; }
 .help-anno li::marker { color: #2563eb; font-weight: 700; }
 sup.n { background: #2563eb; color: #fff; border-radius: 50%; font: 600 9px system-ui, sans-serif; padding: 1px 4px; margin-left: 2px; }
@@ -231,7 +230,6 @@ sup.n { background: #2563eb; color: #fff; border-radius: 50%; font: 600 9px syst
   .help-nav h4, .help-nav a small { display: none; }
   .help-nav a { white-space: nowrap; flex-shrink: 0; }
   .help-body { padding: 16px; }
-  .help-split { grid-template-columns: 1fr; }
   /* A column's row: its name and tag on a line, what it is under them. */
   table.help-cols thead { display: none; }
   table.help-cols tr { display: grid; grid-template-columns: auto 1fr; border-bottom: 1px solid #f3f4f6; }

@@ -273,13 +273,12 @@ const legend = () => el("p", "help-legend", `<span class="read">Green</span>: li
     parts.push(el("p", "help-lede", "Instead, your computer uses your query to determine which pieces of data are needed. It fetches those pieces from Furfle and does its own computations to produce the answer. This means it is important to filter your queries so that the least amount of data needs to be fetched."));
     const pre = el("pre", "", highlight(READS.sql).replace(/(&#39;|')cafe'<\/span>(<\/span>)?/, "$&<sup class=\"n\">2</sup>").replace(/Paris, France'<\/span>\)<\/span>/, "$&<sup class=\"n\">3</sup>").replace(/'%coffee%'<\/span>/, "$&<sup class=\"n\">4</sup>").replace('<span class="kw">from</span> pois', '<span class="kw">from</span> <span class="read">pois</span><sup class="n">1</sup>'));
     const ex = card(READS); ex.querySelector("pre").replaceWith(pre);
-    const grid = el("div", "help-split");
-    grid.append(el("ol", "help-anno",
+    // (The example first, then its notes below it.)
+    parts.push(ex, el("ol", "help-anno",
       "<li><b>The table:</b> <a href=\"#\" data-go=\"pois\"><code>pois</code></a> has every feature on the map.</li>" +
       "<li><b>What:</b> a tag picks which features are read: only cafés.</li>" +
       "<li><b>Where:</b> <code>within()</code> (or <code>intersects()</code>) limits results to only those inside of a named administrative boundary. <code>lon</code> and <code>lat</code> ranges can do the same for a box.</li>" +
-      "<li><b>Checked after:</b> other <code>where</code> clauses are evaluated after the data is fetched, they don't help to limit network reads.</li>"), ex);
-    parts.push(grid);
+      "<li><b>Checked after:</b> other <code>where</code> clauses are evaluated after the data is fetched, they don't help to limit network reads.</li>"));
     parts.push(el("p", "help-lede", "Results are streamed until the query is complete or the <a href=\"#\" data-go=\"budget\">configurable data read limit</a> is reached."));
     ROADMAP.forEach(([h, pages]) => {
       const g = el("div", "help-cards help-grid");
