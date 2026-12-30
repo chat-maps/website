@@ -928,7 +928,9 @@ fn rows_of(chunks: &[Tile], at: &[String]) -> Rows {
             let primary = clean(&truthy("name").or_else(|| truthy("brand")).map(|v| v.into_owned()).unwrap_or_else(|| values[0].clone()));
             let kind = kind_of(tile, r);
             let known = (truthy("wikidata").is_some() || truthy("wikipedia").is_some() || truthy("brand:wikidata").is_some()) as u32;
-            let rank = QRANK.get().map_or(0, |q| truthy("wikidata").map_or(0, |w| crate::qrank::qrank_of(q, &w)));
+            // (Its own "@pop" where its tiles say it, so pois' popularity and this agree, in a cut
+            // too: its qrank.csv has only the ranks of what's in its cells, #1483.)
+            let rank = truthy("@pop").and_then(|v| v.parse::<u32>().ok()).unwrap_or_else(|| QRANK.get().map_or(0, |q| truthy("wikidata").map_or(0, |w| crate::qrank::qrank_of(q, &w))));
             if rank > 0 {
                 if let Some(q) = truthy("wikidata").and_then(|w| w.trim().strip_prefix('Q').and_then(|v| v.parse::<u32>().ok())) {
                     let (cx, cy) = cell_xy(p[0], p[1], QRANK_ZOOM);

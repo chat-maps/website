@@ -29,10 +29,23 @@ function spend(n) {
 const rangeOf = (a, b) => (b === null ? {} : { headers: { Range: `bytes=${a}-${b - 1}` } });
 const free = (file, a, b) => !!fetch.kept?.(urlOf(file), rangeOf(a, b));
 
+// At most this many requests at once, each till its body is read; the rest wait their turn. (Of
+// some 1,500 at once Chrome refuses many, net::ERR_INSUFFICIENT_RESOURCES: the query failed. As
+// js/goblin's MAX_REQUESTS and furfle's AT_ONCE.)
+export const MAX_REQUESTS = 32;
+let inFlight = 0;
+const waiting = [];
+const turn = () => (inFlight < MAX_REQUESTS ? void inFlight++ : new Promise((go) => waiting.push(go)));
+const next = () => { const go = waiting.shift(); if (go) go(); else inFlight--; }; // (its place, to the next)
+
 // The bytes [a, b) of a file, or (b null) all of it.
 async function get(file, a, b, signal = stop.signal) {
-  const mine = epoch, id = ++rid, t0 = performance.now(), url = urlOf(file), range = b === null ? "" : `bytes=${a}-${b - 1}`;
-  const say = (m) => { if (mine === epoch) postMessage(m); };
+  const mine = epoch, url = urlOf(file), range = b === null ? "" : `bytes=${a}-${b - 1}`;
+  await turn();
+  let done = () => { done = () => {}; next(); };
+  // (Its query over while it waited: not asked for.)
+  if (signal.aborted) { done(); throw new Error("stopped"); }
+  const id = ++rid, t0 = performance.now(), say = (m) => { if (mine === epoch) postMessage(m); };
   say({ started: { id } });
   let told = false;
   try {
@@ -44,6 +57,7 @@ async function get(file, a, b, signal = stop.signal) {
     const len = Number(res.headers.get("content-length")) || 0;
     if (len) tell(len);
     const body = new Uint8Array(await res.arrayBuffer());
+    done();
     if (range && body.length !== b - a) throw new Error(`${file}: ${body.length} bytes, not the ${b - a} asked for`);
     if (kept) {
       if (!told) tell(body.length);
@@ -56,6 +70,7 @@ async function get(file, a, b, signal = stop.signal) {
     seen.then((t) => say({ settled: { id, bytes: len || t?.encodedBodySize || body.length, cached: !!t && t.transferSize === 0 && t.decodedBodySize > 0 } }));
     return { body, sent: len || body.length };
   } catch (e) {
+    done();
     // (Told of, so counted as begun: then settled, or the page would wait for it.)
     say({ settled: { id, bytes: 0, failed: true } });
     throw signal.aborted && !told ? new Error("stopped") : e;
@@ -121,7 +136,11 @@ function keep(file, a, body) {
 async function readAll(wants) {
   const mine = stop, out = new Array(wants.length), runs = [], whole = new Map();
   const by = new Map();
-  await Promise.all(wants.map(([file, at, n]) => { const c = n !== null && coming.get(file); return c && at + n <= c.n && c.got.catch(() => {}); }));
+  // (Those of them, only: a Promise.all of more than 2^21 never settles in V8, and a query of
+  // the whole planet asks for millions of ranges at once.)
+  const soon = new Set();
+  for (const [file, at, n] of wants) { const c = n !== null && coming.get(file); if (c && at + n <= c.n) soon.add(c.got); }
+  await Promise.all([...soon].map((got) => got.catch(() => {})));
   wants.forEach(([file, at, n], i) => {
     if (n === null) whole.set(file, [...(whole.get(file) || []), i]);
     else if (!(out[i] = had(file, at, at + n))) (by.get(file) || by.set(file, []).get(file)).push([at, at + n, i]);

@@ -31,6 +31,7 @@ mod bench;
 mod area;
 mod blockcols;
 mod build;
+mod builds;
 mod words;
 mod cellparts;
 mod bytes;
@@ -88,12 +89,14 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 use tile::{decode_tile, Str};
 
-/// build.mjs NOISE: tags that say nothing about a feature (geodesk:*: GeoDesk's, on untagged nodes).
+/// Tags that say nothing about a feature: one with no others is left out, and one with others keeps
+/// them all (but geodesk:*, GeoDesk's own, on untagged nodes).
 /// As the regex ^(source|source:.*|.*:source|created_by|tiger:.*|attribution|import_uuid|nhd:.*|
 /// gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*|geodesk:.*)$,
 /// without one (it was ~2% of a build): its `.` is any character but a newline. (check_date*,
-/// fixme, FIXME, note and note:* are kept, for QA queries: +0.4% on Belgium's packs, #679.)
-fn is_noise(k: &str) -> bool {
+/// fixme, FIXME, note and note:* are kept, for QA queries: +0.4% on Belgium's packs, #679.
+/// And generator:source and plant:source, disused:… too: what it runs on, not where a tag's from, #1449.)
+pub(crate) fn is_noise(k: &str) -> bool {
     const EXACT: [&str; 4] = ["source", "created_by", "attribution", "import_uuid"];
     const PREFIX: [&str; 12] = ["source:", "tiger:", "nhd:", "gnis:", "canvec:", "geobase:", "lacounty:", "yh:", "osak:", "ref:bag", "massgis:", "geodesk:"];
     if EXACT.contains(&k) {
@@ -102,7 +105,7 @@ fn is_noise(k: &str) -> bool {
     if PREFIX.iter().any(|p| k.strip_prefix(p).is_some_and(|rest| !rest.contains('\n'))) {
         return true;
     }
-    k.strip_suffix(":source").is_some_and(|rest| !rest.contains('\n'))
+    k.strip_suffix(":source").is_some_and(|rest| !rest.contains('\n') && !matches!(rest.rsplit(':').next(), Some("generator" | "plant")))
 }
 
 #[cfg(test)]
@@ -111,13 +114,15 @@ fn noise() -> &'static regex::Regex {
     R.get_or_init(|| regex::Regex::new(r"^(source|source:.*|.*:source|created_by|tiger:.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*|geodesk:.*)$").unwrap())
 }
 
-/// build.mjs clean: the tags without noise, or None when none are left.
+/// A feature's tags, all but GeoDesk's own, or None when they're all noise.
 fn clean(tags: &tile::Tags) -> Option<build::Tags> {
-    let out: build::Tags = tags.iter().filter(|(k, _)| is_tag(k)).cloned().collect();
-    if out.is_empty() { None } else { Some(out) }
+    if !tags.iter().any(|(k, _)| is_tag(k)) {
+        return None;
+    }
+    Some(tags.iter().filter(|(k, _)| !k.is_empty() && junctions::is_tag(k)).cloned().collect())
 }
 
-/// A key kept once cleaned?
+/// A key that says something of its feature?
 fn is_tag(k: &str) -> bool {
     !k.is_empty() && !is_noise(k)
 }
@@ -324,6 +329,11 @@ pub fn main(args: Vec<String>) {
         edits::run(&args[2..]);
         return;
     }
+    // (Which planet to build next, and which old ones to delete: the workflows'.)
+    if args.len() >= 2 && args[1] == "builds" {
+        builds::run(&args[2..]);
+        return;
+    }
     if args.len() == 2 && args[1] == "bench" {
         bench::run();
         return;
@@ -378,7 +388,7 @@ pub fn main(args: Vec<String>) {
         std::process::exit(2);
     }
     if args.len() != 3 {
-        eprintln!("usage: goblin-rs GOB OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs hashes PACKS_DIR NAMES_DIR OUT, or: goblin-rs edit SIDECAR_DIR OUTDIR EDIT, or: goblin-rs churn WORK WORK..., or: goblin-rs cellparts GOBLIN_DIR, or: goblin-rs reach GOBLIN_DIR, or: goblin-rs dicts SAMPLES OUT, or: goblin-rs points GOB, or: goblin-rs bench)");
+        eprintln!("usage: goblin-rs GOB OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs hashes PACKS_DIR NAMES_DIR OUT, or: goblin-rs edit SIDECAR_DIR OUTDIR EDIT, or: goblin-rs churn WORK WORK..., or: goblin-rs cellparts GOBLIN_DIR, or: goblin-rs reach GOBLIN_DIR, or: goblin-rs dicts SAMPLES OUT, or: goblin-rs points GOB, or: goblin-rs builds next|old …, or: goblin-rs bench)");
         std::process::exit(2);
     }
     let (gob_path, out_dir) = (&args[1], &args[2]);
@@ -820,6 +830,13 @@ mod tests {
         for k in &keys {
             assert_eq!(is_noise(k), noise().is_match(k), "{k:?}");
         }
+        // What a generator or a plant runs on is kept (#1449), whatever's become of it.
+        for k in ["generator:source", "plant:source", "disused:generator:source", "was:plant:source"] {
+            assert!(!is_noise(k), "{k}");
+        }
+        for k in ["generator:output:source", "xplant:source", "plant:name:source", "source:generator:source"] {
+            assert!(is_noise(k), "{k}");
+        }
         // QA's tags are kept (#679).
         for k in ["check_date", "check_date:opening_hours", "fixme", "FIXME", "note", "note:en"] {
             assert!(!is_noise(k), "{k}");
@@ -836,6 +853,15 @@ mod tests {
         }
         let pier = t(&[("man_made", "pier"), ("geodesk:duplicate", "yes")]);
         assert_eq!(clean(&pier).unwrap(), v(&[("man_made", "pier")]));
+    }
+
+    // A feature with something to say keeps every tag; one with only noise is left out.
+    #[test]
+    fn noise_kept_beside_other_tags() {
+        let v = |kv: &[(&str, &str)]| -> Vec<(Str, Str)> { kv.iter().map(|(k, v)| (Str::from(*k), Str::from(*v))).collect() };
+        let road = v(&[("highway", "residential"), ("source", "survey"), ("tiger:reviewed", "no"), ("maxspeed:source", "sign"), ("created_by", "JOSM")]);
+        assert_eq!(clean(&std::sync::Arc::new(road.clone())).unwrap(), road);
+        assert!(clean(&std::sync::Arc::new(road[1..].to_vec())).is_none());
     }
 
     #[test]

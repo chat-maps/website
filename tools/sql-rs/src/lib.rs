@@ -252,6 +252,9 @@ impl Sql {
         let sql = near.as_deref().unwrap_or(sql);
         let both = hidden::shares_either_way(sql).filter(|s| self.0.prepare(s).is_ok());
         let sql = both.as_deref().unwrap_or(sql);
+        // (An order by a rounded size, as by the size: biggest first, from pois.)
+        let sized = hidden::sorted_by_size(sql).filter(|s| self.0.prepare(s).is_ok());
+        let sql = sized.as_deref().unwrap_or(sql);
         // (A count of many rows, not a row at a time: but where SQLite wants to see them.)
         let sum = tagsql::count_as_sum(sql).or_else(|| tagsql::counts_by_tags(sql)).filter(|s| self.0.prepare(s).is_ok());
         if let Some(sum) = sum {
@@ -306,6 +309,7 @@ impl Sql {
                 ran = sql;
             }
         }
+        self.2.alike.store(tagsql::rows_alike(&ran), Relaxed);
         // (An area(shape) still to be told of a shape: a whole one, then.)
         if self.2.givens.load(Relaxed) && ![&asked, &ran].into_iter().any(|s| tagsql::shapes_only_given(s)) {
             self.2.givens.store(false, Relaxed);

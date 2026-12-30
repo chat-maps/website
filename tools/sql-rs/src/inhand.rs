@@ -22,8 +22,9 @@ pub enum Huge {
 #[derive(Clone)]
 pub struct Block {
     pub raw: Arc<Vec<u8>>,
-    /// For its records' metadata (lastedit.rs).
+    /// For its records' metadata (lastedit.rs); and where it starts (Tile's at).
     pub src: u64,
+    pub at: u64,
     pub huge: Huge,
 }
 
@@ -102,7 +103,7 @@ mod tests {
 
     fn block(src: u64, ids: &[(u8, i64)]) -> Block {
         let recs: Vec<Rec> = ids.iter().map(|&(t, id)| Rec { t, id, tags: vec![("ref".into(), "7".into()), ("name".into(), "x".into())], p: Some([1.0, 43.0]), b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None, pa: None, j: None }).collect();
-        Block { raw: Arc::new(encode(&recs.iter().collect::<Vec<_>>())), src, huge: Huge::Listed(Value::Null) }
+        Block { raw: Arc::new(encode(&recs.iter().collect::<Vec<_>>())), src, at: 0, huge: Huge::Listed(Value::Null) }
     }
     fn src(h: &mut InHand, t: u8, id: i64) -> Option<u64> {
         h.find(t, id).map(|b| b.src)

@@ -26,6 +26,18 @@ pub fn millis(raw: i64) -> i64 {
     if raw.abs() < 100_000_000_000 { raw * 1000 } else { raw }
 }
 
+/// A GOB's timestamp, in milliseconds, by its first bytes alone (for builds.rs, before it's downloaded).
+pub fn dated(h: &[u8]) -> Result<i64, String> {
+    if h.len() < 48 || u32le(h, 0) != MAGIC {
+        return Err("GOB: not a Geo-Object Bundle (bad magic)".into());
+    }
+    let major = u16le(h, 4);
+    if major != 2 {
+        return Err(format!("GOB: unsupported format version {major}"));
+    }
+    Ok(millis(i64::from_le_bytes(h[40..48].try_into().unwrap())))
+}
+
 #[cfg(test)]
 mod millis_tests {
     use super::millis;
@@ -83,18 +95,12 @@ impl Archive {
         let file = File::open(path).map_err(|e| format!("{path}: {e}"))?;
         let mut h = vec![0u8; HEADER_SIZE];
         file.read_exact_at(&mut h, 0).map_err(|e| e.to_string())?;
-        if u32le(&h, 0) != MAGIC {
-            return Err("GOB: not a Geo-Object Bundle (bad magic)".into());
-        }
-        let major = u16le(&h, 4);
-        if major != 2 {
-            return Err(format!("GOB: unsupported format version {major}"));
-        }
+        let timestamp = dated(&h)?;
         let header = Header {
             guid: h[8..24].iter().map(|b| format!("{b:02x}")).collect(),
             tile_count: u32le(&h, 28),
             revision: u32le(&h, 36),
-            timestamp: millis(i64::from_le_bytes(h[40..48].try_into().unwrap())),
+            timestamp,
             metadata_chunk_size: u32le(&h, 48),
         };
         let n = header.tile_count as usize;

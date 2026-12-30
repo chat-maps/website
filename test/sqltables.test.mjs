@@ -113,6 +113,31 @@ test("a count for each value of a tag: SQLite's, its rows counted here or there 
   }
 });
 
+test("within so many metres of something fixed, however it's said: SQLite's rows, read by a circle (#1452)", async () => {
+  const [[at]] = await rows("select geom from pois where osm = (select min(osm) from pois where " + BOX + " and tags ->> 'amenity' is not null)");
+  for (const m of [0, 60, 900, 50000]) for (const [from, y] of [["pois p", `'${at}'`], ["pois p, c", "c.g"], ["pois p", "(select g from c)"], ["pois p", `around('${at}', 50)`]]) {
+    for (const on of [`dwithin(p.geom, ${y}, ${m})`, `dwithin(${y}, p.geom, ${m})`, `distance(p.geom, ${y}) < ${m}`]) {
+      const q = `with c as (select '${at}' as g) select p.osm from ${from} where p.tags ->> 'amenity' is not null and ${on} order by 1`;
+      assert.deepEqual(await rows(q), await rows(q.replace(on, `+(${on})`)), q);
+    }
+  }
+});
+
+test("shapes within so many metres of a point or a shape: SQLite's rows, read by a circle (#1453)", async () => {
+  const [[at]] = await rows("select geom from pois where osm = (select min(osm) from pois where " + BOX + " and tags ->> 'amenity' is not null)");
+  let some = 0;
+  for (const m of [0, 60, 900, 50000]) for (const on of [`dwithin(p.shape, '${at}', ${m})`, `distance('${at}', p.shape) < ${m}`, `dwithin(p.shape, b.geom, ${m})`, `dwithin(b.shape, p.shape, ${m})`]) {
+    const q = `select p.osm from pois p where p.lat between -90 and 90 and ${on.includes("b.") ? `exists (select 1 from pois b where b.tags ->> 'amenity' = 'townhall' and ${on})` : on} order by 1`;
+    const got = await rows(q);
+    assert.deepEqual(got, await rows(q.replace(on, `+(${on})`)), q);
+    some += got.length;
+  }
+  assert.ok(some > 0);
+  // (A line of 20 degrees, told by the latitude halfway: what's 102 m off is 86, so the circle's wider.)
+  const l = JSON.stringify({ type: "LineString", coordinates: [[10, 40], [10, 60]] }), p = JSON.stringify({ type: "Point", coordinates: [10.0012, 40] });
+  assert.deepEqual(await rows(`select dwithin('${l}', '${p}', 100), intersects('${l}', around('${p}', 100 * 2 + 1)), intersects('${l}', around('${p}', 101))`), [[1, 1, 0]]);
+});
+
 test("a join by distance: SQLite's pairs, read by a circle or in a place (#1211); within() of a shape is an error (#1212)", async () => {
   const of = (t) => `${t}.lon between -180 and 180 and ${t}.lat between -90 and 90 and ${t}.tags ->> 'amenity' is not null`;
   for (const m of [0, 60, 900, 50000]) {
@@ -306,6 +331,20 @@ test("members and parents, both ways", async () => {
   const members = JSON.parse((await rows("select members from pois where osm = 'r7'"))[0][0]);
   assert.deepEqual([members.length, members[0]], [10, { osm: "w3001", role: "start" }]);
   assert.deepEqual(await rows("select m.osm from pois r, json_each(r.members) j, pois m where r.osm = 'r7' and m.osm = j.value ->> 'osm' order by 1"), Array.from({ length: 10 }, (_, i) => [`w${3001 + i}`]).sort());
+});
+
+test("tile: where a row was read from, its tile as zoom/column/row; not in a select * (#1461)", async () => {
+  const tiles = [{ tip: 1, zoom: 8, bbox: TILE, records: [node(1, { amenity: "cafe" }, -80.495, 43.4), node(2, { shop: "bakery" }, -80.49, 43.41)] }];
+  const b = await served(tiles), q = await openSql({ goblin: b.url, names: `${b.url}/names`, cache: 0 });
+  try {
+    const got = (await q.query("select osm, tile from pois where lat > 0 order by 1")).rows;
+    assert.deepEqual(got.map((r) => r[0]), ["n1", "n2"]);
+    assert.match(got[0][1], /^8\/\d+\/\d+$/);
+    assert.equal(got[1][1], got[0][1]);
+    assert.deepEqual((await q.query("select tile, count(*) from pois where lat > 0 group by tile")).rows, [[got[0][1], 2]]);
+    assert.deepEqual((await q.query("select osm from pois where lat > 0 and tile = :t order by 1", { params: { t: got[0][1] } })).rows, [["n1"], ["n2"]]);
+    assert.ok(!(await q.query("select * from pois where osm = 'n1'")).columns.includes("tile"));
+  } finally { await q.close(); b.close(); }
 });
 
 test("shared_nodes: those another feature has too, the same point in each; not in a select * (#1283)", async () => {

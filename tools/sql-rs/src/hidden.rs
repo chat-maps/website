@@ -228,6 +228,10 @@ const TAKES: &[&str] = &["pois"];
 /// Each dwithin(a.geom, b.geom, 100) that a where or an on asks, with a circle round the one that
 /// the other is in, a little wider: a join reads what's near, and dwithin still says (#1211).
 /// The other may be a shape (b.shape, a river's): what's within so many metres of it (#1271).
+/// Or it's what's no row's of that table: a shape as it's written, a parameter, another table's
+/// column, a (select …), a function of those (#1452).
+/// Of a table's shape, what of its shapes a circle of twice the metres meets (#1453): distance() is by
+/// the latitude midway up both, so of a long one it may say as little as half what it is.
 /// And each distance(a.geom, b.geom) < 100, <= 100, or 100 > it, the same (#1394). (is_text: whether a
 /// parameter's value is text, that every distance is under: no circle for that.)
 pub fn near_as_circle(sql: &str, is_text: impl Fn(&str) -> bool) -> Option<String> {
@@ -244,8 +248,25 @@ pub fn near_as_circle(sql: &str, is_text: impl Fn(&str) -> bool) -> Option<Strin
         let col = |i: usize| {
             let to = if op(ks.get(i + 1), ".") { i + 2 } else { i };
             let k = ks.get(to).filter(|k| is_name(Some(k)) && ["geom", "shape"].contains(&&*bare(k)))?;
-            Some((&sql[ks[i].at..k.end], bare(k) == "geom", q.table_of(i, to), to + 1, (to > i).then(|| bare(&ks[i]))))
+            // (A bare one beside other tables is of the one that has it: another with one too is an error.)
+            let of = if to > i { q.table_of(i, to) } else {
+                let (bracket, at) = q.select_of(i);
+                let has = if bare(k) == "geom" { POINTS } else { TAKES };
+                q.sources(bracket, at).and_then(|mut l| { if l.len() > 1 { l.retain(|s| has.contains(&&*s.table)); } (l.len() == 1).then(|| (l.remove(0).table, true)) })
+            };
+            Some((&sql[ks[i].at..k.end], bare(k) == "geom", of, to + 1, (to > i).then(|| bare(&ks[i]))))
         };
+        // (Or what's another's, as a column's said, up to the comma or bracket after it.)
+        let side = |i: usize| col(i).filter(|c| op(ks.get(c.3), ",") || op(ks.get(c.3), ")")).or_else(|| {
+            // (The bracket that shuts the one it's in is outside it.)
+            let end = (i..b).find(|&j| q.up[j] == q.up[i] && op(ks.get(j), ",") || q.up[i].is_some_and(|u| j > u && q.up[j] == q.up[u]) && op(ks.get(j), ")"))?;
+            let one = end == i + 1 && (matches!(ks[i].t, K::Str | K::Param) || is_name(ks.get(i)));
+            let column = end == i + 3 && is_name(ks.get(i)) && op(ks.get(i + 1), ".") && is_name(ks.get(i + 2));
+            let select = op(ks.get(i), "(") && is_word(ks.get(i + 1), &["select"]) && q.up[end - 1] == q.up[i];
+            // (around('…', 5): of no column.)
+            let made = is_name(ks.get(i)) && op(ks.get(i + 1), "(") && op(ks.get(end - 1), ")") && (i..end).all(|j| !is_name(ks.get(j)) || op(ks.get(j + 1), "("));
+            (one || column || select || made).then(|| (&sql[ks[i].at..ks[end - 1].end], false, None, end, column.then(|| bare(&ks[i]))))
+        });
         let near = (|| {
             // (100 > distance(…): it's after the >.)
             let turned = op(ks.get(a + 1), ">") || op(ks.get(a + 1), ">=");
@@ -254,8 +275,8 @@ pub fn near_as_circle(sql: &str, is_text: impl Fn(&str) -> bool) -> Option<Strin
             if !(by_distance || !turned && is_word(ks.get(f), &["dwithin"])) || !op(ks.get(f + 1), "(") {
                 return None;
             }
-            let (x, geom_x, of_x, i, by_x) = col(f + 2)?;
-            let (y, geom_y, of_y, j, by_y) = col(i + 1).filter(|_| op(ks.get(i), ","))?;
+            let (x, geom_x, of_x, i, by_x) = side(f + 2)?;
+            let (y, geom_y, of_y, j, by_y) = side(i + 1).filter(|_| op(ks.get(i), ","))?;
             // (Its metres, and where the condition ends.)
             let (m, end) = if !by_distance {
                 (j + 1, if op(ks.get(j), ",") && op(ks.get(j + 2), ")") { j + 3 } else { return None })
@@ -269,15 +290,16 @@ pub fn near_as_circle(sql: &str, is_text: impl Fn(&str) -> bool) -> Option<Strin
                 return None;
             }
             // (One row's own two: none's the other's.)
-            if x == y || by_x == by_y {
+            if x == y || by_x == by_y && (by_x.is_some() || col(f + 2).is_some() && col(i + 1).is_some()) {
                 return None;
             }
-            // (Of a point's: a table's geom is a point.)
-            let point = |geom: bool, of: &Option<(String, bool)>| geom && of.as_ref().is_some_and(|o| POINTS.contains(&&*o.0));
-            let round = |x: &str, y: &str| format!("within({y}, around({x}, {} * 1.001 + 1)) and ", m.s);
-            // (A circle round the other, or what's near its shape, for a table that takes within().)
-            let each = [(point(geom_y, &of_y), &of_y, round(x, y)), (point(geom_x, &of_x), &of_x, round(y, x))];
-            Some(each.into_iter().filter(|(p, of, _)| *p && of.as_ref().is_some_and(|(t, own)| *own && TAKES.contains(&&**t))).map(|e| e.2).collect::<String>())
+            // (A circle round the other, or what's near its shape, for a table of this select's that takes it.)
+            let round = |x: &str, geom: bool, of: &Option<(String, bool)>, y: &str| match of {
+                Some((t, true)) if TAKES.contains(&&**t) && geom => format!("within({x}, around({y}, {} * 1.001 + 1)) and ", m.s),
+                Some((t, true)) if TAKES.contains(&&**t) => format!("intersects({x}, around({y}, {} * 2 + 1)) and ", m.s),
+                _ => String::new(),
+            };
+            Some(round(y, geom_y, &of_y, x) + &round(x, geom_x, &of_x, y))
         })();
         if let Some(near) = near.filter(|n| !n.is_empty()) {
             out += &sql[done..ks[a].at];
@@ -409,6 +431,122 @@ pub fn hidden(sql: &str) -> Option<(String, Vec<String>)> {
     (from > 0).then(|| (out + &sql[from..], keys))
 }
 
+/// An order by a size rounded or scaled (round(area(shape)), line_length(shape) / 1000, or the
+/// alias of one in its select), as by the size itself: the same order, and one pois can give,
+/// biggest first, so a limit reads less. (Ties of the rounded may come in another order.)
+pub fn sorted_by_size(sql: &str) -> Option<String> {
+    let ks = tokens(sql);
+    let mut depth = Vec::with_capacity(ks.len());
+    let mut d = 0i32;
+    for k in &ks {
+        if op(Some(k), ")") {
+            d -= 1;
+        }
+        depth.push(d);
+        if op(Some(k), "(") {
+            d += 1;
+        }
+    }
+    let mut out: Vec<(usize, usize, String)> = Vec::new();
+    for i in 0..ks.len().saturating_sub(1) {
+        if !(is_word(ks.get(i), &["order"]) && is_word(ks.get(i + 1), &["by"])) {
+            continue;
+        }
+        let d = depth[i];
+        // (Its select: the nearest before it, at its depth; none of a compound's.)
+        let Some(s) = (0..i).rev().take_while(|&j| depth[j] >= d).find(|&j| depth[j] == d && is_word(ks.get(j), &["select"])) else { continue };
+        if (s..i).any(|j| depth[j] == d && is_word(ks.get(j), &["union", "except", "intersect"])) {
+            continue;
+        }
+        let from = (s + 1..i).find(|&j| depth[j] == d && is_word(ks.get(j), &["from"])).unwrap_or(i);
+        let mut aliases: Vec<(String, &str)> = Vec::new();
+        for item in split(&ks, &depth, s + 1, from, d) {
+            let t = &ks[item.0..item.1];
+            let (expr, name) = match t {
+                [e @ .., a, n] if is_word(Some(a), &["as"]) && is_name(Some(n)) => (e, n),
+                [e @ .., n] if e.len() > 1 && is_name(Some(n)) && op(e.last(), ")") => (e, n),
+                _ => continue,
+            };
+            if let Some(b) = size_of(expr) {
+                aliases.push((bare(name), &sql[expr[b.0].at..expr[b.1].end]));
+            }
+        }
+        let end = (i + 2..ks.len()).find(|&j| depth[j] < d || depth[j] == d && (is_word(ks.get(j), &["limit", "offset"]) || op(ks.get(j), ";"))).unwrap_or(ks.len());
+        for item in split(&ks, &depth, i + 2, end, d) {
+            let stop = (item.0..item.1).find(|&j| depth[j] == d && is_word(ks.get(j), &["asc", "desc", "nulls", "collate"])).unwrap_or(item.1);
+            let t = &ks[item.0..stop];
+            let to = match t {
+                [n] if is_name(Some(n)) => aliases.iter().filter(|a| a.0 == bare(n)).map(|a| a.1).next().map(String::from),
+                _ => size_of(t).map(|b| sql[t[b.0].at..t[b.1].end].to_string()),
+            };
+            if let (Some(to), Some(first), Some(last)) = (to, t.first(), t.last()) {
+                out.push((first.at, last.end, to));
+            }
+        }
+    }
+    if out.is_empty() {
+        return None;
+    }
+    let mut sql = sql.to_string();
+    for (a, b, to) in out.into_iter().rev() {
+        sql.replace_range(a..b, &to);
+    }
+    Some(sql)
+}
+/// A list's items, split by its commas at a depth, as token ranges.
+fn split(ks: &[Token], depth: &[i32], from: usize, to: usize, d: i32) -> Vec<(usize, usize)> {
+    let mut out = Vec::new();
+    let mut a = from;
+    for (j, (k, &at)) in ks.iter().zip(depth).enumerate().take(to).skip(from) {
+        if at == d && op(Some(k), ",") {
+            out.push((a, j));
+            a = j + 1;
+        }
+    }
+    if a < to {
+        out.push((a, to));
+    }
+    out
+}
+/// If the expression is a pois size, area(shape) or line_length(shape), rounded, cast, or times
+/// or over a positive number: that size's call, as its first and last token.
+fn size_of(t: &[Token]) -> Option<(usize, usize)> {
+    let close = |from: usize| {
+        let mut d = 0;
+        (from..t.len()).find(|&j| {
+            if op(t.get(j), "(") { d += 1 } else if op(t.get(j), ")") { d -= 1 }
+            d == 0
+        })
+    };
+    match t {
+        [f, o, rest @ .., c] if op(Some(o), "(") && op(Some(c), ")") && close(1) == Some(t.len() - 1) => {
+            let name = bare(f);
+            if name == "area" || name == "line_length" {
+                // (Its shape: shape, or a table's.)
+                return matches!(rest, [s] if bare(s) == "shape")
+                    .then_some(())
+                    .or_else(|| matches!(rest, [q, dot, s] if is_name(Some(q)) && op(Some(dot), ".") && bare(s) == "shape").then_some(()))
+                    .map(|_| (0, t.len() - 1));
+            }
+            let inner = match name.as_str() {
+                "round" => match rest {
+                    [e @ .., comma, n] if op(Some(comma), ",") && n.t == K::Num => e,
+                    e => e,
+                },
+                "cast" => match rest {
+                    [e @ .., a, ty] if is_word(Some(a), &["as"]) && is_word(Some(ty), &["integer", "int", "real"]) => e,
+                    _ => return None,
+                },
+                _ => return None,
+            };
+            size_of(inner).map(|(a, b)| (a + 2, b + 2))
+        }
+        [e @ .., o, n] if (op(Some(o), "/") || op(Some(o), "*")) && n.t == K::Num && n.s.parse::<f64>().is_ok_and(|v| v > 0.0) => size_of(e),
+        [o, e @ .., c] if op(Some(o), "(") && op(Some(c), ")") => size_of(e).map(|(a, b)| (a + 1, b + 1)),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -468,13 +606,41 @@ mod tests {
             ("select 1 from pois a, pois b where a.lat > 1 and ~100 >= distance(a.geom, b.geom)", format!("{ab}{ba}")),
             ("select 1 from names a, pois b where ~100 > distance(a.geom, b.geom)", ab.to_string()),
             ("select 1 from pois a where exists (select 1 from pois where ~distance(a.geom, geom) < :m)", "within(geom, around(a.geom, :m * 1.001 + 1)) and ".into()),
-            ("select 1 from pois a, pois b where ~dwithin(a.geom, b.shape, 100)", "within(a.geom, around(b.shape, 100 * 1.001 + 1)) and ".into()),
+            ("select 1 from pois a, pois b where ~dwithin(a.geom, b.shape, 100)", "intersects(b.shape, around(a.geom, 100 * 2 + 1)) and within(a.geom, around(b.shape, 100 * 1.001 + 1)) and ".into()),
+            ("select 1 from pois a where exists (select 1 from pois b where ~dwithin(b.shape, a.geom, 100))", "intersects(b.shape, around(a.geom, 100 * 2 + 1)) and ".into()),
+            ("select 1 from pois a, pois b where ~distance(a.shape, b.shape) < 100", "intersects(b.shape, around(a.shape, 100 * 2 + 1)) and intersects(a.shape, around(b.shape, 100 * 2 + 1)) and ".into()),
+            ("select 1 from pois where ~dwithin(shape, '…', :m)", "intersects(shape, around('…', :m * 2 + 1)) and ".into()),
+            ("with c as (select '…' as g) select 1 from pois, c where ~dwithin(shape, c.g, 100)", "intersects(shape, around(c.g, 100 * 2 + 1)) and ".into()),
             ("select 1 from pois a, (select shape as geom from pois) b where ~dwithin(a.geom, b.geom, 100)", ba.to_string()),
             ("with river as (select shape from pois where osm = 'r1') select d.osm from pois d, river r where d.tags ->> 'waterway' = 'dam' and ~dwithin(d.geom, r.shape, 100)", "within(d.geom, around(r.shape, 100 * 1.001 + 1)) and ".into()),
         ] {
             assert_eq!(near_as_circle(&q.replace('~', ""), |_| false).unwrap(), q.replace('~', &to), "{q}");
         }
+        // (Of something fixed, or a column called anything, #1452.)
+        for (q, y) in [
+            ("select 1 from pois where tags ->> 'a' = 'b' and ~dwithin(geom, Y, 100)", "'{\"type\":\"Point\",\"coordinates\":[1,2]}'"),
+            ("select 1 from pois where ~dwithin(Y, geom, 100)", ":at"),
+            ("select 1 from pois where ~distance(geom, Y) < 100", ":at"),
+            ("select 1 from pois p where ~100 >= distance(Y, p.geom)", "json_object('type', 'Point', 'coordinates', json_array(1, :y))"),
+            ("select 1 from pois where ~dwithin(geom, Y, 100)", "(select shape from pois where osm = 'w1')"),
+            ("with c as (select '…' as g) select 1 from pois p, c where ~dwithin(p.geom, Y, 100)", "c.g"),
+            ("with c as (select '…' as g) select 1 from pois, c where ~dwithin(geom, Y, 100)", "c.g"),
+            ("with c as (select '…' as g) select 1 from pois join c on ~dwithin(geom, Y, 100)", "g"),
+            ("select 1 from pois where ~dwithin(geom, Y, 100)", "outline('Rome')"),
+        ] {
+            let x = if q.contains("p.geom") { "p.geom" } else { "geom" };
+            assert_eq!(near_as_circle(&q.replace('~', "").replace('Y', y), |_| false), Some(q.replace('~', &format!("within({x}, around(Y, 100 * 1.001 + 1)) and ")).replace('Y', y)), "{q} {y}");
+        }
         for q in [
+            "select 1 from pois where dwithin(geom, centroid(shape), 100)",
+            "select 1 from pois p where dwithin(p.geom, p.tags, 100)",
+            "select 1 from names where dwithin(shape, '…', 100)",
+            "select 1 from names where dwithin(geom, '…', 100)",
+            "select 1 from pois a, pois b where dwithin(geom, '…', 100)",
+            "select 1 from pois where dwithin(geom, '…' || '…', 100)",
+            "select 1 from pois where dwithin('…', '…', 100)",
+            "select 1 from pois where dwithin(geom, 100)",
+            "select 1 from pois where dwithin(",
             "select 1 from pois a, pois b where not dwithin(a.geom, b.geom, 100)",
             "select 1 from pois a, pois b where dwithin(a.geom, b.geom, 100) or a.lat > 1",
             "select 1 from pois a, pois b where dwithin(a.geom, b.geom, 100) = 0",
@@ -522,6 +688,27 @@ mod tests {
             ("select distance(a.shape, b.shape), dwithin(a.geom, b.shape, 5) from pois a, pois b", "select distance(a._shape_bin, b._shape_bin), dwithin(a.geom, b._shape_bin, 5) from pois a, pois b", ""),
         ] {
             assert_eq!(hidden(q), Some((to.into(), keys.split_whitespace().map(String::from).collect())), "{q}");
+        }
+    }
+    #[test]
+    fn a_rounded_or_scaled_size_is_sorted_by_as_the_size() {
+        for (sql, to) in [
+            ("select round(area(shape)) as m2 from pois order by m2 desc limit 10", "select round(area(shape)) as m2 from pois order by area(shape) desc limit 10"),
+            ("select name, round(area(p.shape) / 1000000, 2) km2 from pois p order by km2 desc", "select name, round(area(p.shape) / 1000000, 2) km2 from pois p order by area(p.shape) desc"),
+            ("select line_length(shape) / 1000 as km from pois order by round(line_length(shape) / 1000), name", "select line_length(shape) / 1000 as km from pois order by line_length(shape), name"),
+            ("select cast(area(shape) as integer) a from pois order by a", "select cast(area(shape) as integer) a from pois order by area(shape)"),
+            ("select area(shape) m2 from pois order by m2", "select area(shape) m2 from pois order by area(shape)"),
+        ] {
+            assert_eq!(sorted_by_size(sql).as_deref(), Some(to), "{sql}");
+        }
+        for sql in [
+            "select round(area(shape)) m2 from pois order by -m2",
+            "select area(shape) * -1 m2 from pois order by m2",
+            "select round(distance(geom, geom)) m from pois order by m",
+            "with x as (select round(area(shape)) m2 from pois) select * from x order by m2",
+            "select round(area(shape)) m2 from pois union select 1 order by m2",
+        ] {
+            assert_eq!(sorted_by_size(sql), None, "{sql}");
         }
     }
     #[test]

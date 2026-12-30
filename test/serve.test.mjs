@@ -14,10 +14,9 @@ test("serve: a build's files by range, and a cut's only where it has them", asyn
   writeFileSync(join(dir, "kw/tiles.0.pack"), Buffer.from(Array.from({ length: 1000 }, (_, i) => i % 256)));
   writeFileSync(join(dir, "kw/index.json"), "{}");
   writeFileSync(join(dir, "kw/region.json"), JSON.stringify({ files: { "tiles.0.pack": [[100, 200]] } }));
-  const port = 20000 + Math.floor(Math.random() * 20000);
-  const server = spawn(process.execPath, [new URL("../tools/serve.mjs", import.meta.url).pathname, String(port), "--goblins", dir], { stdio: ["ignore", "pipe", "inherit"] });
+  const server = spawn(process.execPath, [new URL("../tools/serve.mjs", import.meta.url).pathname, "0", "--goblins", dir], { stdio: ["ignore", "pipe", "inherit"] });
   try {
-    await once(server.stdout, "data");
+    const port = /localhost:(\d+)/.exec((await once(server.stdout, "data"))[0])[1];
     const at = (path, range) => fetch(`http://localhost:${port}${path}`, range ? { headers: { Range: range } } : {});
     const r = await at("/goblins/kw/tiles.0.pack", "bytes=150-159");
     assert.equal(r.status, 206);

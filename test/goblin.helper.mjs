@@ -101,9 +101,10 @@ export async function serving(dir) {
 }
 /** These records (one tile, or several: [{ tip, zoom, bbox, records }]) built, published and
  *  served, for the SQL engine to read as it does the live build: { url, dir, asked (paths),
- *  sent (bytes), close }. kinds: with the by-kind copy; names: with a name index,
+ *  sent (bytes), close }. kinds: with the by-kind copy; tagix: with the
+ *  complete tag index; names: with a name index,
  *  { bbox, crossings: [[lon, lat, street, …]] }; qrank: that file's text. */
-export async function served(tiles, { kinds = true, names = false, qrank = null, env = {} } = {}) {
+export async function served(tiles, { kinds = true, tagix = false, names = false, qrank = null, env = {} } = {}) {
   const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
@@ -116,6 +117,7 @@ export async function served(tiles, { kinds = true, names = false, qrank = null,
   const opts = { env: { ...process.env, JOBS: "1", QRANK: qrank ? join(dir, "qrank.csv") : "", ...env }, stdio: "ignore" };
   goblin(["themed", join(dir, "src"), out], opts);
   if (kinds) goblin(["kinds", join(dir, "src"), out], opts);
+  if (tagix) goblin(["tagix", out], opts);
   await published(out);
   if (names) writeFileSync(join(dir, "crossings.tsv"), names.crossings.map(([x, y, ...streets]) => [xFromLon(x), yFromLat(y), ...streets].join("\t") + "\n").join(""));
   if (names) goblin(["names", out, join(out, "names")], { ...opts, env: { ...opts.env, QRANK: qrank ? join(dir, "qrank.csv") : "none", AREAS: "", CROSSINGS: join(dir, "crossings.tsv"), BBOX: names.bbox.join(",") } });

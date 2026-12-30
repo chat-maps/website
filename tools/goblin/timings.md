@@ -7,6 +7,59 @@ What a planet build with `tools/goblin/pipeline.sh planet` costs, step by step, 
 
 Each build's record (`tools/goblin/baseline.sh`: its logs, index files, output sizes, machine and commit) is uploaded to `goblin-baselines/NAME`: https://files.furfle.com/site/goblin-baselines/planet-YYYYMMDD/.
 
+## 2026-12-30a: relations' members, points of interest in small blocks, room to spare on a runner
+
+A full build, name index included, on a planet a day newer than 2026-12-29a's (OSM revision 125322, from 125298), so its sizes compare code with code only roughly. The changes to the build since 2026-12-29a:
+- Tiles (goblin-17): points of interest in 16 kB blocks by where they are (PR 1448).
+- New in its output: `members.*`, where each relation's members are (PR 1445).
+- The by-kind directory's pieces are binary, not JSON (PR 1442).
+- Less disk and memory in themed (PR 1425) and in names (PR 1427).
+- In the word index, a word after an apostrophe is a word too (PR 1443).
+
+**Its machine is the same kind as 2026-12-29a's, and as fast in its checks,** so its times compare with 2026-12-29a's, but not to the last few percent: build, whose own code didn't change, took 6% less.
+
+- **Machine:** GitHub's free ARM runner (`ubuntu-24.04-arm`), as for 2026-12-29a. At the start one core took 0.313 s for the trig check, and every core 0.315 s; at the end the same.
+- **Code:** commit `3b02dc9`, and the workflow that ran it.
+- **Input:** the planet GOB of 2026-12-30 (72.9 GB), and planet-20261221's edits table with 216 hourly diffs.
+- **Total:** 3 h 50 min, uploads included, from 4 h 17 min.
+- **Its files:** https://files.furfle.com/site/goblin-baselines/planet-20261230a/
+
+| Step | Time | Peak memory | 2026-12-29a | What it made |
+|---|---:|---:|---:|---|
+| gob | 3 min 40 s | 0.1 GB | 4 min 17 s, 0.1 GB | |
+| qrank | 11 s | 0.0 GB | 12 s, 0.0 GB | QRank's SQLite copy, downloaded |
+| edits | 2 min 0 s | 1.1 GB | 1 min 58 s, 1.1 GB | the edits table, downloaded, and its overlay |
+| build | 1 h 1 min 14 s | 12.1 GB | 1 h 5 min 0 s, 12.0 GB | the sidecar, its list of waterways' ends, and what themed and crossings need of the GOB |
+| crossings | 2 min 30 s | 2.8 GB | 2 min 41 s, 2.8 GB | crossings.tsv |
+| themed | 1 h 16 min 20 s | 12.5 GB | 1 h 25 min 37 s, 13.7 GB | packs: 59,298 tiles, 41.5 GB (from 41.1 GB), huge shapes 4.5 GB of them; members: 73 MB in 19 parts |
+| cellparts | 3 min 22 s | 3.5 GB | 3 min 20 s, 3.6 GB | the packs' parts, cut at cells |
+| tagix | 6 min 50 s | 9.3 GB | 8 min 17 s, 11.0 GB | the complete tag index: 1.17 GB in 169 parts |
+| kinds | 24 min 10 s | **12.7 GB** | 27 min 38 s, 12.3 GB | the by-kind copy: 23.6 GB, its directories 424 MB (from 528 MB); tags.bin: 0.90 GB in 227 parts |
+| columns | 1 min 0 s | 6.4 GB | 54 s, 6.3 GB | head columns |
+| reach | 5 min 59 s | 3.1 GB | 7 min 42 s, 3.2 GB | 114,184 squares' lists: 123 MB |
+| areas | 4 s | 0.4 GB | 3 s, 0.4 GB | areas for the name index |
+| tilesbin | 22 s | 1.6 GB | 26 s, 1.8 GB | tiles.bin, in pieces |
+| kindspieces | 25 s | 1.4 GB | 31 s, 1.4 GB | the by-kind directory, in pieces |
+| upload | 9 min 54 s | | 10 min 4 s | the packs, with rclone: 72.7 GB |
+| names | 37 min 6 s | **12.8 GB** | 44 min 0 s, 12.3 GB | the name index: 15.6 GB |
+| upload-names | 2 min 27 s | | 2 min 38 s | the name index, with rclone |
+
+Every step logged 0.0 cores of steal time.
+
+The least there was, looking each half minute, with 2026-12-29a's after it:
+
+| Step | Free disk | Available memory | Swap used |
+|---|---:|---:|---:|
+| build | **15 GB**, 15 | 2.7 GB, 2.8 | 0 GB, 0 |
+| themed | 21 GB, 7 | 7.5 GB, 4.8 | **3.0 GB**, 3.0 |
+| tagix | 26 GB, 12 | 11.4 GB, 5.2 | 1.4 GB, 1.6 |
+| kinds | 28 GB, 14 | 4.5 GB, 5.0 | 0.7 GB, 1.9 |
+| names | 25 GB, 9 | 3.2 GB, 2.6 | 0.2 GB, 2.9 |
+
+build is now the step with the least disk to spare. themed still uses all the swap.
+
+The tiles have 2,187,651 blocks, from 2,337,853, and their points of interest are 3.80 GB, from 3.47 GB. The members' file says where 9,468,073 relations' members are, and took 5.5 s to write.
+
 ## 2026-12-29a: a free GitHub runner, a complete tag index, addresses' towns
 
 A full build, name index included, on a planet a day newer than 2026-12-28a's, so its sizes compare code with code only roughly. The first uploaded from a GitHub runner, with a small disk. The changes to the build since 2026-12-28a:

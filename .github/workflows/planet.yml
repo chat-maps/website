@@ -1,0 +1,115 @@
+# A planet build (tools/goblin/pipeline.sh) on a free ARM runner, uploaded beside the others: it
+# doesn't go live by itself (js/shared/live.js, in a pull request). Weekly, and by hand. #1463.
+# Nothing is built if the newest GOB's day isn't after the live build's, unless "anyway" is on
+# (goblin-rs builds next, tools/goblin-rs/src/builds.rs). About 4 hours, of the 6 a job may take.
+# At about 05:00 UTC, as the GOB is replaced around 02:00: the build reads some of it again hours
+# in, and stops if it's another by then.
+name: Planet build
+
+on:
+  schedule:
+    - cron: "7 5 * * 3"
+  workflow_dispatch:
+    inputs:
+      anyway:
+        description: Build even if the live build is as new (the code has changed, say)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: planet
+  cancel-in-progress: false
+
+env:
+  AWS_ACCESS_KEY_ID: ${{ secrets.CHAT_MAPS_R2_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.CHAT_MAPS_R2_SECRET_ACCESS_KEY }}
+  RCLONE_S3_PROVIDER: Cloudflare
+  RCLONE_S3_ENV_AUTH: "true"
+  RCLONE_S3_ENDPOINT: https://8bff8eb260187c73b1cbd37122c44312.r2.cloudflarestorage.com
+  RCLONE_S3_NO_CHECK_BUCKET: "true"
+
+jobs:
+  which:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      name: ${{ steps.which.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: rclone
+        run: curl -fsSL -o /tmp/rclone.deb https://downloads.rclone.org/rclone-current-linux-amd64.deb && sudo dpkg -i /tmp/rclone.deb > /dev/null
+      - name: Whether there's a newer planet, and the build's name
+        id: which
+        env:
+          ANYWAY: ${{ inputs.anyway && 'anyway' || '' }}
+        run: |
+          set -euo pipefail
+          tools/goblin/fetch-goblin-rs.sh
+          live=$(sed -n 's/^export const LIVE_GOBLIN = "\(.*\)";.*/\1/p' js/shared/live.js)
+          curl -fsS --retry 3 -o /tmp/live.json "https://files.furfle.com/site/goblin/${live:?not said in live.js}/index.json"
+          curl -fsSL --retry 3 -r 0-63 -o /tmp/gob.head https://download.openplanetdata.com/osm/planet/gob/v1/planet-latest.osm.gob
+          # (Names there now, and those of builds deleted since, whose records stay: never used again.)
+          for d in goblin goblin-baselines; do rclone lsf --dirs-only ":s3:chat-maps/site/$d/"; done > /tmp/names
+          grep -qxF "$live/" /tmp/names || { echo "::error::R2's list hasn't the live build, $live: not to be trusted"; exit 1; }
+          name=$(tools/goblin-rs/target/release/goblin-rs builds next /tmp/gob.head /tmp/live.json $ANYWAY < /tmp/names 2> /tmp/why) || { cat /tmp/why; exit 1; }
+          echo "${name:-$(cat /tmp/why)}" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+  planet:
+    needs: which
+    if: needs.which.outputs.name != ''
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Disk, and rclone
+        # (What the image has that a build doesn't want: 145 GB, about 88 free after the GOB's download.)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/share/swift /usr/local/share/powershell /usr/local/share/chromium /usr/local/julia* /opt/az /usr/share/miniconda /opt/google /opt/microsoft /usr/lib/jvm /usr/lib/google-cloud-sdk
+          sudo docker system prune -af > /dev/null 2>&1 || true
+          curl -fsSL -o /tmp/rclone.deb https://downloads.rclone.org/rclone-current-linux-arm64.deb && sudo dpkg -i /tmp/rclone.deb > /dev/null
+          lscpu | grep 'Model name'; free -m; swapon --show; df -h /
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The planet
+        timeout-minutes: 345
+        env:
+          UPLOAD_JOBS: 16
+          NAME: ${{ needs.which.outputs.name }}
+        run: |
+          w=$HOME/w; mkdir -p "$w"
+          # (Each half minute: disk used and free, goblin-rs's own memory and its mapped files', what's available, swap, the last step done.)
+          cat > "$HOME/watch.sh" <<'W'
+          w=$1
+          while :; do
+            m=
+            for p in $(pgrep -x goblin-rs); do m="$m$(awk '/RssAnon|RssFile/ { printf "%s %d ", $1, $2 / 1024 }' /proc/$p/status 2> /dev/null)| "; done
+            echo "WATCH $(date -u +%H:%M:%S) disk $(df --output=used,avail -BM / | tail -1 | tr -s ' ') | ${m}avail $(awk '/MemAvailable/ { printf "%d", $2 / 1024 }' /proc/meminfo) swap $(awk '/SwapTotal/ { t = $2 } /SwapFree/ { printf "%d", (t - $2) / 1024 }' /proc/meminfo) | after $(tail -n 1 "$w/steps.log" 2> /dev/null | cut -d: -f1)" | tee -a "$w/watch.log"
+            sleep 30
+          done
+          W
+          bash "$HOME/watch.sh" "$w" & k=$!
+          s=0; SMALL_DISK=1 WORK=$w tools/goblin/pipeline.sh planet "$NAME" || s=$?
+          kill $k || true
+          { [ $s = 0 ] && echo "Built and uploaded, not live: https://www.furfle.com/?goblin=$NAME&names=planet-names-${NAME#planet-}" || echo "Failed: $NAME"; echo; echo '```'; cat "$w/steps.log" || true; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          exit $s
+      - name: Logs
+        if: always()
+        run: |
+          mkdir -p "$HOME/logs"; cp "$HOME"/w/*.log "$HOME"/w/*.mem "$HOME"/w/*.rss "$HOME/logs/" 2> /dev/null || true
+          (cd "$HOME/w" && ls -l themed names > "$HOME/logs/files.txt" 2> /dev/null) || true
+          df -h /; sudo dmesg | grep -iE 'oom|killed process' | tail -5 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planet-logs
+          path: ~/logs
+          retention-days: 14

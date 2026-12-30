@@ -41,8 +41,8 @@ pub fn theme_of_tags<'a>(t: u8, tags: impl Iterator<Item = (&'a str, &'a str)>) 
                 land = land || LAND.contains(&k);
             }
         }
-        pointy = pointy || t == 0 && POINTY.contains(&v);
-        address = address && (k.starts_with("addr:") || k == "source");
+        pointy = pointy || t == 0 && POINTY.contains(&v) && !crate::is_noise(k);
+        address = address && (k.starts_with("addr:") || crate::is_noise(k));
     }
     if t == 2 && kin {
         6
@@ -279,6 +279,14 @@ pub fn head_of_themes(records: &[Rec], themes: &[u8], keys: Option<&HashSet<Stri
 #[cfg(test)]
 mod order_tests {
     use super::*;
+    // An address with its import's ID (Denmark's osak:*) is an address still.
+    #[test]
+    fn noise_is_no_theme() {
+        let th = |tags: &[(&str, &str)]| THEMES[theme_of_tags(0, tags.iter().copied())];
+        assert_eq!(th(&[("addr:street", "Nørregade"), ("osak:identifier", "0A3F"), ("source:date", "2010"), ("addr:street:source", "x")]), "addresses");
+        assert_eq!(th(&[("addr:street", "Nørregade"), ("phone", "1")]), "poi");
+        assert_eq!(th(&[("ref", "1"), ("source", "tower")]), "poi");
+    }
     #[test]
     fn js_order_and_weight() {
         let all = ["", "a", "ab", "b", "é", "\u{7ff}", "\u{800}", "\u{d7ff}", "\u{e000}", "\u{ffff}", "\u{10000}", "😀", "a😀", "a\u{e000}", "a\u{fffd}b", "日本", "日"];

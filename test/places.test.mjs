@@ -6,6 +6,8 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { build } from "../node_modules/@cldellow/places/src/prefixshards/build.js";
+import { placeKey, placeScore, PLACE_FORMAT } from "../node_modules/@cldellow/places/src/places.js";
 import { localPlacesFetch } from "../tools/local-places.mjs";
 import { normalize, describePlace, mergeLookalikes, searchPlaces, findPlaces, spotPlaces, cutShort } from "../js/shared/places.js";
 
@@ -206,4 +208,35 @@ test("the list as you type puts a region first for its code (\"bc\": British Col
     assert.equal(`${found[0].name}, ${found[0].context}`, "British Columbia, Canada");
     assert.equal(found.filter((p) => p.name === "British Columbia").length, 1);
   }
+});
+
+test("places by their other names (the index's last column): after those by their own, and in a message only if well known", async () => {
+  const lines = [
+    "r51800\tCity of London\t8\tEngland, United Kingdom\t-0.114,51.507,0.041,0.016\t59\t40\tQ23311",
+    "r51800\tThe City\t8\tEngland, United Kingdom\t-0.114,51.507,0.041,0.016\t59\t40\tQ23311\tCity of London\t1",
+    "r7485368\tLondon\t8\tOntario, Canada\t-81.391,42.825,0.284,0.248\t57\t55\tQ92561",
+    "r7485368\tCity of London\t8\tOntario, Canada\t-81.391,42.825,0.284,0.248\t57\t55\tQ92561\tLondon\t1",
+    "r111968\tFrisco\t8\tCalifornia, United States\t-123.174,37.64,0.893,0.29\t64\t59\tQ62\tSan Francisco\t1",
+    "r6579857\tFrisco\t8\tTexas, United States\t-96.923,33.081,0.19,0.139\t54\t53\tQ128269",
+    "r7888990\tBombay\t8\tMaharashtra, India\t72.776,18.892,0.206,0.377\t64\t70\tQ1156\tMumbai\t1",
+    "r175905\tNYC\t8\tNew York, United States\t-74.259,40.477,0.559,0.439\t69\t69\tQ60\tNew York\t1",
+    "r165479\tWash.\t3\tUnited States\t-124.849,45.543,7.931,3.46\t62\t69\tQ1223\tWashington\t1",
+    "r1\tTurn\t8\tTashkent Region, Uzbekistan\t70,41,0.1,0.1\t45\t52\tQ1\tAngren\t1",
+  ];
+  const file = build(lines, { meta: { format: PLACE_FORMAT }, keyOf: placeKey, scoreOf: placeScore });
+  const fetch = async (url, init) => {
+    if (url.endsWith(".json")) return new Response(JSON.stringify({ url: "places-1.bin" }));
+    const [a, b] = init.headers.Range.slice(6).split("-").map(Number);
+    return new Response(file.subarray(a, b + 1), { status: 206 });
+  };
+  const opts = { fetch, index: "https://h/latest.json" };
+  const first = async (q) => describePlace((await searchPlaces(q, opts))[0]);
+  assert.equal(await first("city of london"), "City of London (city) · England, United Kingdom");
+  assert.equal(await first("frisco"), "Frisco (city) · Texas, United States");
+  assert.equal(await first("bombay"), "Mumbai (Bombay, city) · Maharashtra, India");
+  const said = async (text) => (await spotPlaces(text, { ...opts, near: KW_CENTRE })).map((p) => p.name);
+  assert.deepEqual(await said("bars in nyc"), ["New York"]);
+  assert.deepEqual(await said("bombay train stations"), ["Mumbai"]);
+  assert.deepEqual(await said("bars in frisco"), ["Frisco"]);
+  for (const text of ["bike lanes in the city", "car wash", "each in turn"]) assert.deepEqual(await said(text), [], text);
 });

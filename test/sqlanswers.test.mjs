@@ -2,7 +2,7 @@
 // More of the SQL engine's answers (tools/sql-rs, as the page's WASM; test/sqltables.test.mjs
 // has most): what the first engine's tests had and those there didn't. Checked by SQLite's own
 // of the rows copied, or by the records themselves.
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -177,6 +177,105 @@ test("a tag some features of which the copy hasn't: every one, anywhere and in a
   // (And with the copy made to leave every stray out.)
   const thin = await served([tiles[0]], { env: { WIDEN_MAX: "0", BLOCK_KB: "2" } }), s = await openSql({ goblin: thin.url, names: `${thin.url}/names`, cache: 0 });
   try { for (const at of ["1", ALL]) assert.ok((await ids(s, `has_tag(tags, 'brand=Joe') and ${at}`)).includes("w600"), at); } finally { await s.close(); thin.close(); }
+});
+
+test("a tag that's no kind (a brand), alone or beside one, in an area of many tiles: every one there, and not all the world's blocks nor the tiles' heads read (#1451)", async () => {
+  // (Eight by eight tiles: one shop of the brand in each, and in the eastern three columns hundreds.)
+  const text = () => Array.from({ length: 90 }, () => Math.floor(rnd() * 1e9).toString(36)).join(" ");
+  const grid = Array.from({ length: 64 }, (_, k) => ({ tip: k + 1, zoom: 8, bbox: boxOf(8, 64 + (k % 8), 88 + (k >> 3)), records: [] }));
+  grid.forEach(({ bbox: [w, s, e, n], records }, k) => {
+    for (let i = 1; i <= 250; i++) {
+      const far = i === 1 || (k % 8 > 4 && i % 2 === 0);
+      records.push({ t: "n", id: k * 1000 + i, tags: { shop: i % 3 ? "clothes" : "shoes", note: text(), ...(far && { brand: "Far" }), ...(i % 50 === 1 && { level: "1" }) }, p: [w + (0.05 + 0.9 * rnd()) * (e - w), s + (0.05 + 0.9 * rnd()) * (n - s)] });
+    }
+    // (Roads and buildings with it too: the by-kind copy hasn't all of the brand's.)
+    records.push({ t: "w", id: k * 1000 + 900, tags: { building: "yes", brand: "Far" }, g: square((w + e) / 2, (s + n) / 2, 0.0001) });
+  });
+  const x = await served(grid, { tagix: true });
+  const west = grid.filter((_, k) => k % 8 < 5), box = [0, 1, 2, 3].map((i) => Math[i < 2 ? "min" : "max"](...west.map((t) => t.bbox[i])));
+  const at = `lon between ${box[0]} and ${box[2]} and lat between ${box[1]} and ${box[3]}`;
+  try {
+    const all = statSync(join(x.dir, "tiles.0.pack")).size;
+    for (const [cond, f] of [["tags ->> 'brand' = 'Far'", () => true], ["tags ->> 'brand' = 'Far' and tags ->> 'level' = '1'", (t) => t.level], ["tags ->> 'brand' = 'Far' and tags ->> 'shop' = 'clothes'", (t) => t.shop === "clothes"]]) {
+      const s = await openSql({ goblin: x.url, names: `${x.url}/names`, cache: 0 });
+      try {
+        x.sent = 0;
+        assert.deepEqual(await ids(s, `${cond} and ${at}`), west.flatMap((t) => t.records).filter((r) => r.tags.brand && f(r.tags)).map(osm).sort(), cond);
+        assert.ok(x.sent < all / 2, `${cond}: ${x.sent} of ${all}`);
+      } finally { await s.close(); }
+    }
+    // (Over budget: not said to be missing from the index, which has them all, #1478.)
+    const s = await openSql({ goblin: x.url, names: `${x.url}/names`, cache: 0 });
+    try {
+      await assert.rejects(s.query("select osm from pois where tags ->> 'brand' = 'Far'", { budget: 0.03 }), (e) => e.overBudget && /budget\. The features with brand are spread over many places in the data\. Add another tag \(.*\), or a box: within/.test(e.message) || assert.fail(e.message));
+    } finally { await s.close(); }
+  } finally { x.close(); }
+});
+
+test("a tag of features of many kinds: read from the kind most of them have (#1476)", async () => {
+  // (Museums, each something else too, whose kind is before tourism=museum's in the pack; and more of each of those.)
+  const [w, s, e, n] = boxOf(8, 70, 93), note = () => Array.from({ length: 60 }, () => Math.floor(rnd() * 1e9).toString(36)).join(" ");
+  const at = () => [w + (0.05 + 0.9 * rnd()) * (e - w), s + (0.05 + 0.9 * rnd()) * (n - s)];
+  const records = Array.from({ length: 6000 }, (_, i) => ({ t: "n", id: i + 1, tags: { amenity: `a${i % 60}`, note: note(), ...(i % 17 === 0 && { tourism: "museum", museum: i % 3 ? "art" : "history" }) }, p: at() }));
+  const x = await served([{ tip: 1, zoom: 8, bbox: [w, s, e, n], records }], { env: { BLOCK: "20000" } });
+  try {
+    const sent = [];
+    for (const cond of ["tags ->> 'museum' is not null", "tags ->> 'tourism' = 'museum'"]) {
+      const db = await openSql({ goblin: x.url, names: `${x.url}/names`, cache: 0 });
+      x.sent = 0;
+      try { assert.deepEqual(await ids(db, cond), records.filter((r) => r.tags.museum).map(osm).sort(), cond); } finally { await db.close(); }
+      sent.push(x.sent);
+    }
+    assert.ok(sent[0] < 1.3 * sent[1], `${sent[0]} bytes, ${sent[1]} by tourism=museum`);
+  } finally { x.close(); }
+});
+
+test("a tag's values, and how many features have each: by the tag index alone, as the rows say (#1477)", async () => {
+  const text = () => Array.from({ length: 180 }, () => Math.floor(rnd() * 1e9).toString(36)).join(" ");
+  const two = [0, 1].map((k) => ({ tip: k + 1, zoom: 8, bbox: boxOf(8, 70 + k, 93), records: [] }));
+  two.forEach(({ bbox: [w, s, e, n], records }, k) => {
+    for (let i = 1; i <= 3000; i++) {
+      const tags = { shop: i % 3 ? "clothes" : "shoes", note: text(), ...(i % 7 === 0 && { museum: ["art", "Art", "history"][i % 3] }) };
+      records.push({ t: "n", id: k * 10000 + i, tags, p: [w + (0.05 + 0.9 * rnd()) * (e - w), s + (0.05 + 0.9 * rnd()) * (n - s)] });
+    }
+  });
+  // (In both tiles: a feature to count once.)
+  const [, s, east, n] = two[0].bbox, both = { t: "w", id: 5, tags: { building: "yes", museum: "local" }, g: square(east - 0.001, (s + n) / 2, 0.002) };
+  two.forEach((t) => t.records.push(both));
+  const [x, y] = [await served(two, { tagix: true }), await served(two)];
+  try {
+    const has = "tags ->> 'museum' is not null";
+    for (const [q, less] of [
+      [`select tags ->> 'museum' from pois where ${has}`, true],
+      [`select tags ->> 'museum' m, count(*) from pois where ${has} group by 1`, true],
+      ["select tags ->> 'museum' m, count(*) from pois group by 1", true],
+      [`select distinct tags ->> 'museum' from pois where ${has}`, true],
+      ["select distinct tags ->> 'museum' from pois", true],
+      [`select count(*) from pois where ${has}`, true],
+      ["select count(*) from pois where tags ->> 'museum' = 'local'", true],
+      ["select count(*) from pois where tags ->> 'museum' = 'art'", true],
+      ["select count(*) from pois where tags ->> 'museum' = 'none such'", true],
+      ["select count(*) from pois where tags ->> 'nokey' is not null", true],
+      [`select count(tags ->> 'museum'), max(tags ->> 'museum') from pois where ${has}`, true],
+      [`select upper(tags ->> 'museum') from pois where ${has} and length(tags ->> 'museum') > 3`, false],
+      // (Not by them: another tag's value, a row's own column, an or.)
+      [`select tags ->> 'museum', tags ->> 'shop' from pois where ${has}`, false],
+      [`select tags ->> 'museum', osm from pois where ${has}`, false],
+      [`select tags ->> 'museum', tags from pois where ${has}`, false],
+      [`select tags ->> 'museum', count(*) from pois where ${has} and tags ->> 'shop' = 'shoes' group by 1`, false],
+      ["select tags ->> 'museum' from pois where tags ->> 'museum' = 'art' or tags ->> 'museum' = 'local'", false],
+      [`select tags ->> 'museum', count(*) from pois where ${has} and lon < ${east - 0.1} group by 1`, false],
+    ]) {
+      const got = [];
+      for (const z of [x, y]) {
+        const db = await openSql({ goblin: z.url, names: `${z.url}/names`, cache: 0 });
+        z.sent = 0;
+        try { got.push([(await db.query(q)).rows.map((r) => JSON.stringify(r)).sort(), z.sent]); } finally { await db.close(); }
+      }
+      assert.deepEqual(got[0][0], got[1][0], q);
+      if (less) assert.ok(got[0][1] < got[1][1] / 2, `${q}: ${got[0][1]} bytes, ${got[1][1]} by the rows`);
+    }
+  } finally { x.close(); y.close(); }
 });
 
 test("a road filed in the next tile: found where it crosses into a place, by its shape", async () => {

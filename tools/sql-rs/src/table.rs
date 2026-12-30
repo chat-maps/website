@@ -28,7 +28,7 @@ use std::hash::{Hash, Hasher};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 
-const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, edited TEXT HIDDEN, version INTEGER HIDDEN, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _length HIDDEN, shared_nodes TEXT HIDDEN, alt_name TEXT HIDDEN, loc_name TEXT HIDDEN, short_name TEXT HIDDEN, official_name TEXT HIDDEN, old_name TEXT HIDDEN, brand TEXT HIDDEN, iata TEXT HIDDEN, icao TEXT HIDDEN, faa TEXT HIDDEN, names TEXT HIDDEN, address TEXT HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
+const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, edited TEXT HIDDEN, version INTEGER HIDDEN, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _length HIDDEN, shared_nodes TEXT HIDDEN, alt_name TEXT HIDDEN, loc_name TEXT HIDDEN, short_name TEXT HIDDEN, official_name TEXT HIDDEN, old_name TEXT HIDDEN, brand TEXT HIDDEN, iata TEXT HIDDEN, icao TEXT HIDDEN, faa TEXT HIDDEN, names TEXT HIDDEN, address TEXT HIDDEN, tile TEXT HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
 const OSM: c_int = 1;
 const TAGS: c_int = 2;
 const LON: c_int = 4;
@@ -64,8 +64,11 @@ const ALIASES: c_int = 21;
 pub const ALL_NAMES: c_int = 30;
 /// Its address, "35 Dekay Street Kitchener" (goblin-rs names.rs address_text): for `address match '…'`.
 pub const ADDRESS: c_int = 31;
+/// Where it was read from (#1461, Data::place_of): its tile, "zoom/column/row", or its block.
+/// Hidden, so that a select * is the same.
+const TILE: c_int = 32;
 /// The first of the _t columns, a tag's value each: of Engine::keys' keys (hidden.rs).
-const VALUES: c_int = 32;
+const VALUES: c_int = 33;
 /// (A plan's, that SQLite tests rows by a column that isn't one of those.)
 const TESTED: c_int = 4;
 /// (And that its rows are asked for in the order of their edits.)
@@ -76,6 +79,13 @@ pub const EACH: &str = "each row of a count is wanted";
 type Key = (Vec<Tag>, Option<[u64; 4]>, Option<String>, Option<String>, Option<Dates>);
 /// A plan's: no column asked for says where a row is, or its shape (Area's bare).
 const BARE: c_int = 16;
+/// A plan's: its rows are asked for the values of tags alone (or for nothing), so those with the
+/// same are alike (#1477).
+const ALIKE: c_int = 32;
+/// And one's: that it's asked how many of each there are (COUNT).
+const COUNTED: c_int = 64;
+/// The most rows given by the tag index's counts one by one: more are read, or over the budget.
+const ALIKE_MOST: u64 = 1 << 20;
 /// Those columns; and members and parents, few queries'.
 const PLACED: [c_int; 11] = [LON, LAT, GEOM, SHAPE, MEMBERS, PARENTS, HANDED, SHAPE_AS_BYTES, AREA, LENGTH, NODES];
 const CALLED_KEPT: usize = 4;
@@ -91,10 +101,12 @@ pub struct Asked {
     boxed: bool,
     /// By a name match's words.
     pub matched: bool,
+    /// By the name index, a name's = or in or like.
+    pub named: bool,
 }
 impl Asked {
     pub fn new(each: &[(Vec<Tag>, Option<String>)], boxed: bool) -> Asked {
-        Asked { tags: each.first().map_or_else(Vec::new, |e| e.0.clone()), boxed, matched: false }
+        Asked { tags: each.first().map_or_else(Vec::new, |e| e.0.clone()), boxed, matched: false, named: false }
     }
     /// An error as it is; one that's over the budget, with what to add to the query.
     pub fn advise(&self, e: &Engine, err: String) -> String {
@@ -104,17 +116,20 @@ impl Asked {
         let (eg, tags) = ("tags ->> 'amenity' = 'cafe'", &self.tags);
         let place = if self.boxed { "a smaller box" } else { "a box: within(geom, 'Kitchener')" };
         let whole = e.data.had().is_none_or(|d| tags.iter().any(|t| d.copy_has(t)));
-        if self.matched {
-            // (Read by the name index's words, not the whole planet, #1404.)
+        if self.matched || self.named {
+            // (Read by the name index, or its words, not the whole planet, #1404.)
             let over = err.rsplit_once(", over ").map_or("the budget", |o| o.1);
             let add = match (tags.is_empty(), self.boxed) { (true, _) => format!("a tag ({eg}), or {place}"), (false, false) => place.to_string(), (false, true) => format!("another tag, or {place}") };
-            format!("over budget: the features whose names match it are over {over}. Add {add}")
+            let which = if self.matched { "whose names match it" } else { "of that name" };
+            format!("over budget: the features {which} are over {over}. Add {add}")
         } else if tags.is_empty() && !self.boxed {
             // (Not what it needs at least: what it found it would read first, of all there is.)
             let over = err.rsplit_once(", over ").map_or("the budget", |o| o.1);
             format!("over budget: with no tag and no box, this query reads the whole planet, over {over}. Add a tag ({eg}), or {place}")
         } else if tags.is_empty() {
             format!("{err}. Add a tag ({eg}), or {place}")
+        } else if !whole && e.data.had().is_some_and(|d| tags.iter().any(|t| d.indexed_all(t))) {
+            format!("{err}. The features with {} are spread over many places in the data. Add another tag ({eg}), or {place}", tags[0].key)
         } else if !whole {
             format!("{err}. The tag index doesn't have every feature with {}: some roads, buildings or points have it, and only their tiles do. Add another tag ({eg}), or {place}", tags[0].key)
         } else if !self.boxed {
@@ -208,6 +223,9 @@ pub struct Engine {
     /// Whether the query is a count that tagsql.rs made a sum: a Scan's rows are given a part of
     /// them at a time, till a column of one is asked for.
     pub counts: AtomicBool,
+    /// Whether nothing in the statement tells one row from another but its columns' values
+    /// (tagsql::rows_alike).
+    pub alike: AtomicBool,
     limited: AtomicBool,
     /// Whether it may, whatever it joins: lookups by id ahead of those asked for are few.
     careful: AtomicBool,
@@ -240,7 +258,7 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, careful: AtomicBool::new(false), lists: Default::default(), by_names: Default::default(), no_names: AtomicBool::new(false), data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), bare: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), dated: Default::default(), near: Default::default(), shares: Default::default(), words: Once::default() }
+        Engine { host, careful: AtomicBool::new(false), lists: Default::default(), by_names: Default::default(), no_names: AtomicBool::new(false), data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), bare: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), alike: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), dated: Default::default(), near: Default::default(), shares: Default::default(), words: Once::default() }
     }
 
     /// The name index, read at the first asking.
@@ -291,7 +309,10 @@ impl Engine {
     /// of the place is less.
     /// With a limit, its blocks a few at a time, more each time, till that many rows are kept
     /// (`keep`: of the tags asked), or there are none left.
-    pub fn named_rows(&self, name: &str, like: bool, bbox: Option<[f64; 4]>, place: Option<&str>, tags: &[Tag], limit: Option<usize>, keep: &dyn Fn(&Row) -> bool) -> Res<Option<Vec<Row>>> {
+    /// By popularity (`popular`): the most popular first, as the index says, a few at a time, till
+    /// the limit's are kept and none left can be more popular (#1483); the rows then in that order.
+    #[allow(clippy::too_many_arguments)]
+    pub fn named_rows(&self, name: &str, like: bool, bbox: Option<[f64; 4]>, place: Option<&str>, tags: &[Tag], limit: Option<usize>, popular: bool, keep: &dyn Fn(&Row) -> bool) -> Res<Option<Vec<Row>>> {
         const MOST: usize = 4096; // (blocks)
         // (A box's read cheap enough, it's read, and the name index isn't: kept, it's every
         // other row's of a join too, which a name's blocks aren't.)
@@ -327,8 +348,55 @@ impl Engine {
         let w = crate::named::STANDS_WITHIN;
         let near = (!whole).then(|| [b[0] - w, b[1] - w, b[2] + w, b[3] + w]);
         let Some(refs) = crate::named::refs_named(n, name, like, near, MOST)? else { return Ok(None) };
+        if popular {
+            return self.popular_by_refs(refs, by_box, whole, b, o, limit, keep);
+        }
         let refs: Vec<crate::named::Ref> = refs.into_iter().map(|f| f.0).collect();
         self.rows_by_refs(refs, by_box, whole, b, o, limit, keep)
+    }
+    /// rows_by_refs's, the most popular first (#1483): their refs by the index's popularity, a
+    /// batch at a time (more each time), till `limit` are kept and the next is less popular than
+    /// the least of them. Its rows, the most popular first.
+    #[allow(clippy::too_many_arguments)]
+    fn popular_by_refs(&self, mut refs: Vec<crate::named::Found>, by_box: u64, whole: bool, b: [f64; 4], o: Option<Arc<Place>>, limit: Option<usize>, keep: &dyn Fn(&Row) -> bool) -> Res<Option<Vec<Row>>> {
+        let d = self.data()?;
+        let Some(limit) = limit else {
+            let refs = refs.into_iter().map(|f| f.0).collect();
+            let mut rows = self.rows_by_refs(refs, by_box, whole, b, o, None, keep)?;
+            if let Some(rows) = &mut rows {
+                rows.sort_by_key(|r| std::cmp::Reverse(crate::few::popularity(r)));
+            }
+            return Ok(rows);
+        };
+        refs.sort_by_key(|f| std::cmp::Reverse(f.3));
+        // (What all of them would cost: more than a box's, it's not by them.)
+        let mut blocks: Vec<(u64, u64)> = refs.iter().map(|f| (f.0 .2[0], f.0 .2[1])).collect();
+        blocks.sort_unstable();
+        blocks.dedup();
+        if d.read_cost(&blocks) > by_box {
+            return Ok(None);
+        }
+        let mut seen = rustc_hash::FxHashSet::default();
+        let pt = |r: &Row| [r.x as f64 / 1e7, r.y as f64 / 1e7];
+        let had = d.had_of(Area::round(b));
+        let fits = |r: &Row| keep(r) && (whole || r.in_box(&had, &b) && o.as_ref().is_none_or(|o| o.has(pt(r))));
+        let (mut out, mut at, mut step): (Vec<Row>, usize, usize) = (Vec::new(), 0, limit.max(8));
+        while at < refs.len() {
+            let end = (at + step).min(refs.len());
+            let mut batch: Vec<crate::named::Ref> = refs[at..end].iter().map(|f| f.0).collect();
+            batch.sort_unstable_by_key(|r| (r.2[0], r.1));
+            out.extend(d.by_refs(&batch)?.into_iter().filter(|r| seen.insert((r.rec().t, r.rec().id)) && fits(r)));
+            at = end;
+            if out.len() >= limit {
+                out.sort_by_key(|r| std::cmp::Reverse(crate::few::popularity(r)));
+                if refs.get(at).is_none_or(|f| f.3 <= crate::few::popularity(&out[limit - 1])) {
+                    break;
+                }
+            }
+            step = step.saturating_mul(4);
+        }
+        out.sort_by_key(|r| std::cmp::Reverse(crate::few::popularity(r)));
+        Ok(Some(out))
     }
     /// The rows of the features these refs say, read block by block (if that's less than
     /// by_box), with the box b and place o's test and keep's.
@@ -522,7 +590,7 @@ impl Engine {
             return Ok(None);
         }
         let mut seen = rustc_hash::FxHashSet::default();
-        let mut out: Vec<(Arc<str>, u8, i64)> = found.into_iter().filter(|(r, tag, _)| *tag == crate::named::SAME && seen.insert((r.0, r.1))).map(|(r, _, name)| (name, r.0, r.1)).collect();
+        let mut out: Vec<(Arc<str>, u8, i64)> = found.into_iter().filter(|(r, tag, _, _)| *tag == crate::named::SAME && seen.insert((r.0, r.1))).map(|(r, _, name, _)| (name, r.0, r.1)).collect();
         if !other.is_empty() {
             for r in d.by_refs(&other)? {
                 if let Some(name) = r.tile.get(r.rec(), "name").filter(|_| seen.insert((r.rec().t, r.rec().id))) {
@@ -1310,6 +1378,8 @@ pub struct Cursor {
     bare: Option<Vec<(Arc<str>, u8, i64)>>,
     /// Of a count by the word index's lists (%): its one row's _count.
     counted: Option<i64>,
+    /// Of rows by the tag index's counts: the tag they were asked by.
+    by: Option<String>,
 }
 impl Cursor {
     /// The count it's at, if its rows are counted.
@@ -1359,7 +1429,7 @@ impl crate::vtab::Table for Pois {
         let mut plan = String::new();
         // (A limit is said only if every condition is taken: those that aren't ours, for SQLite
         // to test as it would. Not with an order that isn't kept: all the rows, then.)
-        let by = self.by(e, info);
+        let by = self.by(e, info).or_else(|| self.by_name_popularity(e, info));
         let (by_col, reached) = (placed(ii, PLACE), placed(ii, REACH));
         let placed = by_col;
         let mut each = false;
@@ -1432,7 +1502,9 @@ impl crate::vtab::Table for Pois {
             u.omit = ours as u8;
             each |= !ours && c.iColumn < VALUES && !"lk".contains(l);
         }
-        ii.idxNum = if each { TESTED } else { 0 } | if PLACED.iter().all(|c| ii.colUsed & (1 << c) == 0) { BARE } else { 0 };
+        ii.idxNum = if each { TESTED } else { 0 } | if PLACED.iter().all(|c| ii.colUsed & (1 << c) == 0) { BARE } else { 0 }
+            // (A has_tag's tags: whether they're asked for besides, rows_alike says, or a count's column().)
+            | if ii.colUsed & ((1 << VALUES) - 1) & !(1 << TAG | 1 << COUNT | (plan.contains('h') as u64) << TAGS) == 0 { ALIKE } else { 0 } | if ii.colUsed & (1 << COUNT) != 0 { COUNTED } else { 0 };
         let tag = plan.contains(['t', 'T', 'h']);
         let place = plan.contains(['s', 'w', 'c', 'i', 'x', 'X', 'y', 'Y', 'a', 'A', 'b', 'B']);
         // (By its id: only with no place, whose rows are read once for a join's every id.)
@@ -1491,7 +1563,8 @@ impl crate::vtab::Table for Pois {
     }
 
     unsafe fn filter(self, e: &'static Engine, c: &mut Cursor, order: c_int, plan: &[u8], args: &[Value]) -> Res<()> {
-        let (without, order) = (order & BARE != 0, order & !BARE);
+        let (without, alike, counted) = (order & BARE != 0, order & ALIKE != 0, order & COUNTED != 0);
+        let order = order & !(BARE | ALIKE | COUNTED);
         *c = Cursor { without, keys: e.keys.lock().unwrap().clone(), tested: order & TESTED != 0, ..Cursor::default() };
         let (mut asked, mut place, mut reach, mut id, mut name) = (Tagged::default(), None, None, None, None);
         let (mut near, mut shares) = (None, None);
@@ -1659,9 +1732,11 @@ impl crate::vtab::Table for Pois {
             Some(ns) => Some(ns.iter().filter(|n| !n.is_empty()).map(|n| (n.clone(), false)).collect()),
             None => name.clone().map(|n| vec![(n, false)]).or(like.clone().map(|l| vec![(l, true)])),
         };
-        if let Some(ns) = by_name.filter(|_| id.is_none() && reach.is_none() && near.is_none() && order & !TESTED == 0) {
+        // (Or by popularity, of one name: the index says each one's, #1483.)
+        let popular = order & !TESTED == 1 && by_name.as_ref().is_some_and(|ns| ns.len() == 1) && asked.clone().each().len() == 1;
+        if let Some(ns) = by_name.filter(|_| id.is_none() && reach.is_none() && near.is_none() && (order & !TESTED == 0 || popular)) {
             // (Its name and osm only, and of every one: the index's rows say them.)
-            if bare && asked.none() && b.0.is_none() && place.is_none() {
+            if bare && !popular && asked.none() && b.0.is_none() && place.is_none() {
                 let mut all: Option<Vec<(Arc<str>, u8, i64)>> = Some(Vec::new());
                 for (n, is_like) in &ns {
                     match e.named_bare(n, *is_like).map_err(|err| c.advise(e, err))? {
@@ -1679,13 +1754,16 @@ impl crate::vtab::Table for Pois {
                 }
             }
             let each = asked.clone().each();
+            // (What's over the budget here is the name's features, not all there is.)
+            c.asked = Asked::new(&each, b.0.is_some() || place.is_some());
+            c.asked.named = true;
             let tags: Vec<Tag> = each.iter().flat_map(|e| e.0.iter().cloned()).collect();
             let keep = |r: &Row| each.iter().any(|(tags, _)| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v))));
             let mut all: Option<Vec<Row>> = Some(Vec::new());
             for (n, is_like) in &ns {
                 // (A limit's of them all, not each one's: SQLite stops when it's met.)
                 let lim = limit.filter(|_| ns.len() == 1);
-                match e.named_rows(n, *is_like, b.0, place.as_deref(), &tags, lim, &keep).map_err(|err| c.advise(e, err))? {
+                match e.named_rows(n, *is_like, b.0, place.as_deref(), &tags, lim, popular, &keep).map_err(|err| c.advise(e, err))? {
                     Some(rows) => all.as_mut().unwrap().extend(rows),
                     None => { all = None; break }
                 }
@@ -1700,6 +1778,25 @@ impl crate::vtab::Table for Pois {
                 }
                 c.settle();
                 return Ok(());
+            }
+        }
+        // (What values a tag has, anywhere, and how many features have each: the tag index says, #1477.)
+        let counts = e.counts.load(Relaxed);
+        let more = id.is_some() || name.is_some() || has_name || like.is_some() || names_in.is_some() || matching.is_some() || near.is_some() || dates.any() || place.is_some() || reach.is_some() || b.0.is_some();
+        if alike && !more && order == 0 && c.keys.len() < 2 && !e.sharing() && (counts || e.alike.load(Relaxed)) {
+            let each = asked.clone().each();
+            if let [(tags, by)] = &each[..] {
+                if tags.len() < 2 && (counts || !tags.is_empty() || !c.keys.is_empty()) {
+                    c.asked = Asked::new(&each, false);
+                    let found = e.data()?.counted(tags.first(), c.keys.first().map(|k| &**k), counts && !counted).map_err(|err| c.advise(e, err))?;
+                    if let Some(found) = found.filter(|f| counts || f.iter().map(|v| v.1).sum::<u64>() <= ALIKE_MOST) {
+                        e.asks("pois", format!("{} by the tag index's counts", key_of(&each)), false, None, None);
+                        // (The last first.)
+                        c.groups = Some(found.into_iter().rev().map(|(v, n)| (c.keys.iter().map(|_| v.clone()).collect(), n)).collect());
+                        (c.counts, c.by) = (counts, by.clone());
+                        return Ok(());
+                    }
+                }
             }
         }
         if asked.none() && place.is_none() && reach.is_none() && b.0.is_none() {
@@ -1719,7 +1816,11 @@ impl crate::vtab::Table for Pois {
             return Ok(());
         }
         if let Some(g) = &mut c.groups {
-            g.pop();
+            // (One row of each of its features, if it isn't a count of them.)
+            match g.last_mut() {
+                Some(last) if !c.counts && last.1 > 1 => last.1 -= 1,
+                _ => drop(g.pop()),
+            }
             return Ok(());
         }
         if let Some(s) = &mut c.scan {
@@ -1759,7 +1860,7 @@ impl crate::vtab::Table for Pois {
     }
     fn stands_for(self, c: &Cursor) -> u64 {
         if let Some(g) = c.group() {
-            return g.1;
+            return if c.counts { g.1 } else { 1 };
         }
         c.scan.as_ref().filter(|_| c.counts).map_or(1, |s| s.0.left() as u64)
     }
@@ -1788,6 +1889,10 @@ impl crate::vtab::Table for Pois {
         }
         if c.counts {
             return Err(EACH.into());
+        }
+        if c.groups.is_some() {
+            result_said(ctx, c.by.as_deref().unwrap_or(""));
+            return Ok(());
         }
         // (Its last edit: its block's read with those of the rows to come.)
         if col == EDITED || col == VERSION {
@@ -1819,7 +1924,7 @@ impl crate::vtab::Table for Pois {
                 TAG => result_said(ctx, s.by.as_deref().unwrap_or("")),
                 OSM => result_text(ctx, &format!("{}{}", LETTER[s.id().t as usize], s.id().id)),
                 // (name, tags and popularity.)
-                0 | 2 | 3 | ALIASES..=ADDRESS | VALUES.. => return give(s.row(Made::Tags)),
+                0 | 2 | 3 | ALIASES..=TILE | VALUES.. => return give(s.row(Made::Tags)),
                 _ => return give(s.row(Made::All)),
             }
             return Ok(());
@@ -1948,6 +2053,26 @@ impl Tagged {
 }
 
 impl Pois {
+    /// By popularity, with one name (= or a like's start), a limit and no tag: the name index
+    /// says each one's popularity, so the most popular are read first (#1483). Not by an id,
+    /// what it meets or shares, nor near another's row: SQLite sorts those.
+    unsafe fn by_name_popularity(self, e: &Engine, info: *mut ffi::sqlite3_index_info) -> Option<By> {
+        let ii = &*info;
+        if ii.nOrderBy != 1 || !e.limited() || (*ii.aOrderBy).desc == 0 || (*ii.aOrderBy).iColumn != 3 {
+            return None;
+        }
+        let (mut named, mut other) = (false, false);
+        for i in 0..ii.nConstraint as usize {
+            let c = &*ii.aConstraint.add(i);
+            let op = c.op as c_int;
+            if c.usable == 0 {
+                continue;
+            }
+            named |= c.iColumn == 0 && binary(info, i) && (op == EQ && ffi::sqlite3_vtab_in(info, i as c_int, -1) == 0 || op == LIKE && said(info, i).is_some_and(|l| crate::named::has_start(&l)));
+            other |= (c.iColumn == OSM || c.iColumn == REACH || c.iColumn == TAG) && op == EQ || op == INTERSECTS || c.iColumn == TAGS && op == HAS_TAG || c.iColumn == OSM && op == SHARES || c.iColumn == GEOM && op == WITHIN && unsaid(info, i);
+        }
+        (named && !other).then_some(By::Popularity)
+    }
     /// The order asked for, if it's one to read in: a query's with a limit (SQLite sorts others,
     /// and a region's cut's of tiles alone, whose rows are gone through and not held).
     unsafe fn by(self, e: &Engine, info: *mut ffi::sqlite3_index_info) -> Option<By> {
@@ -2045,6 +2170,13 @@ fn name_fits(q: &crate::wordsearch::Query, any: bool, r: &Row) -> bool {
 }
 pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> {
     let rec = r.rec();
+    if col == TILE {
+        match e.data()?.place_of(r.tile.at) {
+            Some(p) => result_text(ctx, &p),
+            None => ffi::sqlite3_result_null(ctx),
+        }
+        return Ok(());
+    }
     if col == EDITED || col == VERSION {
         let d = e.data()?;
         give_edit(ctx, col, if d.edits.any() { edit_of(d, std::iter::empty(), r)? } else { None });
