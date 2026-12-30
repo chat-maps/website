@@ -126,6 +126,10 @@ test("over budget: what it needs, and what to add to the query", async () => {
     await fresh((s) => assert.rejects(s.query(q, { budget: 0.05 }), (e) => e.overBudget && new RegExp(`^over budget: with no tag and no box, this query reads the whole planet, over its 51 kB budget\\. Add a tag ${cafe}, or a box: within\\(geom, 'Kitchener'\\)${end}`).test(e.message) || assert.fail(`${q}: ${e.message}`)));
   }
   await over("select osm from pois where tags ->> 'natural' = 'water'", /budget\. Add a box: within\(geom, 'Kitchener'\)$/);
+  // (What it has that doesn't make it read less: what to write in its place, not what to add, #1393.)
+  for (const [q, use] of [["where tags->'natural' = 'water'", "tags->>'natural'"], ["where within(shape, 'Kitchener')", "within(geom, 'Kitchener')"], ["order by distance(geom, '{}') limit 5", "select name, distance from nearest('amenity=cafe', '{}', 5)"]]) {
+    await fresh((s) => assert.rejects(s.query(`select osm from pois ${q}`, { budget: 0.05 }), (e) => e.overBudget && /^over budget: this query reads the whole planet, over its 51 kB budget\. /.test(e.message) && e.message.endsWith(` -- use \`${use}\``) || assert.fail(`${q}: ${e.message}`)));
+  }
   await over(`select osm from pois where ${ALL} limit 5000`, /or a smaller box\. \(With the limit: \d+ found, of the 5000 asked for\)$/);
   // (Its bytes held against it as they're asked for, not once they come, #806: never more sent than it says.)
   a.sent = 0;
