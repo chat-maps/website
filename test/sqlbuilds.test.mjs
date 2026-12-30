@@ -161,16 +161,19 @@ test("a rare tag reads less than a common one, and neither a request a block (#7
   assert.ok(many.requests < 400, `${many.requests} requests`);
 });
 
-// (Each answer held back a little: what's asked for before the last one's sent is of its round.)
+// (Answers are held back till no more is asked for: all let go together are a round. The reader
+// asks for 32 at once, js/sqlwasm/reads.js, and the rest as those are answered: so with 32 held,
+// half are let go for the next to come.)
 test("an in's values are read together: no more rounds of requests than one value's (#1336)", async () => {
-  const log = [];
+  let held = [], quiet, times = 0;
   const slow = createServer(async (req, res) => {
-    const one = { from: performance.now() };
-    log.push(one);
+    clearTimeout(quiet);
+    quiet = setTimeout(() => { times++; held.splice(0).forEach((go) => go()); }, 50);
+    const turn = new Promise((go) => held.push(go));
+    if (held.length === 32) held.splice(0, 16).forEach((go) => go());
     const got = await fetch(build.url + req.url, { headers: req.headers.range ? { range: req.headers.range } : {} });
     const body = Buffer.from(await got.arrayBuffer()), range = got.headers.get("content-range");
-    await new Promise((yes) => setTimeout(yes, 25));
-    one.to = performance.now();
+    await turn;
     res.writeHead(got.status, { "content-length": body.length, ...(range && { "content-range": range }) }).end(body);
   }).listen(0);
   await once(slow, "listening");
@@ -178,14 +181,9 @@ test("an in's values are read together: no more rounds of requests than one valu
   const rounds = async (q) => {
     const s = await openSql({ goblin: url, names: `${url}/names`, cache: 0 });
     try {
-      log.length = 0;
+      times = 0;
       const { rows } = await s.query(q, { budget: 100 });
-      let n = 0, end = 0;
-      for (const r of log) {
-        if (r.from >= end) n++;
-        end = Math.max(end, r.to);
-      }
-      return { n, ids: rows.flat().sort() };
+      return { n: times, ids: rows.flat().sort() };
     } finally { await s.close(); }
   };
   const [w, so, e, n] = tiles[0].bbox, box = `lon between ${w} and ${e} and lat between ${so} and ${n}`;
