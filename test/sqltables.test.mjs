@@ -69,9 +69,9 @@ async function same(q, { params, some = true } = {}) {
 }
 
 test("the help's tables have the engine's columns, and mark those it reads by", async () => {
-  const by = { pois: ["address", "any_name", "name", "osm"] };
+  const by = { pois: ["address", "name", "names", "osm"] };
   for (const [t, read] of Object.entries(by)) {
-    assert.deepEqual(HELP[t].cols.flatMap(([c]) => c.split(/,\s*/)).sort(), (await rows(`select name from pragma_table_xinfo('${t}') where hidden = 0 or name in ('shared_nodes', 'edited', 'version', 'any_name', 'address') order by 1`)).flat(), t);
+    assert.deepEqual(HELP[t].cols.flatMap(([c]) => c.split(/,\s*/)).sort(), (await rows(`select name from pragma_table_xinfo('${t}') where hidden = 0 or name in ('shared_nodes', 'edited', 'version', 'names', 'address') order by 1`)).flat(), t);
     assert.deepEqual(HELP[t].cols.filter((c) => c[2] === "read").map((c) => c[0]).sort(), read, t);
   }
   assert.deepEqual(META.map(([c]) => c), (await rows("select name from pragma_table_info('meta')")).flat());
@@ -450,7 +450,7 @@ test("name match counts: a word of another name, no name tag, a list name", asyn
   // (Each in an engine of its own: what one read, the next has.)
   const fresh = async (q) => { const e = await openSql({ goblin: b.url, names: `${b.url}/names`, cache: 0 }); try { return await e.query(q); } finally { await e.close(); } };
   try {
-    for (const [q, want] of [["name match 'mill'", 3], ["any_name match 'mill'", 5], ["name match 'mill café'", 1], ["name match 'hill mill'", 0], ["any_name match 'mill coffee'", 1], ["name match 'coffee'", 0], ["name match 'pond'", 0], ["any_name match 'lake mill'", 1], ["name match 'mil*'", 3]]) {
+    for (const [q, want] of [["name match 'mill'", 3], ["names match 'mill'", 5], ["name match 'mill café'", 1], ["name match 'hill mill'", 0], ["names match 'mill coffee'", 1], ["name match 'coffee'", 0], ["name match 'pond'", 0], ["names match 'lake mill'", 1], ["name match 'mil*'", 3]]) {
       const count = await fresh(`select count(*) from pois where ${q}`), rows = await fresh(`select count(*) from (select osm from pois where ${q} limit 100)`);
       assert.deepEqual([count.rows, rows.rows], [[[want]], [[want]]], q);
       // (Of one word, or a name tag's words: by the lists alone, no block of a row read.)
@@ -465,7 +465,7 @@ test("name match: a word after an apostrophe", async () => {
   const b = await served([{ tip: 1, zoom: 8, bbox: TILE, records: town }], { names: { bbox: [-80.6, 43.3, -80.3, 43.6], crossings: [] } });
   const e = await openSql({ goblin: b.url, names: `${b.url}/names`, cache: 0 });
   try {
-    for (const [q, want] of [["name match 'orsay'", "n1"], ["name match 'dorsay'", "n1"], ["name match 'd''orsay musee'", "n1"], ["name match 'ors*'", "n1"], ["name match 'eglise'", "n2"], ["name match 'hortons'", "n3"], ["name match 's'", null], ["name match 'brien'", null], ["any_name match 'opera'", "n5"], ["name match 'opera'", null], ["address match '5 orme'", "n6"]]) {
+    for (const [q, want] of [["name match 'orsay'", "n1"], ["name match 'dorsay'", "n1"], ["name match 'd''orsay musee'", "n1"], ["name match 'ors*'", "n1"], ["name match 'eglise'", "n2"], ["name match 'hortons'", "n3"], ["name match 's'", null], ["name match 'brien'", null], ["names match 'opera'", "n5"], ["name match 'opera'", null], ["address match '5 orme'", "n6"]]) {
       assert.deepEqual((await e.query(`select osm from pois where ${q}`)).rows, want ? [[want]] : [], q);
       assert.deepEqual((await e.query(`select count(*) from pois where ${q}`)).rows, [[want ? 1 : 0]], `count: ${q}`);
     }
@@ -481,7 +481,7 @@ test("name match: a start of too many words, by a tag or a place", async () => {
   try {
     const cafes = [["n101"], ["n301"], ["n501"]], near = "lon between -80.51 and -80.48945";
     for (const [q, want] of [
-      [`tags ->> 'amenity' = 'cafe' and name match 'air*' order by 1`, cafes], [`tags ->> 'amenity' = 'cafe' and any_name match 'air*' order by 1`, cafes],
+      [`tags ->> 'amenity' = 'cafe' and name match 'air*' order by 1`, cafes], [`tags ->> 'amenity' = 'cafe' and names match 'air*' order by 1`, cafes],
       // (A limit's of those that match, not of those read.)
       [`tags ->> 'amenity' = 'cafe' and name match 'air*' order by popularity desc, osm limit 3`, cafes],
       [`tags ->> 'amenity' = 'cafe' and name match 'old*' order by 1`, [["n1"], ["n201"], ["n401"], ["n601"]]],
@@ -514,9 +514,9 @@ test("pois by name, by address and crossings", async () => {
       ["select name from pois where name match 'mud caf*'", [["Mud Lake Café"]]],
       ["select name from pois where name match 'mud mill'", []],
       // (Any of its names: an alt_name's words too.)
-      ["select name, any_name, alt_name from pois where any_name match 'mill' order by 1", [["Mud Lake Café", "Mud Lake Café;Old Mill", "Old Mill"], ["The Mill", "The Mill", null]]],
+      ["select name, names, alt_name from pois where names match 'mill' order by 1", [["Mud Lake Café", "Mud Lake Café;Old Mill", "Old Mill"], ["The Mill", "The Mill", null]]],
       ["select name from pois where name match 'mill'", [["The Mill"]]],
-      ["select count(*) from pois where any_name match 'mill'", [[2]]],
+      ["select count(*) from pois where names match 'mill'", [[2]]],
       ["select count(*) from pois where name match 'lake'", [[2]]],
       ["select name from pois where name match 'lake' or name = 'The Mill' order by 1", [["Lake Lake"], ["Mud Lake Café"], ["The Mill"]]],
       ["select name from pois where name in ('Lake Lake', 'The Mill', 'Nowhere') order by 1", [["Lake Lake"], ["The Mill"]]],

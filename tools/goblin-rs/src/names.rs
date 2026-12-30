@@ -1076,7 +1076,7 @@ fn split_ids(r: &str) -> (&str, Option<&str>) {
     }
 }
 /// The features each names row with blocks says (#1331): for the word index (words.rs), by
-/// the words of all their names (pois' any_name): its row's, and its others' (ALIAS_WORDS).
+/// the words of all their names (pois' names): its row's, and its others' (ALIAS_WORDS).
 /// (On disk till the end: a planet's are too many to hold.)
 static WORDS: std::sync::OnceLock<crate::words::Spill> = std::sync::OnceLock::new();
 /// Each feature's names' words but its row's (by type and id, joined by U+0001), for

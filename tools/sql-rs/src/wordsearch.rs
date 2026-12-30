@@ -60,7 +60,7 @@ pub fn words_of(s: &str) -> Vec<String> {
     w
 }
 
-/// A feature's names (pois' any_name, the word index's): its name tags', then an airport's codes.
+/// A feature's names (pois' names, the word index's): its name tags', then an airport's codes.
 pub const NAMES: [&str; 7] = ["name", "alt_name", "loc_name", "short_name", "official_name", "old_name", "brand"];
 pub const CODES: [&str; 3] = ["iata", "icao", "faa"];
 /// Its names, as the build has them (names.rs values_of): each value of each tag, split at ';'.
@@ -127,7 +127,7 @@ impl Query {
     }
 }
 
-/// SQLite's match on a name (`name match 'grand river'`, match(q, name)), or on any_name (each
+/// SQLite's match on a name (`name match 'grand river'`, match(q, name)), or on names (each
 /// of its names, ';' between): whether one has each of q's words. SQLite tests each row with
 /// it, whatever read the row.
 /// # Safety

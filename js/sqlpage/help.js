@@ -14,8 +14,8 @@ export const TABLES = {
   pois: {
     blurb: "The <code>pois</code> table has every feature in the map's data: cafes, parks, bus routes, boundaries, whatever OSM mappers have mapped. You can query by name, address, tags or location.",
     cols: [
-      ["name", "Its <code>name</code> tag, if any. <code>name = 'Tim Hortons'</code>, <code>name like 'tim hort%'</code> and <code>name match 'tim hortons'</code> limit network data. <code>match</code> finds every word, in any order, ignoring case and accents. A last word ending in <code>*</code> matches its start: <code>name match 'tim hort*'</code>.", "read"],
-      ["any_name", "All its names, <code>;</code>-separated: its <code>name</code>, <code>alt_name</code>, <code>loc_name</code>, <code>short_name</code>, <code>official_name</code>, <code>old_name</code> and <code>brand</code>, and an airport's <code>iata</code>, <code>icao</code> and <code>faa</code>. <code>any_name match 'yyz'</code> finds Toronto Pearson. Each of those tags is a column too (<code>alt_name</code>, <code>brand</code>, …). Not in <code>select *</code>.", "read"],
+      ["name", "Its <code>name</code> tag, if any. <code>name = 'Tim Hortons'</code>, <code>name like 'tim hort%'</code> and <code>name match 'tim hortons'</code> limit network data.<p><code>match</code> finds every word, in any order, ignoring case and accents. A last word ending in <code>*</code> matches its start: <code>name match 'tim hort*'</code>.</p>", "read"],
+      ["names", "All its names, <code>;</code>-separated: its <code>name</code>, <code>alt_name</code>, <code>loc_name</code>, <code>short_name</code>, <code>official_name</code>, <code>old_name</code> and <code>brand</code>, and an airport's <code>iata</code>, <code>icao</code> and <code>faa</code>. <code>names match 'yyz'</code> finds Toronto Pearson. Each of those tags is a column too (<code>alt_name</code>, <code>brand</code>, …). Not in <code>select *</code>.", "read"],
       ["address", "Its address: house number, street, <code>addr:city</code>, and the town and region it's in, as <code>35 Dekay Street, Kitchener, Ontario</code>. <code>address match '35 dekay st kitchener'</code> limits network data: every word, in any order; <code>st</code> is <code>street</code>, <code>w</code> is <code>west</code>, and so on.", "read"],
       ["osm", "Its OSM id, <code>w45</code>: links to openstreetmap.org, and <code>within()</code> takes it.", "read"],
       ["tags", "All its tags, as JSON. <code>tags ->> 'brand' = 'Tim Hortons'</code> (or <a href=\"#\" data-go=\"functions\"><code>has_tag(tags, 'brand=Tim Hortons')</code></a>) limits network data. For a quick summary of what a feature is, use <a href=\"#\" data-go=\"functions\"><code>osm_summary(tags)</code></a>: <code>amenity=cafe</code>, <code>highway=residential</code>…", "has_tag"],
@@ -34,7 +34,7 @@ export const TABLES = {
 
 // The tables in two groups: those looked up by a name (or a number) in the name index, and
 // those read from the map's data by a tag in a place. (The sidebar's sections, and Start here's.)
-const CARD = { pois: "map features" };
+const CARD = { pois: "table schema" };
 const TAG = { read: ["k", "limits network data"], box: ["k", "limits network data"], has_tag: ["k", "limits network data"] };
 
 // The table meta's page: not one of TABLES, as there's nothing to look for in it. [column,

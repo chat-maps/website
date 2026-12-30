@@ -179,6 +179,7 @@ button.help-x { background: none; border: 0; color: #6b7280; font-size: 22px; li
 table.help-cols { margin: 6px 0 10px; font-size: 13px; }
 table.help-cols th { background: #f9fafb; color: #6b7280; font-size: 12px; padding: 6px 10px; border-bottom: 1px solid #e5e7eb; position: static; }
 table.help-cols td { padding: 7px 10px; white-space: normal; vertical-align: top; }
+table.help-cols td p { margin: 8px 0 0; }
 table.help-cols td:first-child { font: 600 13px ui-monospace, monospace; white-space: nowrap; }
 table.help-cols td:last-child { width: 1%; white-space: nowrap; }
 table.help-cols.help-two td:last-child { width: auto; white-space: normal; }

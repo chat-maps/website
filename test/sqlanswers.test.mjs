@@ -475,9 +475,9 @@ test("addresses, names and crossings: two things at one address, what's missing 
       // (A river's relation, not lost to its ways: #1296.)
       ["select osm from pois where name = 'Moon River' and osm like 'r%'", [["r30"]]],
       ["select osm from pois where name match 'moon river' order by 1", [["r30"], ["w30"], ["w31"]]],
-      // (Its other names' words: any_name's, not name's.)
-      ["select osm, alt_name, old_name from pois where any_name match 'timothy'", [["n11", "Timothy", "Tim Classic"]]],
-      ["select osm from pois where any_name match 'tim classic'", [["n11"]]],
+      // (Its other names' words: names's, not name's.)
+      ["select osm, alt_name, old_name from pois where names match 'timothy'", [["n11", "Timothy", "Tim Classic"]]],
+      ["select osm from pois where names match 'tim classic'", [["n11"]]],
       ["select osm from pois where name match 'classic'", []],
       ["select a, b from crossings where a like 'king%' order by b", [["King Street East", "Albert Street"], ["King Street East", "Weber Street East"]]],
       ["select a, b from crossings where b like 'king%' order by a", [["Albert Street", "King Street East"], ["Weber Street East", "King Street East"]]],

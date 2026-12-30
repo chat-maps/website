@@ -4,8 +4,8 @@ select osm, name, lon, lat from pois where name = 'King Street North' order by o
 
 select osm, name from pois where name like 'king st%' and within(geom, 'Waterloo, Ontario') order by osm
 
--- differs: match and any_name, new (#1331)
-select name, any_name, osm from pois where any_name match 'tim hort*' and within(geom, 'Kitchener') order by osm
+-- differs: match and names, new (#1331)
+select name, names, osm from pois where names match 'tim hort*' and within(geom, 'Kitchener') order by osm
 
 -- differs: match, new (#1331)
 select name, osm, popularity from pois where name match 'public library' and lon between -81 and -80 and lat between 43 and 44 order by osm
@@ -14,8 +14,8 @@ select name, osm from pois where name like 'conestoga%' and tags ->> 'amenity' =
 
 select count(*), count(distinct osm) from pois where name like 'w%' and within(geom, 'Kitchener')
 
--- differs: any_name and match, new (#1331)
-select name, osm from pois where any_name match 'uw' or name = 'University of Waterloo' order by osm
+-- differs: names and match, new (#1331)
+select name, osm from pois where names match 'uw' or name = 'University of Waterloo' order by osm
 
 select name, osm, lon from pois where name like 'ixpress%' or name = 'iXpress University to Conestoga Station' order by osm
 

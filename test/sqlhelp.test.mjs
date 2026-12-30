@@ -21,7 +21,7 @@ const marked = (sql) => readSpans(sql).map(([a, b]) => sql.slice(a, b));
 test("readSpans: a table's pushed columns, within(), has_tag(), nearest() and lon/lat ranges", () => {
   assert.deepEqual(marked(`select * from pois where tags ->> 'amenity' = 'cafe' and within(geom, around(x, 3)) and json_extract(tags, '$.a') = 'b'`), ["tags ->> 'amenity' = 'cafe'", "within(geom, around(x, 3))", "json_extract(tags, '$.a') = 'b'"]);
   assert.deepEqual(marked(`select * from pois where has_tag(tags, 'brand=X') and tags ->> 'a' = 'b' and name = 'Y'`), ["has_tag(tags, 'brand=X')", "tags ->> 'a' = 'b'", "name = 'Y'"]);
-  assert.deepEqual(marked(`select * from pois where name match 'tim hort*' and any_name match 'yyz' and address match '35 dekay' and tags ->> 'a' = 'b'`), ["name match 'tim hort*'", "any_name match 'yyz'", "address match '35 dekay'", "tags ->> 'a' = 'b'"]);
+  assert.deepEqual(marked(`select * from pois where name match 'tim hort*' and names match 'yyz' and address match '35 dekay' and tags ->> 'a' = 'b'`), ["name match 'tim hort*'", "names match 'yyz'", "address match '35 dekay'", "tags ->> 'a' = 'b'"]);
   // (Not in a comment.)
   assert.deepEqual(marked(`-- within(geom, 'x') from names\nselect * from pois where tags ->> 'a' = 'b'`), ["tags ->> 'a' = 'b'"]);
   // (A comma in the select list, then from: the table still found.)

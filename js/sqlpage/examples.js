@@ -66,9 +66,9 @@ where address match '10 king st' and within(geom, 'Toronto, Ontario')`,
   {
     label: "a name",
     shows: "map",
-    sql: `select name, any_name, lon, lat
+    sql: `select name, names, lon, lat
 from pois
-where any_name match 'egg fountain' and within(geom, 'Waterloo, Ontario')`,
+where names match 'egg fountain' and within(geom, 'Waterloo, Ontario')`,
   },
   {
     label: "Canadian Tire in Ontario, by kind",
