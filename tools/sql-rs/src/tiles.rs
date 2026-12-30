@@ -1090,11 +1090,12 @@ impl Data {
 
     /// Of each list of tags, the rows by the by-kind copy, if it has them all and the area's big enough; else None.
     fn by_kind(&self, each: &[&[Tag]], area: &Area, points: &[f64; 4], dates: &Option<Dates>) -> Res<Vec<Option<Vec<Row>>>> {
-        self.by_kind_up_to(each, area, points, dates, u64::MAX)
+        self.by_kind_up_to(each, area, points, dates, u64::MAX, &std::cell::Cell::new(0))
     }
     /// The same, if the copy's blocks it'd read come to no more than `most` (#1404: else none of
     /// them, the directories alone read, to say so).
-    pub fn by_kind_up_to(&self, each: &[&[Tag]], area: &Area, points: &[f64; 4], dates: &Option<Dates>, most: u64) -> Res<Vec<Option<Vec<Row>>>> {
+    /// (cost: what it'd read, said if it's more than most: so that it needn't be found again.)
+    pub fn by_kind_up_to(&self, each: &[&[Tag]], area: &Area, points: &[f64; 4], dates: &Option<Dates>, most: u64, cost: &std::cell::Cell<u64>) -> Res<Vec<Option<Vec<Row>>>> {
         let mut out: Vec<Option<Vec<Row>>> = vec![None; each.len()];
         if self.kinds.is_none() || each.is_empty() {
             return Ok(out);
@@ -1221,8 +1222,12 @@ impl Data {
         for w in &mut walks {
             w.blocks = dated.next().unwrap();
         }
-        if most < u64::MAX && self.cost(COPY, &walks.iter().flat_map(|w| w.blocks.iter().map(|r| (r.at, r.len))).collect::<Vec<_>>()) > most {
-            return Ok(vec![None; each.len()]);
+        if most < u64::MAX {
+            let c = self.cost(COPY, &walks.iter().flat_map(|w| w.blocks.iter().map(|r| (r.at, r.len))).collect::<Vec<_>>());
+            if c > most {
+                cost.set(c);
+                return Ok(vec![None; each.len()]);
+            }
         }
         for some in together(walks, |w| w.blocks.iter().map(|b| b.len).sum()) {
             let found = self.blocks_rows_with(&some.iter().map(|w| (w.blocks.iter().map(|r| ((r.at, r.len), &r.big)).collect(), w.tags)).collect::<Vec<_>>(), area, points, dates.is_some())?;
