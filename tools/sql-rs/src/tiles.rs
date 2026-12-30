@@ -1639,6 +1639,77 @@ impl Data {
         }
         Ok(out)
     }
+    /// PROBE (not to merge): a count in a place from the tag index, were its blocks' counts kept.
+    pub fn probe(&self, tag: &Tag, place: &std::sync::Arc<crate::shapes::Place>, spent: &dyn Fn() -> String) -> Res<()> {
+        let b = place.bbox;
+        let area = Area { bbox: Area::round(b), outline: Some(place.clone()), ring: false, bare: false };
+        let t0 = std::time::Instant::now();
+        let say = |s: &str| eprintln!("  {s}: {} {:.2} s", spent(), t0.elapsed().as_secs_f64());
+        say("place");
+        let tiles = self.tiles(&area)?;
+        say("tile list");
+        let within = self.area_blocks(&area)?;
+        say("area's blocks");
+        let mut list = self.tagix_lists_in(&[tag], within.as_deref())?.remove(0);
+        let root = self.tagix_root()?;
+        let pages: BTreeSet<usize> = tiles.iter().flat_map(|t| root.pages_between(t.offset, t.end())).collect();
+        list.retain(|&b| pages.contains(&root.block_page_of(b).0));
+        say("list");
+        let at = self.tagix_at(&list)?;
+        let by: HashMap<u64, &TileAt> = tiles.iter().map(|t| (t.offset, t)).collect();
+        let mut starts: Vec<u64> = by.keys().copied().collect();
+        starts.sort_unstable();
+        // Each block's box: its part's; and its tile's.
+        let (mut inside, mut edge, mut tile_edge) = (Vec::new(), Vec::new(), (0u64, 0u64));
+        let (mut out, mut none) = (0, 0);
+        let mut tiles_in = BTreeSet::new();
+        for (&n, a) in list.iter().zip(&at) {
+            let i = starts.partition_point(|&s| s <= a.at);
+            let Some(t) = i.checked_sub(1).map(|i| by[&starts[i]]).filter(|t| a.at < t.end()) else { none += 1; continue };
+            let mut pos = t.offset + t.head + t.way_names;
+            let mut bx = None;
+            for p in t.parts.iter().flatten() {
+                if pos == a.at && p.n > 0 { bx = p.records; break; }
+                pos += p.n;
+            }
+            let bx = bx.map_or(t.bbox, |b| [b[0].max(t.bbox[0]), b[1].max(t.bbox[1]), b[2].min(t.bbox[2]), b[3].min(t.bbox[3])]);
+            if place.holds(&t.bbox) { tiles_in.insert(t.offset); } else { tile_edge.0 += 1; tile_edge.1 += a.len; }
+            if place.holds(&bx) { inside.push(n); } else if !place.near(&bx) { out += 1; } else { edge.push(n); }
+        }
+        eprintln!("  blocks {} ({none} of no tile, {out} outside): inside {}, edge {}; edge by tiles alone {} of {:.1} MB; tiles {} of which {} inside have it", list.len(), inside.len(), edge.len(), tile_edge.0, tile_edge.1 as f64 / 1048576.0, tiles.len(), tiles_in.len());
+        let tags = [tag.clone()];
+        let count = |l: &[u32]| -> Res<(usize, usize)> { let r = self.tix_rows(l, &tags, &area, &[-180.0, -90.0, 180.0, 90.0])?;
+            if std::env::var_os("IDS").is_some() { for r in r.iter().filter(|r| place.has([r.x as f64 / 1e7, r.y as f64 / 1e7])) { println!("{}{}", ["n", "w", "r"][r.rec().t as usize], r.rec().id); } }
+            Ok((r.len(), r.iter().filter(|r| place.has([r.x as f64 / 1e7, r.y as f64 / 1e7])).count())) };
+        say("places of blocks");
+        eprintln!("  edge blocks {:.2} MB", self.tagix_at(&edge)?.iter().map(|b| b.len).sum::<u64>() as f64 / 1048576.0);
+        let e = count(&edge)?;
+        eprintln!("  edge: {} rows, {} in the place", e.0, e.1);
+        say("edge read (THE COST)");
+        let bytes: u64 = self.tagix_at(&inside)?.iter().map(|b| b.len).sum();
+        if bytes < 60 << 20 {
+            let i = count(&inside)?;
+            eprintln!("  inside: {} rows, {} in the place ({:.1} MB not read); total {}", i.0, i.1, bytes as f64 / 1048576.0, i.0 + e.1);
+        } else {
+            eprintln!("  inside: {:.1} MB not read", bytes as f64 / 1048576.0);
+        }
+        Ok(())
+    }
+    /// PROBE: a value's records anywhere, as the index says; its key's.
+    pub fn probe_all(&self, tag: &Tag) -> Res<(u64, u64, u64)> {
+        let (root, n) = (self.tagix_root()?, self.tagix().unwrap().root);
+        let p = root.key_page_of(&tag.key).ok_or("no key")?;
+        let raw = self.tagix_read(&[(root.key_pages[p].1, root.key_pages[p].2)])?.remove(0);
+        let key = tagix::key_page(&raw, n)?.into_iter().find(|k| k.name == tag.key).ok_or("no key")?;
+        let v = match &tag.want { Want::Is(v) | Want::Folded(v) => v, _ => return Ok((key.records, key.values, 0)) };
+        let t = tagix::table(&self.tagix_read(&[key.table])?.remove(0), &key)?;
+        let mut sum = 0;
+        for c in tagix::chunks_for(&t, &key, v) {
+            let raw = self.tagix_read(&[(t[c].1, t[c].2)])?.remove(0);
+            sum += tagix::matching(&tagix::chunk(&raw, &key, &t[c].0)?, &key, v).iter().filter(|e| e.text.as_deref().is_none_or(|t| t == v)).map(|e| e.records).sum::<u64>();
+        }
+        Ok((key.records, key.values, sum))
+    }
     /// The block numbers of the area's tiles, as ranges (from, to before), if it's one whose
     /// tiles are few to list; None: all of them may be. (Read from the block pages its tiles'
     /// places in the pack are on: the index's blocks are in the pack's order.)

@@ -115,6 +115,11 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
         None => Arc::new(Live::open((budget * 1048576.0) as u64, (keep * 1048576.0) as u64)?),
     };
     let mut s = Session { engine: Sql::open(host.clone())?, host, params, format, was: None };
+    if let Some(p) = sql.strip_prefix("probe ") {
+        s.host.begins();
+        let (tag, place) = p.split_once(" in ").map_or((p, None), |(a, b)| (a, Some(b)));
+        return s.engine.probe(tag, place);
+    }
     if prompt {
         // (Kept whatever --cache says: it's the person's, not the map data's.)
         return prompt::run(s, crate::live::state_dir().map(|d| d.join("history")));

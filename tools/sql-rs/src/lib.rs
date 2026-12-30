@@ -144,6 +144,17 @@ impl Sql {
     pub fn stopper(&self) -> rusqlite::InterruptHandle {
         self.0.get_interrupt_handle()
     }
+    /// PROBE (not to merge).
+    pub fn probe(&self, tag: &str, place: Option<&str>) -> Res<()> {
+        let tag = tiles::Tag::parse(tag);
+        let spent = || self.spent().map_or(String::new(), |s| format!("{:.2} MB {} req", (s.bytes + s.kept) as f64 / 1048576.0, s.requests + s.kept_reads));
+        let d = self.2.data()?;
+        match place {
+            None => eprintln!("  {:?} (key's records, values, value's): {}", d.probe_all(&tag)?, spent()),
+            Some(p) => d.probe(&tag, &self.2.outline(p)?, &spent)?,
+        }
+        Ok(())
+    }
     /// What's read from the network, and from the cache; None: from a disk.
     pub fn spent(&self) -> Option<crate::host::Spent> {
         self.1.spent()

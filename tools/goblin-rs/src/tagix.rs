@@ -308,7 +308,37 @@ mod write {
     /// A value's (or a hash's) entry: what orders it, its own text (stored), records, blocks.
     type Ent = (Vec<u8>, Option<String>, u64, Vec<u32>);
 
+    /// PROBE (not to merge): what each block's counts would take, packed in 16 kB lots: [all lists', those of 100 blocks or more], and the lists in each.
+    pub static PROBE: [std::sync::atomic::AtomicU64; 4] = [const { std::sync::atomic::AtomicU64::new(0) }; 4];
+    fn probe(acc: &Acc) {
+        use std::collections::BTreeMap;
+        use std::sync::atomic::Ordering::Relaxed;
+        let mut lists: Vec<Vec<u32>> = Vec::new();
+        let mut own: BTreeMap<u32, u32> = BTreeMap::new();
+        match acc {
+            Acc::Stored(m) => for l in m.values() { lists.push(l.iter().map(|x| x.1).collect()); l.iter().for_each(|x| *own.entry(x.0).or_default() += x.1); },
+            Acc::Hashed(p) => {
+                let mut by: FxHashMap<u32, BTreeMap<u32, u32>> = FxHashMap::default();
+                for x in p { *by.entry(x.0).or_default().entry(x.2).or_default() += x.3; *own.entry(x.2).or_default() += x.3; }
+                lists.extend(by.into_values().map(|m| m.into_values().collect::<Vec<_>>()));
+            }
+        }
+        lists.push(own.into_values().collect());
+        for (i, least) in [(0, 0), (1, 100)] {
+            let (mut buf, mut n, mut size) = (Vec::new(), 0, 0);
+            for l in lists.iter().filter(|l| l.len() >= least) {
+                n += 1;
+                l.iter().for_each(|&c| put(&mut buf, c as u64 - 1));
+                if buf.len() >= 16384 { size += zstd::bulk::compress(&buf, 19).unwrap().len(); buf.clear(); }
+            }
+            if !buf.is_empty() { size += zstd::bulk::compress(&buf, 19).unwrap().len(); }
+            PROBE[i].fetch_add(size as u64, Relaxed);
+            PROBE[i + 2].fetch_add(n, Relaxed);
+        }
+    }
+
     fn section(name: String, acc: Acc, sizes: Sizes) -> Section {
+        probe(&acc);
         let (stored, n, bits, entries, all): (bool, usize, u32, Vec<Ent>, Vec<u32>) = match acc {
             Acc::Stored(values) => {
                 let n = values.len();
@@ -804,6 +834,7 @@ mod write {
         let sample: Vec<(String, String, u64, Vec<u32>)> = sample.into_iter().map(|((k, v), (n, b))| (k, v, n, b)).collect();
         let bad = check(&root, root_len, &piece, &sample);
         assert!(bad.is_empty(), "tagix: {} of {} looked up aren't as indexed: {:?}", bad.len(), sample.len(), &bad[..bad.len().min(5)]);
+        println!("PROBE counts: {:?} (bytes all, bytes of lists >= 100, lists, lists >= 100)", PROBE.each_ref().map(|x| x.load(std::sync::atomic::Ordering::Relaxed)));
         println!("tagix: {} values looked up, as indexed", sample.len());
         m.insert("pointers".into(), pointers.into());
         (m, total, starts.len())
