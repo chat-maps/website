@@ -58,6 +58,7 @@ pub mod pack;
 mod packparts;
 mod points;
 mod recbin;
+mod members;
 mod relindex;
 mod tagindex;
 #[allow(dead_code)] // (Its reader's half: tools/sql-rs's, next, #877.)

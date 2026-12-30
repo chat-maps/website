@@ -125,6 +125,8 @@ pub struct Converted {
     /// Its relations' ids and themes, for relations.bin (#685: relindex.rs).
     /// Its relations: id, theme, and block (0: the theme isn't in blocks; else its place + 1).
     pub rels: Vec<(i64, u8, u32)>,
+    /// And their members, for members.bin (#1316: members.rs).
+    pub wants: Vec<crate::members::Want>,
     /// Its nodes' and ways' the same, for nodes.bin and ways.bin (#798: relindex.rs Spill):
     /// block, its place + 1 in a theme in blocks, or its piece's in poi; 0, neither.
     pub ids: [Vec<(i64, u8, u32)>; 2],
@@ -1096,7 +1098,7 @@ fn convert(mut records: Vec<Rec>, keys: Option<&HashSet<String>>, tile: [f64; 4]
         _ => (Vec::new(), Default::default()),
     };
     let ids_of = |t: u8| records.iter().zip(themes.iter().zip(&block_of)).filter(|(r, _)| r.t == t).map(|(r, (&th, &b))| (r.id, th, b)).collect();
-    Converted { bytes, head: head.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), piece_boxes, blocks, big: at, bounds: Vec::new(), bounds_len: 0, rels: ids_of(2), ids: [ids_of(0), ids_of(1)], kind_weights, key_counts, bigs: entries, places, head_pre, outlines, meta, meta_counts }
+    Converted { bytes, head: head.len(), chunks: sizes, pieces: piece_bytes.iter().map(|p| p.len()).collect(), piece_boxes, blocks, big: at, bounds: Vec::new(), bounds_len: 0, rels: ids_of(2), wants: crate::members::wants(&records), ids: [ids_of(0), ids_of(1)], kind_weights, key_counts, bigs: entries, places, head_pre, outlines, meta, meta_counts }
 }
 
 /// js_json, of a list.
@@ -1289,6 +1291,8 @@ pub fn run(src: &str, out: &str) {
     // (Each tile's code, for relations.bin: relindex.rs.)
     let codes: Vec<u64> = index["tiles"].as_array().unwrap().iter().map(tile_code).collect();
     let mut rels: Vec<(i64, u64, u32)> = Vec::new();
+    // (And the relations that relations have as members.)
+    let mut rel_wants: Vec<crate::members::Of> = Vec::new();
     // (Every node's and way's, #798: spilled by id beside the packs, relindex.rs.)
     let mut spills = [crate::relindex::Spill::new(&format!("{out}/nodes.tmp"), crate::relindex::NODE_BITS), crate::relindex::Spill::new(&format!("{out}/ways.tmp"), crate::relindex::WAY_BITS)];
     // (Each tile's box, for its blocks': BLOCK, bytes a block (#724), 16 kB: a small box reads
@@ -1388,6 +1392,12 @@ pub fn run(src: &str, out: &str) {
                 rels.extend(c.rels.iter().map(|&(id, theme, block)| (id, codes[k] * 8 + theme as u64, block)));
                 for (sp, ids) in spills.iter_mut().zip(&c.ids) {
                     sp.tile(codes[k], ids);
+                }
+                for some in c.wants.chunk_by(|a, b| a.0 == b.0) {
+                    match some[0].0 {
+                        2 => rel_wants.extend(some.iter().map(|w| (w.1, w.2, w.3))),
+                        t => spills[t as usize].wants(some),
+                    }
                 }
                 let t: &mut Map<String, Value> = tiles[k].as_object_mut().unwrap();
                 if let Some((files, w, at)) = meta_out.as_mut() {
@@ -1526,6 +1536,9 @@ pub fn run(src: &str, out: &str) {
     }
     let in_tiles = rels.len();
     // (In parts, #743's as tags.bin's: of at most part_max, PART_MAX.)
+    crate::relindex::once(&mut rels);
+    let places = crate::members::Places::new(&format!("{out}/members.tmp"));
+    places.find(rel_wants, &rels);
     let (rel_index, rel_size) = crate::relindex::write(rels, crate::relindex::BLOCK, out, part_max);
     println!("relations: {} ({} in tiles), {:.2} MB in {} blocks, {} parts", rel_index["count"], in_tiles, rel_size as f64 / 1e6, rel_index["blocks"], rel_index["parts"].as_array().unwrap().len());
     lap("relations written");
@@ -1533,17 +1546,21 @@ pub fn run(src: &str, out: &str) {
     for (sp, name) in spills.into_iter().zip(["nodes", "ways"]) {
         let spilled = sp.bytes;
         // (IDS_BLOCK and IDS_PAGE: ids a block and blocks a page, for a test's many pages.)
-        let (ix, size) = sp.encode(env_or("IDS_BLOCK", crate::relindex::IDS_BLOCK as f64) as usize, env_or("IDS_PAGE", crate::relindex::PAGE_BLOCKS as f64) as usize, out, name, part_max);
+        let (ix, size) = sp.encode(env_or("IDS_BLOCK", crate::relindex::IDS_BLOCK as f64) as usize, env_or("IDS_PAGE", crate::relindex::PAGE_BLOCKS as f64) as usize, out, name, part_max, Some(&places));
         println!("{name}: {}, {:.2} MB in {} blocks, {} pages, {} parts; {:.2} MB spilled", ix["count"], size as f64 / 1e6, ix["blocks"], ix["pages"], ix["parts"].as_array().unwrap().len(), spilled as f64 / 1e6);
         by_id.push((name, ix));
     }
     lap("nodes and ways written");
+    let (member_index, size) = places.write(env_or("MEMBERS_BLOCK", crate::members::BLOCK as f64) as usize, out, part_max);
+    println!("members: where {} relations' are, {:.2} MB in {} blocks, {} parts", member_index["count"], size as f64 / 1e6, member_index["blocks"], member_index["parts"].as_array().unwrap().len());
+    lap("members written");
     let o = index.as_object_mut().unwrap();
     for (name, ix) in by_id {
         o.insert(name.into(), Value::Object(ix));
     }
     o.insert("format".into(), "goblin-16".into());
     o.insert("relations".into(), Value::Object(rel_index));
+    o.insert("members".into(), Value::Object(member_index));
     if let (Some(files), Some(from)) = (meta_files, meta_from) {
         // (One part: meta.bin, as tiles.pack.)
         let mut files = files;

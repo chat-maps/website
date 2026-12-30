@@ -60,6 +60,7 @@ mod kinds;
 mod lately;
 pub mod log;
 mod mistakes;
+mod memberat;
 mod members;
 mod meta;
 mod named;

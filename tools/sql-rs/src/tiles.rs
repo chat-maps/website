@@ -8,7 +8,7 @@ use crate::tiledec::{self, Geom, Rec, Tile, Val};
 use crate::unpack::{unpack, Dicts};
 use crate::outline::Square;
 use crate::shapes::Place;
-use crate::{columns, ids::{self, Ids}, jsmath, kinds, mercator, meta, reach, tagindex, tagix, Res};
+use crate::{columns, ids::{self, Ids}, jsmath, kinds, memberat::Members, mercator, meta, reach, tagindex, tagix, Res};
 use rayon::prelude::*;
 use serde::Deserialize;
 use serde_json::{value::RawValue, Value};
@@ -96,6 +96,9 @@ struct Index {
     ways: Option<Ids>,
     #[serde(default)]
     relations: Option<Ids>,
+    /// Where relations' members are (#1316, memberat.rs).
+    #[serde(default)]
+    members: Option<Members>,
     #[serde(default)]
     source: meta::Source,
     #[serde(default)]
@@ -533,6 +536,10 @@ pub struct Data {
     asked: Mutex<Vec<Asked>>,
     /// Where each node, way and relation is, by its id; of a region's cut without such files, them all.
     ids: [Option<Ids>; 3],
+    /// Where each relation's members are (none: a build from before #1316).
+    members: Option<Members>,
+    /// And where those read of it are, or that there's none.
+    placed_at: Mutex<HashMap<(u8, i64), Option<ids::Found>>>,
     /// Blocks read already, looked in before them.
     in_hand: Mutex<InHand>,
     /// Where those looked for ahead are, or that there's none.
@@ -585,6 +592,7 @@ const HELD_ROWS: usize = 400_000;
 /// A list's lookups ahead: every 16th first, then the rest a quarter at a time.
 const STEPS: [usize; 3] = [16, 4, 1];
 const SAID_MOST: usize = 100_000;
+const PLACED_MOST: usize = 500_000;
 pub const ANYWHERE: [f64; 4] = [-180.0, -90.0, 180.0, 90.0];
 
 /// Of a tile's box: its middle, which is in no other of its zoom.
@@ -619,7 +627,7 @@ impl Data {
         let edits = if i.region.as_ref().is_some_and(|r| !r.edits) { lastedit::Edits::new(None, None) } else { lastedit::Edits::new(i.meta, kmeta) };
         let n = |v: Option<u64>| v.map_or_else(|| "?".to_string(), |n| n.to_string());
         let packs = format!("{}/{}", n(i.tiles.count), n(i.tiles.pieces.bytes));
-        Ok(Data { packs, host, reach: i.reach.filter(|_| i.region.as_ref().is_none_or(|r| r.reach)), reach_had: Default::default(), placed: i.format != "goblin-14", format: i.format, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), said: Default::default(), ahead: Default::default(), runs: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), tagix: i.tagix, tagix_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
+        Ok(Data { packs, host, reach: i.reach.filter(|_| i.region.as_ref().is_none_or(|r| r.reach)), reach_had: Default::default(), placed: i.format != "goblin-14", format: i.format, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), said: Default::default(), ahead: Default::default(), runs: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), tagix: i.tagix, tagix_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], members: i.members, placed_at: Default::default(), all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
     }
     /// What its index says of the data: its source, its build, and a region's cut's own, with its box.
     pub fn about(&self) -> (&meta::Source, &meta::Built, Option<&meta::Cut>, Option<[f64; 4]>) {
@@ -672,7 +680,7 @@ impl Data {
             while pos < at + n {
                 let i = starts.partition_point(|&s| s <= pos).max(1) - 1;
                 let stop = (at + n).min(starts.get(i + 1).copied().unwrap_or(u64::MAX));
-                want.push(Read { file: format!("{stem}.{i}.{}", if ["tags", "tagix", "nodes", "ways", "relations"].contains(&stem) { "bin" } else { "pack" }), at: pos - starts[i], n: Some((stop - pos) as usize) });
+                want.push(Read { file: format!("{stem}.{i}.{}", if ["tags", "tagix", "nodes", "ways", "relations", "members"].contains(&stem) { "bin" } else { "pack" }), at: pos - starts[i], n: Some((stop - pos) as usize) });
                 pos = stop;
             }
             of.push(first..want.len());
@@ -875,8 +883,28 @@ impl Data {
     /// Where each of these is, by its type's index of ids. None: there's none.
     fn places_of(&self, t: u8, ids: &[i64]) -> Res<Vec<Option<ids::Found>>> {
         let stem = ["nodes", "ways", "relations"][t as usize];
+        // (Those a relation's members' places say: not looked for again.)
+        let known: Vec<Option<Option<ids::Found>>> = { let had = self.placed_at.lock().unwrap(); ids.iter().map(|&id| had.get(&(t, id)).cloned()).collect() };
+        let left: Vec<u64> = ids.iter().zip(&known).filter(|k| k.1.is_none()).map(|k| *k.0 as u64).collect();
+        if left.is_empty() {
+            return Ok(known.into_iter().flatten().collect());
+        }
         let by = self.ids[t as usize].as_ref().ok_or_else(|| format!("this map's data can't find {stem} by their ids alone"))?;
-        by.find(&ids.iter().map(|&id| id as u64).collect::<Vec<_>>(), |r| self.unpacked_of(stem, &by.parts, r))
+        let mut found = by.find(&left, |r| self.unpacked_of(stem, &by.parts, r))?.into_iter();
+        Ok(known.into_iter().map(|k| k.unwrap_or_else(|| found.next().flatten())).collect())
+    }
+    /// Reads where a relation's members (all of them, in its order) are, for places_of; whether
+    /// it's said.
+    pub fn members_ahead(&self, rel: i64, list: &[(u8, i64)]) -> Res<bool> {
+        let Some(m) = self.members.as_ref().filter(|_| self.region.is_none()) else { return Ok(false) };
+        let Some(at) = m.of(rel as u64, list.len(), |r| Ok(self.unpacked_of("members", &m.parts, &[r])?.remove(0)))? else { return Ok(false) };
+        let mut had = self.placed_at.lock().unwrap();
+        if had.len() > PLACED_MOST {
+            had.clear();
+        }
+        // (One that's in it twice: the same place.)
+        had.extend(list.iter().copied().zip(at));
+        Ok(true)
     }
     /// A feature's tile, and which of its parts may have it.
     fn parts_at(&self, f: &ids::Found) -> Res<Option<(TileAt, Vec<(u64, u64)>)>> {
@@ -1006,7 +1034,9 @@ impl Data {
         if self.region.is_some() {
             return Ok(());
         }
-        for step in STEPS {
+        // (Where they are known, each block's read once however many are: all together.)
+        let known = { let had = self.placed_at.lock().unwrap(); want.iter().all(|w| had.contains_key(w)) };
+        for step in if known { &STEPS[2..] } else { &STEPS[..] }.iter().copied() {
             for t in 0..3 {
                 let some: Vec<i64> = want.iter().enumerate().filter(|(i, w)| w.0 == t && (i % step == 0 || i + 1 == want.len()) && !self.at_hand(t, w.1)).map(|w| w.1.1).collect();
                 if some.is_empty() {
