@@ -319,11 +319,11 @@ group by cuisine order by n desc`,
   {
     label: "ski runs in Colorado, by ski area and difficulty",
     // (Claude's rough draft of the caption, for Colin to rewrite.)
-    caption: "Downhill runs, each in the ski area whose outline it's in. A run drawn as several ways counts once for each.",
-    sql: `select a.name as ski_area, count(*) as runs,
-  sum(r.tags ->> 'piste:difficulty' = 'easy') as green,
-  sum(r.tags ->> 'piste:difficulty' = 'intermediate') as blue,
-  sum(r.tags ->> 'piste:difficulty' in ('advanced', 'expert')) as black
+    caption: "Named downhill runs, each in the ski area whose outline it's in, counted once by name. A run graded differently along its length counts in each of its colours.",
+    sql: `select a.name as ski_area, count(distinct r.name) as runs,
+  count(distinct iif(r.tags ->> 'piste:difficulty' in ('novice', 'easy'), r.name, null)) as green,
+  count(distinct iif(r.tags ->> 'piste:difficulty' = 'intermediate', r.name, null)) as blue,
+  count(distinct iif(r.tags ->> 'piste:difficulty' in ('advanced', 'expert'), r.name, null)) as black
 from pois a, pois r
 where a.tags ->> 'landuse' = 'winter_sports' and within(a.geom, 'Colorado')
   and r.tags ->> 'piste:type' = 'downhill' and within(r.geom, a.shape)
