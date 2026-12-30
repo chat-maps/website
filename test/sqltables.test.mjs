@@ -113,6 +113,16 @@ test("a count for each value of a tag: SQLite's, its rows counted here or there 
   }
 });
 
+test("within so many metres of something fixed, however it's said: SQLite's rows, read by a circle (#1452)", async () => {
+  const [[at]] = await rows("select geom from pois where osm = (select min(osm) from pois where " + BOX + " and tags ->> 'amenity' is not null)");
+  for (const m of [0, 60, 900, 50000]) for (const [from, y] of [["pois p", `'${at}'`], ["pois p, c", "c.g"], ["pois p", "(select g from c)"], ["pois p", `around('${at}', 50)`]]) {
+    for (const on of [`dwithin(p.geom, ${y}, ${m})`, `dwithin(${y}, p.geom, ${m})`, `distance(p.geom, ${y}) < ${m}`]) {
+      const q = `with c as (select '${at}' as g) select p.osm from ${from} where p.tags ->> 'amenity' is not null and ${on} order by 1`;
+      assert.deepEqual(await rows(q), await rows(q.replace(on, `+(${on})`)), q);
+    }
+  }
+});
+
 test("a join by distance: SQLite's pairs, read by a circle or in a place (#1211); within() of a shape is an error (#1212)", async () => {
   const of = (t) => `${t}.lon between -180 and 180 and ${t}.lat between -90 and 90 and ${t}.tags ->> 'amenity' is not null`;
   for (const m of [0, 60, 900, 50000]) {
