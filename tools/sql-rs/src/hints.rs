@@ -2,7 +2,7 @@
 //! What to write instead, of an error or of a query that found nothing: the nearest name to one
 //! that's no table's, column's, function's, key's or value's (#1213, #1214).
 use crate::tagsql::{self, is_name, is_word, tokens, unquote, Token, K};
-use crate::{hidden, Sql};
+use crate::{hidden, mistakes, Sql};
 
 /// The functions here beside SQLite's own, how each is called, and what it gives.
 pub const FUNCTIONS: &[(&str, &str, &str)] = &[
@@ -151,6 +151,11 @@ impl Sql {
 
     /// An error, and what to write instead, if that's likely plain.
     pub(crate) fn explained(&self, sql: &str, e: String) -> String {
+        // (Of what it has, if that's what's wrong: in place of what else to add.)
+        if let Some(more) = Some(&e).filter(|e| e.starts_with("over budget")).and_then(|_| mistakes::reads_all(sql)) {
+            let said = [". Add ", ". The tag index"].iter().filter_map(|s| e.find(s)).min().map_or(&*e, |at| &e[..at]);
+            return format!("{}. {more}", said.replace("with no tag and no box, ", ""));
+        }
         match self.instead(sql, &e) {
             Some(more) => format!("{e}. {more}"),
             None => e,
