@@ -238,6 +238,10 @@ pub struct Tile {
     /// Which block it is, for its records' metadata (#1171): tools/sql-rs's to say; 0, unsaid.
     #[cfg(feature = "one-query")]
     pub src: u64,
+    /// Where its bytes start in their pack, for its rows' place (tools/sql-rs's `tile`): the
+    /// tiles' pack's, or the by-kind copy's with its top bit set; 0, unsaid.
+    #[cfg(feature = "one-query")]
+    pub at: u64,
 }
 
 impl Tile {
@@ -413,7 +417,7 @@ fn read(bytes: &[u8], keep: &dyn Fn(&Strings, &[(u32, Val)]) -> bool, shapes: bo
     let (mut links, mut last_parent) = (Rd { b: bytes, p: start }, 0i64);
     let [mut flags, mut ids, mut sets_s, mut vals, mut pts, mut boxes, mut shape, mut coords, mut members]: [Rd; STREAMS] = st.try_into().ok().unwrap();
     // (A by-kind block's are nearly all wanted; a tile's, of many, maybe few.)
-    let mut tile = Tile { strings, recs: Vec::with_capacity(count.min(256)), tags: Vec::new(), nums: Vec::new(), #[cfg(feature = "one-query")] src: 0 };
+    let mut tile = Tile { strings, recs: Vec::with_capacity(count.min(256)), tags: Vec::new(), nums: Vec::new(), #[cfg(feature = "one-query")] src: 0, #[cfg(feature = "one-query")] at: 0 };
     let mut last_id = [0i64; 3];
     let (mut px, mut py, mut cx, mut cy) = (0i64, 0i64, 0i64, 0i64);
     let mut tags: Vec<(u32, Val)> = Vec::new();

@@ -80,8 +80,9 @@ struct Reader {
 }
 struct Part {
     raw: Vec<u8>,
-    /// Its block, for its rows' last edits (lastedit.rs).
+    /// Its block, for its rows' last edits (lastedit.rs), and where it starts (Tile's at).
     src: u64,
+    at: u64,
     bigs: Arc<Bigs>,
     ids: Vec<Id>,
     /// Each id's row, once made, and how much of it.
@@ -173,7 +174,7 @@ impl Part {
             return;
         }
         let mut tile = self.at(&self.ids, made == Made::All);
-        tile.src = self.src;
+        (tile.src, tile.at) = (self.src, self.at);
         let tile = Arc::new(tile);
         self.rows = (0..tile.recs.len()).filter_map(|at| if made == Made::All { Row::of(&tile, at, &self.bigs) } else { Some(Row::bare(&tile, at)) }).collect();
         assert!(self.rows.len() == self.ids.len(), "a tile's records, read again, aren't those they were");
@@ -287,10 +288,10 @@ impl Reader {
         let judges: Vec<Judge> = tiles.par_iter().map(|t| Judge::new(&s.area, &s.points, &t.bbox)).collect();
         // (What tells whether their huge shapes reach it, read together.)
         if let Some(o) = s.area.outline.as_ref().filter(|_| s.area.ring) {
-            let huge: Vec<Row> = raws.par_iter().filter(|r| !r.1.is_empty()).flat_map_iter(|(_, bigs, raw, src, _)| rows_of(raw, *src, &s.tags, bigs, &s.area.bbox, &s.points, false).into_iter().filter(|r| r.huge.is_some())).collect();
+            let huge: Vec<Row> = raws.par_iter().filter(|r| !r.1.is_empty()).flat_map_iter(|(_, bigs, raw, src, at)| rows_of(raw, (*src, *at), &s.tags, bigs, &s.area.bbox, &s.points, false).into_iter().filter(|r| r.huge.is_some())).collect();
             e.huge_ahead(huge.iter(), o)?;
         }
-        let mut parts: Vec<Part> = raws.into_par_iter().map(|(i, bigs, raw, src, _)| s.read(e, &judges[i], bigs, raw, src)).collect::<Res<_>>()?;
+        let mut parts: Vec<Part> = raws.into_par_iter().map(|(i, bigs, raw, src, at)| s.read(e, &judges[i], bigs, raw, (src, at))).collect::<Res<_>>()?;
         s.once(&mut parts);
         self.next += tiles.len();
         self.most = (self.most * 2).min(4 * rayon::current_num_threads()).max(8);
@@ -300,13 +301,13 @@ impl Reader {
     }
 
     /// A part's ids, of those wanted; its rows too, if they'll be asked for.
-    fn read(&self, e: &Engine, judge: &Judge, bigs: Arc<Bigs>, raw: Vec<u8>, src: u64) -> Res<Part> {
-        let mut p = Part { raw, src, bigs, ids: Vec::new(), rows: Vec::new(), made: Made::Ids };
+    fn read(&self, e: &Engine, judge: &Judge, bigs: Arc<Bigs>, raw: Vec<u8>, (src, at): (u64, u64)) -> Res<Part> {
+        let mut p = Part { raw, src, at, bigs, ids: Vec::new(), rows: Vec::new(), made: Made::Ids };
         let fits = |r: &Row| r.fits(&self.area.bbox, &self.points) && self.area.outline.as_ref().is_none_or(|o| o.has([r.x as f64 / 1e7, r.y as f64 / 1e7]));
         // (Those that reach it: by their shapes.)
         let reach = self.area.outline.as_ref().filter(|_| self.area.ring);
         if self.made == Made::All {
-            p.rows = rows_of(&p.raw, p.src, &self.tags, &p.bigs, &self.area.bbox, &self.points, false);
+            p.rows = rows_of(&p.raw, (p.src, p.at), &self.tags, &p.bigs, &self.area.bbox, &self.points, false);
             p.rows = match reach {
                 Some(o) => e.reaching(std::mem::take(&mut p.rows), o)?,
                 None => p.rows.into_iter().filter(fits).collect(),
