@@ -142,7 +142,8 @@ pub fn reads_all(sql: &str) -> Option<String> {
     for i in (0..ks.len()).filter(|&i| calls(i, "within")) {
         if let (Some(to), Some(end)) = (col(i + 2, "shape"), shut(i + 1)) {
             let of = &sql[ks[i + 2].at..ks[to - 1].at];
-            return Some(format!("within() takes a point, not a shape -- use `within({of}geom{}`", &sql[ks[to - 1].end..ks[end].end]));
+            let place = &sql[ks[to - 1].end..ks[end].end];
+            return Some(format!("within() takes a point, not a shape -- use `within({of}geom{place}` for what's in it, or `intersects({of}shape{place}` for what's partly in it too"));
         }
     }
     // order by distance(geom, …) limit 5; or by what it's called: distance(geom, …) as d
@@ -257,8 +258,8 @@ mod tests {
         for (sql, want) in [
             ("where tags->'amenity' = 'cafe'", "tags->>'amenity'"),
             ("p where p.tags -> 'amenity' in ('cafe', 'bar')", "p.tags->>'amenity'"),
-            ("where within(shape, 'Kitchener')", "within(geom, 'Kitchener')"),
-            ("p where tags->>'shop' = 'x' and within(p.shape, around(:at, 50))", "within(p.geom, around(:at, 50))"),
+            ("where within(shape, 'Kitchener')", "within(geom, 'Kitchener')` for what's in it, or `intersects(shape, 'Kitchener')` for what's partly in it too"),
+            ("p where tags->>'shop' = 'x' and within(p.shape, around(:at, 50))", "within(p.geom, around(:at, 50))` for what's in it, or `intersects(p.shape, around(:at, 50))` for what's partly in it too"),
             ("order by distance(geom, :at) limit 5", "select name, distance from nearest('amenity=cafe', :at, 5)"),
             ("p where tags->>'shop' = 'books' order by distance(:at, p.geom) limit :n", "select name, distance from nearest('shop=books', :at, :n)"),
             // (Nothing better to say.)

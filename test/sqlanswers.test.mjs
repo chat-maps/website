@@ -127,8 +127,8 @@ test("over budget: what it needs, and what to add to the query", async () => {
   }
   await over("select osm from pois where tags ->> 'natural' = 'water'", /budget\. Add a box: within\(geom, 'Kitchener'\)$/);
   // (What it has that doesn't make it read less: what to write in its place, not what to add, #1393.)
-  for (const [q, use] of [["where tags->'natural' = 'water'", "tags->>'natural'"], ["where within(shape, 'Kitchener')", "within(geom, 'Kitchener')"], ["order by distance(geom, '{}') limit 5", "select name, distance from nearest('amenity=cafe', '{}', 5)"]]) {
-    await fresh((s) => assert.rejects(s.query(`select osm from pois ${q}`, { budget: 0.05 }), (e) => e.overBudget && /^over budget: this query reads the whole planet, over its 51 kB budget\. /.test(e.message) && e.message.endsWith(` -- use \`${use}\``) || assert.fail(`${q}: ${e.message}`)));
+  for (const [q, use] of [["where tags->'natural' = 'water'", "tags->>'natural'"], ["where within(shape, 'Kitchener')", "within(geom, 'Kitchener')` for what's in it, or `intersects(shape, 'Kitchener')` for what's partly in it too"], ["order by distance(geom, '{}') limit 5", "select name, distance from nearest('amenity=cafe', '{}', 5)"]]) {
+    await fresh((s) => assert.rejects(s.query(`select osm from pois ${q}`, { budget: 0.05 }), (e) => e.overBudget && /^over budget: this query reads the whole planet, over its 51 kB budget\. /.test(e.message) && e.message.replace(/`$/, "").endsWith(` -- use \`${use}`) || assert.fail(`${q}: ${e.message}`)));
   }
   await over(`select osm from pois where ${ALL} limit 5000`, /or a smaller box\. \(With the limit: \d+ found, of the 5000 asked for\)$/);
   // (Its bytes held against it as they're asked for, not once they come, #806: never more sent than it says.)
