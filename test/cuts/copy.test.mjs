@@ -89,6 +89,7 @@ test("region: a cut's by-kind copy, the region's blocks only, read as the build'
       // Its features by their OSM ids (#1053), by files of its own: as its tiles have them.
       assert.ok(["ways", "nodes", "relations"].every((k) => index[k].parts.every((_, i) => files[`${k}.${i}.bin`])) && !existsSync(join(cut, "ids.in.json")));
       const every = engine.query("select osm, name, tags, lon, lat from pois where lon between -180 and 180 order by osm").rows;
+      assert.ok(!index.members && !c.asked.some(([f]) => f.includes("/members.")), "members.bin: the build's alone");
       assert.ok(index.ways.count + index.nodes.count + index.relations.count >= every.length);
       const some = [...every.filter((_, i) => i % Math.ceil(every.length / 40) === 0), ...every.filter(([osm]) => osm === "w7001")];
       reads.length = 0;

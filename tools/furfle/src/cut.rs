@@ -440,7 +440,7 @@ fn cut(o: Options) -> Res<()> {
     left.extend(copy.iter().flat_map(|c| c.left.clone()));
     let made = index.as_object_mut().ok_or("index.json: not one this reads")?;
     let columns = made.shift_remove("columns");
-    for k in ["kinds", "relations", "ways", "nodes", "meta", "reach", "tagix"] {
+    for k in ["kinds", "relations", "ways", "nodes", "members", "meta", "reach", "tagix"] {
         made.shift_remove(k);
     }
     if let Some(t) = tagix {
