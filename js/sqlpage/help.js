@@ -11,19 +11,6 @@ import { linkHashOf } from "./params.js";
 // Each table: its columns, [name, what it is, whether it decides what's read], and what a
 // query on it needs. (test/sqlhelp.test.mjs: the same columns as tables.js, and pushed ones.)
 export const TABLES = {
-  crossings: {
-    blurb: "Where two streets meet. Each crossing exists in both orders: <code>a</code> King, <code>b</code> Queen, and <code>a</code> Queen, <code>b</code> King.",
-    needs: "<b>Needs at least one street.</b> <code>a like 'king%' and b like 'university%'</code> (or <code>=</code>).",
-    cols: [
-      ["a", "One street.", "read"],
-      ["b", "The other.", "read"],
-      ["town", "The city, town, village or hamlet it's in, or nearest to, computed by finding the administrative boundary that contains its lat/lon."],
-      ["region", "Its town's region (OSM <code>admin_level</code> 4), in English where OSM has it."],
-      ["country", "Its town's country (OSM <code>admin_level</code> 2), in English where OSM has it."],
-      ["lon, lat, geom", "Where they cross; <code>geom</code> as GeoJSON.", "box"],
-    ],
-    examples: ["where King meets Weber (three times)", "every street that crosses Weber"],
-  },
   pois: {
     blurb: "Every feature in the map's data, indexed by each of its tags. Cafés, parks, bus stops, ski runs, boundaries: anything OSM maps.",
     // TODO(Colin, review): the no-box line below promises more than it gives (#789). A
@@ -49,18 +36,16 @@ export const TABLES = {
       ["members", "A relation's members, as JSON: <code>[{\"osm\": \"n123\", \"role\": \"platform\"}, …]</code>. Empty for nodes and ways. Use <code>json_each(members)</code> to join them."],
       ["parents", "The relations it's a member of, as JSON: <code>[\"r123\", …]</code>."],
       ["shared_nodes", "The points it shares with other features, as JSON: <code>[[lon, lat], …]</code>. Use <code>json_each(shared_nodes)</code> to join them. Not in <code>select *</code>."],
-      ["edited", "When it was last edited: <code>2026-12-26T04:22:18Z</code> if within 30 days of the data, else the day, <code>2022-04-17</code>. Null if not known."],
-      ["version", "Its OSM version as of that edit."],
+      ["edited", "When it was last edited: <code>2026-12-26T04:22:18Z</code> if within 30 days of the data, else the day, <code>2022-04-17</code>. Null if not known. Not in <code>select *</code>."],
+      ["version", "Its OSM version as of that edit. Not in <code>select *</code>."],
     ],
-    examples: ["an address", "every address on a street", "every 10 King Street in Toronto", "Waterloo's biggest parks", "ski runs in The Blue Mountains, by ski area and difficulty", "Waterloo's longest streets", "Paris cafés with outdoor seating", "dead ends in Waterloo", "where roads cross railways in Kitchener", "a name", "Canadian Tire in Ontario, by kind", "Kitchener's Tim Hortons, the slow way", "Kitchener's Tim Hortons, the quick way", "any five Tim Hortons", "public libraries in the Region of Waterloo", "the best-known Waterloos"],
+    examples: ["an address", "every address on a street", "every street that crosses Weber", "every 10 King Street in Toronto", "Waterloo's biggest parks", "ski runs in The Blue Mountains, by ski area and difficulty", "Waterloo's longest streets", "Paris cafés with outdoor seating", "dead ends in Waterloo", "where roads cross railways in Kitchener", "a name", "Canadian Tire in Ontario, by kind", "Kitchener's Tim Hortons, the slow way", "Kitchener's Tim Hortons, the quick way", "any five Tim Hortons", "public libraries in the Region of Waterloo", "the best-known Waterloos"],
   },
 };
 
 // The tables in two groups: those looked up by a name (or a number) in the name index, and
 // those read from the map's data by a tag in a place. (The sidebar's sections, and Start here's.)
-const GROUP = { crossings: "By name…", pois: "By tag/place…" };
-const CARD = { crossings: "street intersections", pois: "map features" };
-const NEEDS = { crossings: "needs at least one street", pois: "best with a tag or a name, and a box" };
+const CARD = { pois: "map features" };
 const TAG = { read: ["k", "limits network data"], box: ["k", "limits network data"], has_tag: ["k", "limits network data"] };
 
 // The table meta's page: not one of TABLES, as there's nothing to look for in it. [column,
@@ -207,7 +192,7 @@ function highlight(sql) {
 // The pages, in the sidebar's order: [id, its label, its section].
 const PAGES = [
   ["start", "Start here"],
-  ...Object.keys(TABLES).map((t) => [t, t, GROUP[t]]),
+  ...Object.keys(TABLES).map((t) => [t, t]),
   ["relations", "Relations", "Going further"], ["functions", "Places & geometry", "Going further"], ["styling", "Map styling", "Going further"], ["advanced", "Advanced examples", "Going further"],
   ["osm", "Finding things in OSM", "Reference"], ["params", "Parameters", "Reference"], ["budget", "The read budget", "Reference"], ["meta", "About the data", "Reference"],
 ];
@@ -222,8 +207,8 @@ export const PAGE_EXAMPLES = {
   ...Object.fromEntries(Object.entries(TABLES).map(([t, d]) => [t, d.examples])),
   osm: ["Kitchener's commonest amenities", "…then list one of them: Kitchener's places of worship", "what tags Kitchener's cafés have", "Kitchener's cafés, by cuisine", "every tag of each thing named Kitchener City Hall"],
   functions: ["Drawing the shape of Canada", "how many homes are within 500 m of each ION station", "playgrounds within 200 m of the Iron Horse Trail", "Kitchener's neighbourhoods with the most cafés", "Kitchener's neighbourhoods with no playground", "Waterloo homes, coloured by how far they are from a bus stop"],
-  styling: ["Kitchener's parks, on the map", "ski runs in The Blue Mountains, on the map", "Kitchener's parks and bus stops, in its boundary", "Kitchener's neighbourhoods, coloured by their playgrounds", "Kitchener's bus routes, in their own colours", "dams and weirs on the Grand River", "Kitchener's libraries, 1 km around each, and the schools inside"],
-  advanced: ["Waterloo's parks, their nearest bus stops, and the routes that stop there", "cafés in each of Kitchener's neighbourhoods, as bubbles", "Kitchener's neighbourhoods, by cafés per square kilometre", "how far Waterloo homes are from a bus stop, as a chart", "Kitchener in a grid: how far each spot is from a supermarket", "Kitchener in a grid: which spots have a supermarket, a pharmacy and a school within 800 m", "Kitchener's busiest bus corridors", "a brewery crawl across the Region of Waterloo, the nearest one next", "how far you can bike from home without crossing a busy road", "Waterloo addresses with nonexistent streets"],
+  styling: ["Kitchener's parks, on the map", "the London Underground", "cafés in each Paris arrondissement", "ski runs in The Blue Mountains, on the map", "Kitchener's parks and bus stops, in its boundary", "Kitchener's neighbourhoods, coloured by their playgrounds", "Kitchener's bus routes, in their own colours", "dams and weirs on the Grand River", "Kitchener's libraries, 1 km around each, and the schools inside"],
+  advanced: ["what drains into the Grand River", "Waterloo's parks, their nearest bus stops, and the routes that stop there", "cafés in each of Kitchener's neighbourhoods, as bubbles", "Kitchener's neighbourhoods, by cafés per square kilometre", "how far Waterloo homes are from a bus stop, as a chart", "Kitchener in a grid: how far each spot is from a supermarket", "Kitchener in a grid: which spots have a supermarket, a pharmacy and a school within 800 m", "Kitchener's busiest bus corridors", "a brewery crawl across the Region of Waterloo, the nearest one next", "how far you can bike from home without crossing a busy road", "Waterloo addresses with nonexistent streets"],
   relations: ["a TGV line by its OSM id, with no box", "…then its members: the TGV line's two routes", "ION's stops, in order", "the bus routes that stop at Kitchener's Central Station", "the routes that serve Kitchener's Central Station, by its parents", "Switzerland, from its boundary"],
   params: ["fast food in the map's view", "homes in a place more than a walk from a bus stop"],
   meta: ["how recent the data is"],
@@ -279,7 +264,7 @@ const examplesOf = (id) => (PAGE_EXAMPLES[id] || []).map((l) => byLabel.get(l)).
 const legend = () => el("p", "help-legend", `<span class="read">Green</span>: limits how much data is sent over the network. The more of your conditions are green, the less is downloaded.`);
   if (id === "start") {
     parts.push(el("h3", "", "Query OpenStreetMap using SQL"));
-    // A roadmap: how a query reads, then a table, then the rest. (Its step headings and
+    // A roadmap: how a query reads, then the rest. (Its step headings and
     // lines: Claude's rough draft, for Colin to rewrite.)
     const label = (p) => PAGES.find(([q]) => q === p)[1];
     const link = (p, line) => { const a = el("a", "help-card help-mini", `<b>${esc(label(p))}</b><p>${esc(line)}</p>`); a.dataset.go = p; return a; };
@@ -288,20 +273,12 @@ const legend = () => el("p", "help-legend", `<span class="read">Green</span>: li
     const ex = card(READS); ex.querySelector("pre").replaceWith(pre);
     const grid = el("div", "help-split");
     grid.append(el("ol", "help-anno",
-      "<li><b>Which table:</b> we expose 5 tables covering different use cases</li>" +
+      "<li><b>The table:</b> <a href=\"#\" data-go=\"pois\"><code>pois</code></a> has every feature on the map.</li>" +
       "<li><b>What:</b> a tag picks which features are read: only cafés.</li>" +
       "<li><b>Where:</b> <code>within()</code> (or <code>intersects()</code>) limits results to only those inside of a named administrative boundary. <code>lon</code> and <code>lat</code> ranges can do the same for a box.</li>" +
       "<li><b>Checked after:</b> other <code>where</code> clauses are evaluated after the data is fetched, they don't help to limit network reads.</li>"), ex);
     parts.push(grid, el("p", "help-lede", "Without a filter to limit its size, the query will stop and ask for one."));
     parts.push(el("p", "help-lede", "Results are streamed until the query is complete or the <a href=\"#\" data-go=\"budget\">configurable data read limit</a> is reached."));
-    parts.push(el("h4", "help-step", "Pick a table"));
-    let cards, group;
-    for (const [t, d] of Object.entries(TABLES)) {
-      if (GROUP[t] !== group) parts.push(el("h4", "help-group", esc((group = GROUP[t]))), (cards = el("div", "help-cards help-grid")));
-      const a = el("a", "help-card", `<div class="help-card-h"><b>${t}</b><span class="help-needs">${NEEDS[t]}</span></div><p>${d.blurb.split(". ")[0].replace(/\.$/, "")}.</p><span class="help-more">Learn more →</span>`);
-      a.dataset.go = t;
-      cards.append(a);
-    }
     ROADMAP.forEach(([h, pages]) => {
       const g = el("div", "help-cards help-grid");
       for (const [p, line] of pages) g.append(link(p, line));
@@ -318,7 +295,7 @@ const legend = () => el("p", "help-legend", `<span class="read">Green</span>: li
     parts.push(t, el("h5", "", "Examples"), legend(), ...examplesOf(id));
   } else if (id === "functions") {
     parts.push(el("h3", "", "Places & geometry"));
-    parts.push(el("p", "help-lede", "Every table has <code>geom</code>, its row's point as GeoJSON, and <code>pois</code> has <code>shape</code>, its outline or line. So what can you do with them?"));
+    parts.push(el("p", "help-lede", "<code>pois</code> has <code>geom</code>, its row's point as GeoJSON, and <code>shape</code>, its outline or line. So what can you do with them?"));
     const tag = (less) => less === "sometimes" ? `<span class="help-tag s">sometimes</span>` : less ? `<span class="help-tag k">limits network data</span>` : `<span class="help-tag f">checked after</span>`;
     for (const [heading, fns] of FUNCTIONS) {
       const t = el("table", "help-cols", "<thead><tr><th>Function</th><th>What it does</th><th></th></tr></thead>");

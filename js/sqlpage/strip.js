@@ -3,9 +3,9 @@
 // visit with none of its own runs. Shrunk (its ×, or once the visitor types a query or opens
 // the help), a row of small pictures, as the page remembers (localStorage, SHRUNK).
 export const STRIP = [
-  { label: "Kitchener's neighbourhoods, coloured by their playgrounds", name: "Playgrounds by area" },
-  { label: "Kitchener in a grid: which spots have a supermarket, a pharmacy and a school within 800 m", name: "15-minute neighbourhoods" },
-  { label: "Kitchener's bus routes, in their own colours", name: "Bus routes, in colour" },
+  { label: "the London Underground", name: "London Underground" },
+  { label: "cafés in each Paris arrondissement", name: "Cafés in Paris" },
+  { label: "what drains into the Grand River", name: "What drains into a river" },
   { label: "Waterloo's parks, their nearest bus stops, and the routes that stop there", name: "Parks → stops → routes" },
   { label: "how far Waterloo homes are from a bus stop, as a chart", name: "Walk to a stop (chart)" },
   { label: "ski runs in The Blue Mountains, on the map", name: "Ski runs" },

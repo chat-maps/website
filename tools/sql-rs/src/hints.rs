@@ -2,7 +2,7 @@
 //! What to write instead, of an error or of a query that found nothing: the nearest name to one
 //! that's no table's, column's, function's, key's or value's (#1213, #1214).
 use crate::tagsql::{self, is_name, is_word, tokens, unquote, Token, K};
-use crate::{hidden, Sql};
+use crate::{hidden, mistakes, Sql};
 
 /// The functions here beside SQLite's own, how each is called, and what it gives.
 pub const FUNCTIONS: &[(&str, &str, &str)] = &[
@@ -25,7 +25,12 @@ pub const FUNCTIONS: &[(&str, &str, &str)] = &[
     ("shape_type", "shape_type(shape)", "Point, LineString, Polygon, …"),
     ("osm_summary", "osm_summary(tags)", "what it is, in a word: amenity=cafe"),
 ];
-pub const TABLES: &[&str] = &["pois", "crossings", "nearest", "meta"];
+/// The tables there are to ask, as said: crossings (named.rs) isn't, though a query of it runs.
+pub const TABLES: &[&str] = &["pois", "nearest", "meta"];
+const UNSAID: &[&str] = &["crossings"];
+fn is_table(t: &str) -> bool {
+    TABLES.contains(&t) || UNSAID.contains(&t)
+}
 /// Columns, and functions, by what they're called elsewhere.
 const ELSEWHERE: &[(&str, &str)] = &[
     ("id", "osm"), ("osm_id", "osm"), ("latitude", "lat"), ("longitude", "lon"), ("lng", "lon"), ("long", "lon"),
@@ -133,10 +138,10 @@ impl Sql {
     }
     /// The columns of the tables a query names.
     fn columns(&self, ks: &[Token]) -> Vec<String> {
-        TABLES.iter().filter(|t| is_named(ks, t)).flat_map(|t| self.columns_of(t)).collect()
+        TABLES.iter().chain(UNSAID).filter(|t| is_named(ks, t)).flat_map(|t| self.columns_of(t)).collect()
     }
     fn columns_of(&self, t: &str) -> Vec<String> {
-        self.names_of(&format!("select name from pragma_table_xinfo('{t}') where hidden = 0 or name = 'shared_nodes'"))
+        self.names_of(&format!("select name from pragma_table_xinfo('{t}') where hidden = 0 or name in ('shared_nodes', 'edited', 'version')"))
     }
 
     /// Every table's.
@@ -146,6 +151,11 @@ impl Sql {
 
     /// An error, and what to write instead, if that's likely plain.
     pub(crate) fn explained(&self, sql: &str, e: String) -> String {
+        // (Of what it has, if that's what's wrong: in place of what else to add.)
+        if let Some(more) = Some(&e).filter(|e| e.starts_with("over budget")).and_then(|_| mistakes::reads_all(sql)) {
+            let said = [". Add ", ". The tag index"].iter().filter_map(|s| e.find(s)).min().map_or(&*e, |at| &e[..at]);
+            return format!("{}. {more}", said.replace("with no tag and no box, ", ""));
+        }
         match self.instead(sql, &e) {
             Some(more) => format!("{e}. {more}"),
             None => e,
@@ -173,11 +183,11 @@ impl Sql {
                 let Some((_, own)) = all.iter().find(|s| s.0 == table.to_lowercase()) else {
                     return Some(no_source(table, name, &all));
                 };
-                if TABLES.contains(&&**own) {
+                if is_table(own) {
                     cols = self.columns_of(own);
                 }
                 // (Another's here, and only its.)
-                let has: Vec<&str> = all.iter().filter(|s| TABLES.contains(&&*s.1) && self.columns_of(&s.1).iter().any(|c| c.eq_ignore_ascii_case(name))).map(|s| &*s.0).collect();
+                let has: Vec<&str> = all.iter().filter(|s| is_table(&s.1) && self.columns_of(&s.1).iter().any(|c| c.eq_ignore_ascii_case(name))).map(|s| &*s.0).collect();
                 if let &[other] = &has[..] {
                     return Some(mean(&format!("{other}.{name}")));
                 }

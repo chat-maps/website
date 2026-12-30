@@ -18,6 +18,9 @@ struct Index {
     format: String,
     dict: Vec<(String, u64, usize, u64)>,
     blocks: Vec<(u64, u64, usize, u64)>,
+    /// How many features.
+    #[serde(default)]
+    docs: u64,
     /// words.check.bin's pages: each its first feature's number, where it is, its length (none:
     /// an index without it).
     #[serde(default)]
@@ -35,6 +38,11 @@ type Check = (u32, u8, u8, i64);
 const PREFIX_WORDS: usize = 32;
 const PREFIX_WORDS_FIRST: usize = 512;
 
+/// What's said of such a start with nothing else to go by.
+pub fn too_short(start: &str) -> String {
+    format!("match '{}*' starts too many words to look up on its own. Add a tag (tags ->> 'tourism' = 'museum'), a box (within(geom, 'Kitchener')), more letters or another word", start.trim_start_matches(words::ADDRESS))
+}
+
 pub struct Words {
     host: Arc<dyn Host>,
     ix: Index,
@@ -46,7 +54,7 @@ pub struct Words {
 
 /// A name's words, as the index has them.
 pub fn words_of(s: &str) -> Vec<String> {
-    let mut w: Vec<String> = words::tokens(&norm(s));
+    let mut w: Vec<String> = words::name_words(s, norm);
     w.sort_unstable();
     w.dedup();
     w
@@ -113,7 +121,7 @@ impl Query {
     /// Whether a value (of ';'-separated names) has a name with each word, and one starting so.
     pub fn fits(&self, v: &str) -> bool {
         !self.is_empty() && v.split(';').any(|n| {
-            let mine = if self.address { words::address_words(&norm(n)) } else { words_of(n) };
+            let mine = if self.address { words::address_words_in(n, norm) } else { words_of(n) };
             self.ws.iter().all(|w| mine.binary_search(w).is_ok()) && self.prefix.as_ref().is_none_or(|p| mine.iter().any(|m| m.starts_with(p.as_str())))
         })
     }
@@ -154,17 +162,30 @@ impl Words {
         let had = self.dict.lock().unwrap();
         Ok(ws.iter().map(|w| page_of(w).and_then(|p| words::entry(&had[&p], self.ix.dict[p].3, w))).collect())
     }
-    /// The lines of the words starting so, each one's.
-    fn starting(&self, start: &str) -> Res<Vec<(usize, u64, usize, usize)>> {
+    /// The lines of the words starting so, each one's. None: more than PREFIX_WORDS_FIRST.
+    fn starting(&self, start: &str) -> Res<Option<Vec<(usize, u64, usize, usize)>>> {
         let d = &self.ix.dict;
         let first = d.partition_point(|p| p.0.as_str() <= start).saturating_sub(1);
         let mut last = first;
         while last + 1 < d.len() && d[last + 1].0.starts_with(start) {
             last += 1;
         }
+        // (A page is some 2,000 words: with all of one in it, that's too many, and none's read.)
+        if last > first + 1 {
+            return Ok(None);
+        }
         self.dict_pages((first..=last).collect())?;
         let had = self.dict.lock().unwrap();
-        Ok((first..=last).flat_map(|p| words::starting(&had[&p], d[p].3, start)).collect())
+        let all: Vec<_> = (first..=last).flat_map(|p| words::starting(&had[&p], d[p].3, start)).collect();
+        Ok(Some(all).filter(|a| a.len() <= PREFIX_WORDS_FIRST))
+    }
+    /// Whether q is no more than a start of too many words to look each up ('air*'): it's for
+    /// what else is asked to say which features to test.
+    pub fn too_short(&self, q: &Query) -> Res<bool> {
+        Ok(match &q.prefix {
+            Some(p) if q.ws.is_empty() => self.starting(p)?.is_none(),
+            _ => false,
+        })
     }
     /// The dictionary's pages, read if they're not yet.
     fn dict_pages(&self, mut want: Vec<usize>) -> Res<()> {
@@ -180,9 +201,6 @@ impl Words {
             had.insert(*p, Arc::new(String::from_utf8(Self::unzstd(&b)?).map_err(|e| e.to_string())?));
         }
         Ok(())
-    }
-    fn read(&self, at: u64, n: usize) -> Res<Vec<u8>> {
-        Ok(self.reads("post", &[(at, n)])?.remove(0))
     }
     /// Of a file ("post", "dict", "check", "blocks"), these ranges, as one read of its parts.
     fn reads(&self, file: &str, ranges: &[(u64, usize)]) -> Res<Vec<Vec<u8>>> {
@@ -258,52 +276,56 @@ impl Words {
         }
         Ok(out)
     }
-    /// A word's list (an entry's), of its values ascending (words-4: twice each feature's
-    /// number, and 1 more unless the word's sure of it): whole; or of a place, its chunks in
-    /// `ranges`; or, with `have`, the chunks that may have one of those (their bytes alone).
-    fn list(&self, (n, at, head, bytes): (usize, u64, usize, usize), have: Option<&[u32]>, ranges: Option<&[(u32, u32)]>) -> Res<Vec<u32>> {
+    /// Words' lists (each an entry's), of their values ascending (words-4: twice each feature's
+    /// number, and 1 more unless the word's sure of it), one after another: whole; or of a place,
+    /// their chunks in `ranges`; or, with `have`, the chunks that may have one of those (their
+    /// bytes alone). Read together, as what starts alike is side by side: the heads and the short
+    /// ones, then the chunks.
+    fn lists(&self, es: &[(usize, u64, usize, usize)], have: Option<&[u32]>, ranges: Option<&[(u32, u32)]>) -> Res<Vec<u32>> {
         let inside = |d: &u32| ranges.is_none_or(|r| { let i = r.partition_point(|x| x.0 <= *d); i > 0 && *d < r[i - 1].1 });
         let bad = || "the name index's words: a list that isn't one".to_string();
-        let chunks = |h: &[(u32, usize, usize)], need: &[usize]| -> Res<Vec<u32>> {
-            let got = self.reads("post", &need.iter().map(|&i| (at + (head + h[i].1) as u64, h[i].2)).collect::<Vec<_>>())?;
-            let mut all = Vec::new();
-            for (&i, b) in need.iter().zip(got) {
-                all.extend(words::chunk(h[i].0, &b).ok_or_else(bad)?.into_iter().filter(inside));
+        // (By its head first, if not all of it may be wanted.)
+        let part = |head: usize| head > 0 && (have.is_some() || ranges.is_some());
+        let got = self.reads("post", &es.iter().map(|&(_, at, head, bytes)| (at, if part(head) { head } else { bytes })).collect::<Vec<_>>())?;
+        let (mut all, mut want, mut firsts) = (Vec::new(), Vec::new(), Vec::new());
+        for (&(n, at, head, _), b) in es.iter().zip(&got) {
+            if head == 0 {
+                let l = words::short(b).ok_or_else(bad)?;
+                all.extend(l.into_iter().filter(|d| have.is_some() || inside(d)));
+                continue;
             }
-            Ok(all)
-        };
-        Ok(match have {
-            None if head > 0 && ranges.is_some() => {
-                let r = ranges.unwrap_or_default();
-                let h = words::head(&self.read(at, head)?).ok_or_else(bad)?;
-                let need: Vec<usize> = (0..h.len()).filter(|&i| {
-                    let (from, to) = (h[i].0, h.get(i + 1).map_or(u32::MAX, |n| n.0));
-                    r.iter().any(|&(a, b)| a < to && b > from)
-                }).collect();
-                chunks(&h, &need)?
-            }
-            None => {
-                let b = self.read(at, bytes)?;
-                if head == 0 {
-                    words::short(&b).ok_or_else(bad)?.into_iter().filter(inside).collect()
-                } else {
-                    let h = words::head(&b[..head]).ok_or_else(bad)?;
-                    let mut all = Vec::with_capacity(n);
-                    for (first, off, len) in h {
-                        all.extend(words::chunk(first, &b[head + off..head + off + len]).ok_or_else(bad)?.into_iter().filter(inside));
-                    }
-                    all
+            let h = words::head(&b[..head]).ok_or_else(bad)?;
+            if !part(head) {
+                all.reserve(n);
+                for (first, off, len) in h {
+                    all.extend(words::chunk(first, &b[head + off..head + off + len]).ok_or_else(bad)?);
                 }
+                continue;
             }
-            Some(c) if head > 0 => {
-                let h = words::head(&self.read(at, head)?).ok_or_else(bad)?;
+            let need: Vec<usize> = match have {
                 // (A value's feature's chunk, whatever its bit is here.)
-                let mut need: Vec<usize> = c.iter().filter_map(|d| h.partition_point(|x| x.0 <= (*d | 1)).checked_sub(1)).collect();
-                need.dedup();
-                chunks(&h, &need)?
+                Some(c) => {
+                    let mut need: Vec<usize> = c.iter().filter_map(|d| h.partition_point(|x| x.0 <= (*d | 1)).checked_sub(1)).collect();
+                    need.dedup();
+                    need
+                }
+                None => {
+                    let r = ranges.unwrap_or_default();
+                    (0..h.len()).filter(|&i| {
+                        let (from, to) = (h[i].0, h.get(i + 1).map_or(u32::MAX, |n| n.0));
+                        r.iter().any(|&(a, b)| a < to && b > from)
+                    }).collect()
+                }
+            };
+            want.extend(need.iter().map(|&i| (at + (head + h[i].1) as u64, h[i].2)));
+            firsts.extend(need.iter().map(|&i| h[i].0));
+        }
+        if !want.is_empty() {
+            for (first, b) in firsts.into_iter().zip(self.reads("post", &want)?) {
+                all.extend(words::chunk(first, &b).ok_or_else(bad)?.into_iter().filter(inside));
             }
-            Some(_) => words::short(&self.read(at, bytes)?).ok_or_else(bad)?,
-        })
+        }
+        Ok(all)
     }
     /// The features with every one of q's words, and a word starting as its prefix: their
     /// numbers, ascending. In `ranges`, if said: of the lists, only their chunks there. A
@@ -315,28 +337,25 @@ impl Words {
             None => return Ok((Vec::new(), true)),
         };
         // (Each a list or a prefix's lists, with how many features they have, fewest first.)
+        let mut all = true;
         let mut groups: Vec<(usize, Vec<(usize, u64, usize, usize)>)> = exact.into_iter().map(|e| (e.0, vec![e])).collect();
         if let Some(p) = &q.prefix {
-            let es = self.starting(p)?;
-            if es.is_empty() {
-                return Ok((Vec::new(), true));
+            match self.starting(p)? {
+                Some(es) if es.is_empty() => return Ok((Vec::new(), true)),
+                Some(es) => groups.push((es.iter().map(|e| e.0).sum(), es)),
+                // (Of too many: the other words', and their blocks say which have it.)
+                None if groups.is_empty() => return Err(too_short(p)),
+                None => all = false,
             }
-            groups.push((es.iter().map(|e| e.0).sum(), es));
         }
         groups.sort_unstable_by_key(|g| g.0);
-        let (mut have, mut all): (Option<Vec<u32>>, bool) = (None, true);
+        let mut have: Option<Vec<u32>> = None;
         for (_, es) in groups {
             if es.len() > PREFIX_WORDS && have.is_some() {
                 all = false;
                 continue;
             }
-            if es.len() > PREFIX_WORDS_FIRST {
-                return Err(format!("name match: '{}*' starts {} words; give it more letters, or another word", q.prefix.as_deref().unwrap_or(""), es.len()));
-            }
-            let mut list = Vec::new();
-            for e in es.iter() {
-                list.extend(self.list(*e, have.as_deref(), ranges)?);
-            }
+            let mut list = self.lists(&es, have.as_deref(), ranges)?;
             // (Of a prefix's words, a feature once: sure if one of them is sure of it.)
             if es.len() > 1 {
                 list.sort_unstable();
@@ -402,17 +421,38 @@ impl Words {
         let checks = self.checks(&nums)?;
         // (Of one name, but in more than one block: each once, by its id.)
         let flags = if any { words::MANY | words::LIST } else { words::MANY | words::LIST | words::UNNAMED };
+        let one = q.ws.len() + q.prefix.is_some() as usize == 1;
         let (mut test, mut ids, mut split) = (Vec::new(), Vec::new(), rustc_hash::FxHashSet::default());
         for d in nums {
-            match checks.binary_search_by_key(&d, |c| c.0) {
-                Ok(i) if checks[i].1 & flags != 0 => {
+            let Ok(i) = checks.binary_search_by_key(&d, |c| c.0) else {
+                sure += 1;
+                continue;
+            };
+            let (f, id) = (checks[i].1, (checks[i].2, checks[i].3));
+            // (What its flags say, #1405: of one word, any of its names has it; its name tag
+            // hasn't, if it has none, or the word's of its others alone (MANY, and nothing else
+            // to doubt it for); a list's has it, of one word, unless it's of the others'.)
+            let fits = if f & flags == 0 {
+                Some(true)
+            } else if any {
+                one.then_some(true)
+            } else if f & words::UNNAMED != 0 || f & (words::MANY | words::SPLIT | words::LIST) == words::MANY {
+                Some(false)
+            } else if one && f & words::MANY == 0 {
+                Some(true)
+            } else {
+                None
+            };
+            match fits {
+                Some(true) if f & words::SPLIT != 0 => {
+                    split.insert(id);
+                }
+                Some(true) => sure += 1,
+                Some(false) => {}
+                None => {
                     test.push(d);
-                    ids.push((checks[i].2, checks[i].3));
+                    ids.push(id);
                 }
-                Ok(i) if checks[i].1 & words::SPLIT != 0 => {
-                    split.insert((checks[i].2, checks[i].3));
-                }
-                _ => sure += 1,
             }
         }
         Ok(Some((sure + split.len(), ids, self.blocks_of(&test)?)))
@@ -420,14 +460,54 @@ impl Words {
     /// The blocks of the features with every word of `q`, in the packs' order: of those in
     /// these ranges of the packs' bytes (each a tile's, sorted), if said. None: no word in it.
     pub fn matched(&self, q: &str, tiles: Option<&[(u64, u64)]>) -> Res<Option<Vec<[u64; 3]>>> {
+        self.matched_numbers(q, tiles)?.map(|nums| self.blocks_of(&nums)).transpose()
+    }
+    /// The numbers of the features that may be its, of these tiles' (None: no words in it).
+    pub fn matched_numbers(&self, q: &str, tiles: Option<&[(u64, u64)]>) -> Res<Option<Vec<u32>>> {
         let q = Query::of(q);
         if q.is_empty() {
             return Ok(None);
         }
         // (The lists' values are twice the features' numbers, and maybe 1: so too the ranges.)
         let ranges = tiles.map(|t| self.ranges_of(t)).transpose()?.map(|r| r.into_iter().map(|(a, b)| (a * 2, b * 2)).collect::<Vec<_>>());
-        let nums: Vec<u32> = self.numbers(&q, ranges.as_deref())?.0.into_iter().map(|v| v >> 1).collect();
-        Ok(Some(self.blocks_of(&nums)?))
+        Ok(Some(self.numbers(&q, ranges.as_deref())?.0.into_iter().map(|v| v >> 1).collect()))
+    }
+    /// Their blocks.
+    pub fn blocks_for(&self, nums: &[u32]) -> Res<Vec<[u64; 3]>> {
+        self.blocks_of(nums)
+    }
+    /// About what reading these features' blocks takes, as tiles.rs's cost() says it (their bytes,
+    /// and each request's), from words.json alone, not the pages of blocks that say it (#1404:
+    /// those can be most of a tag's read). The pages it'd read, and of each, a block a run of
+    /// numbers closer than its blocks' features are on average (a block's features are side by
+    /// side), at its blocks' average bytes. None: a page that can't be said (an index of one).
+    pub fn priced(&self, nums: &[u32], request: u64) -> Option<u64> {
+        const PAGE_BLOCKS: u64 = 4096;
+        let p = &self.ix.blocks;
+        // (A page's features and bytes, of its PAGE_BLOCKS blocks: the last, as the one before.)
+        let of = |k: usize| -> Option<(f64, f64)> {
+            let k = if k + 1 < p.len() { k } else { k.checked_sub(1)? };
+            let (n, b) = (p[k + 1].0 - p[k].0, p[k + 1].3.checked_sub(p[k].3)?);
+            Some((n as f64 / PAGE_BLOCKS as f64, b as f64 / PAGE_BLOCKS as f64))
+        };
+        let (mut cost, mut page, mut last) = (0f64, usize::MAX, None::<(u32, f64)>);
+        for &d in nums {
+            let k = p.partition_point(|x| x.0 <= d as u64).checked_sub(1)?;
+            let (each, bytes) = of(k)?;
+            if k != page {
+                (page, last) = (k, None);
+                cost += (p[k].2 as u64 + request) as f64;
+            }
+            // (Where in the page's bytes it is, about.)
+            let at = (d as u64 - p[k].0) as f64 / each.max(1.0) * bytes;
+            match last {
+                Some((prev, _)) if ((d - prev) as f64) < each => continue,
+                Some((_, end)) if at - end <= request as f64 => cost += (at - end).max(0.0) + bytes,
+                _ => cost += bytes + request as f64,
+            }
+            last = Some((d, at + bytes));
+        }
+        Some(cost as u64)
     }
     /// The blocks of these features (their numbers, ascending), each once.
     fn blocks_of(&self, nums: &[u32]) -> Res<Vec<[u64; 3]>> {

@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { zstdCompressSync } from "node:zlib";
 import { encodeTiles, decodeTiles, boxOf, piecesOf, encodePiece, decodePiece } from "../js/goblin/tilesbin.js";
 import { columnFromX, rowFromY, xFromLon, yFromLat } from "../js/gob/mercator.js";
+import { pieceBits } from "../js/goblin/themes.js";
 import { openGoblin } from "../js/goblin/index.js";
 import { readIndex, writeIndex } from "../tools/goblin/indexfile.mjs";
 import { goblin } from "./goblin.helper.mjs";
@@ -20,7 +21,7 @@ test("tiles.bin: the tiles back as listed", () => {
   let offset = 0;
   const tiles = spots.map(([zoom, lon, lat], i) => {
     const t = { tip: [5, 3, 900, 70000, 12, 1e6, 901][i], zoom, bbox: at(zoom, lon, lat), features: i * 1000, head: 100 + i, wayNames: i % 2 ? 0 : 50 * i, big: i === 2 ? 5e9 : 0, chunks: [0, 7, i, 0, 300, 2, 1] };
-    if (i % 3 === 1) { t.pieces = [10, 0, 2 ** 40]; t.pieceBoxes = [[0, 200, 255, 255], [1, 2, 3, 4], [85, 85, 170, 170]]; t.chunks[0] = 10 + 2 ** 40; } else t.chunks[0] = 33;
+    if (i % 3 === 1) { t.pieces = [10, 0, 2 ** 40]; t.pieceBoxes = [[0, 200, 255, 255], [1, 2, 3, 4], [85, 85, 170, 170]]; t.pieceAreas = [0, 0, 1]; t.chunks[0] = 10 + 2 ** 40; } else t.chunks[0] = 33;
     t.offset = offset;
     t.bytes = t.head + t.wayNames + t.big + t.chunks.reduce((a, c) => a + c, 0);
     offset += t.bytes;
@@ -162,19 +163,25 @@ test("tiles.bin: a box reads only its pieces, the same tiles", async () => {
   }
 });
 
-test("tiles.bin: versions 3 and 4 only; 1, 2 (builds before 2026-12-23) and 5, refused (#785)", () => {
+test("tiles.bin: versions 3 to 5; 1, 2 (builds before 2026-12-23) and 6, refused (#785)", () => {
   const tiles = piecesTiles();
   let offset = 0;
   for (const t of tiles) { t.offset = offset; t.bytes = t.head + t.chunks.reduce((a, c) => a + c, 0); offset += t.bytes; }
   const now = encodeTiles(tiles, 7);
-  assert.equal(now[0], 4);
+  assert.equal(now[0], 5);
+  const pieces = tiles.reduce((n, t) => n + (t.pieces?.length || 0), 0), end = now.length - 5 * pieces;
+  // (4, before goblin-17: the same but for its poi pieces' areas, a byte after each box, #1390: each its own.)
+  const four = Uint8Array.from([...now.slice(0, end), ...now.slice(end).filter((_, i) => i % 5 < 4)]);
+  four[0] = 4;
+  assert.deepEqual(decodeTiles(four), decodeTiles(now).map(({ pieceAreas, ...t }) => t));
+  assert.deepEqual(decodeTiles(now).map((t) => pieceBits(t)), decodeTiles(four).map((t) => pieceBits(t)));
   // (3, goblin-14's: the same but for its poi pieces' boxes, #1364.)
-  const three = now.slice(0, now.length - 4 * tiles.reduce((n, t) => n + (t.pieces?.length || 0), 0));
+  const three = now.slice(0, end);
   three[0] = 3;
-  assert.deepEqual(decodeTiles(three), decodeTiles(now).map(({ pieceBoxes, ...t }) => t));
-  for (const v of [1, 2, 5]) {
+  assert.deepEqual(decodeTiles(three), decodeTiles(now).map(({ pieceBoxes, pieceAreas, ...t }) => t));
+  for (const v of [1, 2, 6]) {
     const b = Uint8Array.from(now);
     b[0] = v;
-    assert.throws(() => decodeTiles(b), new RegExp(`version ${v}: this reads 3 and 4 only`));
+    assert.throws(() => decodeTiles(b), new RegExp(`version ${v}: this reads 3 to 5 only`));
   }
 });

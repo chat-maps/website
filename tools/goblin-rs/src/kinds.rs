@@ -24,8 +24,10 @@
 // a block, packed records (big: their huge shapes, [type, id, "g"|"o", start in the tile
 // pack, bytes(, its list's end if it's in runs, runs.rs, or null, its coarse outline's bytes)]: the outline, #905, written right
 // after the shape, its bytes on the shape's entry, not an entry of its own (fold_coarse); "c"
-// (start, bytes) where it isn't); else a piece of a directory, a packed JSON list of neighbouring refs a
-// level down. summary: of the records under it, as head columns (js/goblin/columns.js),
+// (start, bytes) where it isn't); else a piece of a directory, a packed list of neighbouring refs a
+// level down: in binary since goblin-16 (LIST_BIN, #1414), JSON before. (kinds.json's are
+// JSON. A piece is cut where its refs' JSON would fill DIR_KB, so a tree is as it was.)
+// summary: of the records under it, as head columns (js/goblin/columns.js),
 // [types, themes, { key: entries }], of at most CAP_BLOCK (a block's) or CAP (a
 // directory's) values a key: past that, "some value"; written with the keys of the same
 // entries together. A kind's tree: up to ROOT refs. After names, in every list: the most of its
@@ -54,7 +56,7 @@ use serde_json::{Map, Value};
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
-use std::io::{BufReader, BufWriter, Read, Write};
+use std::io::{BufWriter, Read, Write};
 use std::os::unix::fs::FileExt;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{LazyLock, Mutex};
@@ -285,6 +287,51 @@ pub fn curve(x: f64, y: f64) -> u64 {
 }
 
 #[cfg(test)]
+mod lines_tests {
+    use super::*;
+    // Lines as they were, after a file: a box on the grid, a node's (its record's point), and
+    // one that's neither; with sizes and without; over two frames.
+    #[test]
+    fn lines_there_and_back() {
+        let p = crate::geometry::from_cell(123_456_789, 98_765_432);
+        let node = |b: Option<[f64; 4]>| {
+            let mut rec = Vec::new();
+            crate::recbin::write(&mut rec, &Rec { t: 0, id: 5, tags: vec![("name".into(), "Café".into())], p: Some(p), b, tl: 1, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None, pa: None, j: None });
+            rec
+        };
+        let at = [p[0], p[1], p[0], p[1]];
+        let line = |n: u32, bx: [f64; 4], rec: Vec<u8>, big: Vec<Value>, most: f64| Line { kind: format!("shop=é{n}"), m: curve_of(&bx), tile: 70_000 - n, n, bx, big, weight: rec.len() as u32, most, pop: n as f64, long: most / 3.0, rec };
+        let all = [
+            line(0, at, node(None), Vec::new(), 1.0),
+            line(9, [-80.12345, -43.1, -80.0, -43.00001], node(Some([1.0, 2.0, 3.0, 4.0])), vec![LATER], 12.345678901),
+            line(2, [0.1 + 0.2, 1.0 / 3.0, 5.0, 6.0], vec![1, 7, 0, 0, 0], Vec::new(), 0.0),
+            line(3, [179.99999, 85.0, 180.0, 85.05], vec![1, 8, 0, 0, 0], vec![LATER], 0.0),
+        ];
+        let mut file = Vec::new();
+        let mut size = 0;
+        for some in all.chunks(3) {
+            let mut held = Lines::default();
+            for l in some {
+                size += held.add(l, [&l.kind, "", ""], &l.big_json());
+            }
+            assert_eq!(held.parts[1].len() % 8, 0);
+            held.write(&mut file, 1);
+        }
+        Lines::default().write(&mut file, 1);
+        let (mut got, mut sizes, mut r) = (Vec::new(), 0, &file[..]);
+        while Lines::read(&mut r, &mut |l, n| {
+            got.push(l);
+            sizes += n;
+        }) {}
+        assert_eq!(sizes, size);
+        assert_eq!(got.len(), all.len());
+        for (a, b) in got.iter().zip(&all) {
+            assert_eq!(a.bx.map(f64::to_bits), b.bx.map(f64::to_bits));
+            assert_eq!((&a.kind, a.m, a.tile, a.n, &a.big, a.weight, a.most, a.pop, a.long, &a.rec), (&b.kind, b.m, b.tile, b.n, &b.big, b.weight, b.most, b.pop, b.long, &b.rec));
+        }
+    }
+}
+#[cfg(test)]
 mod blocker_tests {
     use super::*;
     // A record from two tiles (a way across their edge) in its kind's blocks once; another
@@ -402,15 +449,6 @@ fn codec_box(g: &Geom) -> Option<[f64; 4]> {
     (b[0] <= b[2]).then(|| b.map(|v| jsmath::round(v * 1e5) / 1e5))
 }
 
-fn read_u32(r: &mut impl Read) -> Option<u32> {
-    let mut b = [0u8; 4];
-    match r.read_exact(&mut b) {
-        Ok(()) => Some(u32::from_le_bytes(b)),
-        Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => None,
-        Err(e) => panic!("kinds: {e}"),
-    }
-}
-
 /// A record as pass 1 leaves it: its kind, where it is, where it was, and the record
 /// (recbin.rs, not JSON: parsing it back was a sixth of the planet's kinds).
 struct Line {
@@ -431,23 +469,6 @@ struct Line {
     rec: Vec<u8>,
 }
 impl Line {
-    /// (Its kind and its big given: a record's lines, one a kind, are the same but for that.)
-    fn write(&self, out: &mut Vec<u8>, kind: [&str; 3], big: &str) {
-        for n in [kind.iter().map(|k| k.len()).sum(), big.len(), self.rec.len()] {
-            out.extend_from_slice(&(n as u32).to_le_bytes());
-        }
-        out.extend_from_slice(&self.m.to_le_bytes());
-        out.extend_from_slice(&self.tile.to_le_bytes());
-        out.extend_from_slice(&self.n.to_le_bytes());
-        out.extend_from_slice(&self.weight.to_le_bytes());
-        for v in self.bx.iter().chain([&self.most, &self.pop, &self.long]) {
-            out.extend_from_slice(&v.to_le_bytes());
-        }
-        for s in kind.iter().chain([&big]) {
-            out.extend_from_slice(s.as_bytes());
-        }
-        out.extend_from_slice(&self.rec);
-    }
     /// Its big as JSON ("", none).
     fn big_json(&self) -> String {
         let mut big = String::new();
@@ -456,34 +477,130 @@ impl Line {
         }
         big
     }
-    fn read(r: &mut impl Read) -> Option<(Line, usize)> {
-        let k = read_u32(r)? as usize;
-        let mut head = [0u8; 8 + 8 + 4 + 4 + 4 + 32 + 8 + 8 + 8];
-        r.read_exact(&mut head).unwrap();
-        let u32_at = |i: usize| u32::from_le_bytes(head[i..i + 4].try_into().unwrap());
-        let (g, j) = (u32_at(0) as usize, u32_at(4) as usize);
-        let f64_at = |i: usize| f64::from_le_bytes(head[i..i + 8].try_into().unwrap());
-        let mut text = vec![0u8; k + g + j];
-        r.read_exact(&mut text).unwrap();
-        let rec = text.split_off(k + g);
-        let big = if g > 0 { serde_json::from_slice::<Value>(&text[k..]).unwrap().as_array().unwrap().clone() } else { Vec::new() };
-        text.truncate(k);
-        Some((
-            Line {
-                kind: String::from_utf8(text).unwrap(),
-                m: u64::from_le_bytes(head[8..16].try_into().unwrap()),
-                tile: u32_at(16),
-                n: u32_at(20),
-                weight: u32_at(24),
-                bx: [f64_at(28), f64_at(36), f64_at(44), f64_at(52)],
-                most: f64_at(60),
-                pop: f64_at(68),
-                long: f64_at(76),
-                big,
-                rec,
-            },
-            4 + head.len() + k + g + j,
-        ))
+}
+
+/// Lines as pass 1 leaves them, a zstd frame's: their numbers, their sizes, their kinds and
+/// bigs, and their records, each kind of thing together. Small (they're the build's most
+/// disk): a number is its difference from the line's before; a box is on the 1e5 grid, or a
+/// node's own point, read from its record; m and weight are worked out again.
+#[derive(Default)]
+struct Lines {
+    parts: [Vec<u8>; 4],
+    last: [i64; 4],
+}
+/// What a line counts for, where a cell's too big to do at once.
+fn line_size(kind: usize, big: usize, rec: usize) -> usize {
+    88 + kind + big + rec
+}
+fn curve_of(bx: &[f64; 4]) -> u64 {
+    curve((bx[0] + bx[2]) / 2.0, (bx[1] + bx[3]) / 2.0)
+}
+const BOX_GRID: u8 = 0;
+const BOX_POINT: u8 = 1;
+const BOX_RAW: u8 = 2;
+impl Lines {
+    fn len(&self) -> usize {
+        self.parts.iter().map(Vec::len).sum()
+    }
+    /// (Its kind and its big given: a record's lines, one a kind, are the same but for that.)
+    fn add(&mut self, l: &Line, kind: [&str; 3], big: &str) -> usize {
+        use crate::recbin::{sv, uv};
+        debug_assert!(l.m == curve_of(&l.bx) && l.weight as usize == l.rec.len());
+        let kind_len = kind.iter().map(|k| k.len()).sum::<usize>();
+        let [nums, sizes, text, recs] = &mut self.parts;
+        let bits = |b: [f64; 4]| b.map(f64::to_bits);
+        let grid = l.bx.map(|v| jsmath::round(v * 1e5));
+        let how = if bits(grid.map(|v| v / 1e5)) == bits(l.bx) {
+            BOX_GRID
+        } else if crate::recbin::point(&l.rec).is_some_and(|p| bits([p[0], p[1], p[0], p[1]]) == bits(l.bx)) {
+            BOX_POINT
+        } else {
+            BOX_RAW
+        };
+        let have = [l.most, l.pop, l.long].map(|v| v.to_bits() != 0);
+        nums.push(how | (have[0] as u8) << 2 | (have[1] as u8) << 3 | (have[2] as u8) << 4);
+        for n in [kind_len, big.len(), l.rec.len()] {
+            uv(nums, n as u64);
+        }
+        let mut diff = |i: usize, v: i64| sv(nums, v - std::mem::replace(&mut self.last[i], v));
+        diff(0, l.tile as i64);
+        diff(1, l.n as i64);
+        if how == BOX_GRID {
+            let g = grid.map(|v| v as i64);
+            diff(2, g[0]);
+            diff(3, g[1]);
+            sv(nums, g[2] - g[0]);
+            sv(nums, g[3] - g[1]);
+        } else if how == BOX_RAW {
+            l.bx.iter().for_each(|v| sizes.extend_from_slice(&v.to_le_bytes()));
+        }
+        for (v, _) in [l.most, l.pop, l.long].iter().zip(have).filter(|(_, h)| *h) {
+            sizes.extend_from_slice(&v.to_le_bytes());
+        }
+        for s in kind.iter().chain([&big]) {
+            text.extend_from_slice(s.as_bytes());
+        }
+        recs.extend_from_slice(&l.rec);
+        line_size(kind_len, big.len(), l.rec.len())
+    }
+    /// Its frame onto a file, after its length and its parts'.
+    fn write(&self, f: &mut impl Write, level: i32) {
+        if self.len() == 0 {
+            return;
+        }
+        let frame = zstd::bulk::compress(&self.parts.concat(), level).unwrap();
+        for n in [frame.len()].into_iter().chain(self.parts.iter().map(Vec::len)) {
+            f.write_all(&(n as u64).to_le_bytes()).unwrap();
+        }
+        f.write_all(&frame).unwrap();
+    }
+    /// Each line of a file's next frame, and its line_size; false at its end.
+    fn read(r: &mut impl Read, each: &mut impl FnMut(Line, usize)) -> bool {
+        use crate::recbin::Reader;
+        let mut head = [0u8; 40];
+        match r.read_exact(&mut head) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => return false,
+            Err(e) => panic!("kinds: {e}"),
+        }
+        let n: Vec<usize> = head.chunks_exact(8).map(|b| u64::from_le_bytes(b.try_into().unwrap()) as usize).collect();
+        let mut frame = vec![0u8; n[0]];
+        r.read_exact(&mut frame).unwrap();
+        let raw = zstd::bulk::decompress(&frame, n[1..].iter().sum()).unwrap();
+        drop(frame);
+        let (nums, rest) = raw.split_at(n[1]);
+        let (sizes, rest) = rest.split_at(n[2]);
+        let (mut text, mut recs) = rest.split_at(n[3]);
+        let (mut nums, mut sizes) = (Reader::new(nums), Reader::new(sizes));
+        fn take<'a>(from: &mut &'a [u8], n: usize) -> &'a [u8] {
+            let (a, b) = from.split_at(n);
+            *from = b;
+            a
+        }
+        let mut last = [0i64; 4];
+        while !nums.at_end() {
+            let flags = nums.byte();
+            let [k, g, j] = [(); 3].map(|_| nums.uv() as usize);
+            let mut diff = |i: usize, r: &mut Reader| {
+                last[i] += r.sv();
+                last[i]
+            };
+            let (tile, n) = (diff(0, &mut nums) as u32, diff(1, &mut nums) as u32);
+            let (kind, big, rec) = (take(&mut text, k), take(&mut text, g), take(&mut recs, j).to_vec());
+            let bx = match flags & 3 {
+                BOX_GRID => {
+                    let (x, y) = (diff(2, &mut nums), diff(3, &mut nums));
+                    [x, y, x + nums.sv(), y + nums.sv()].map(|v| v as f64 / 1e5)
+                }
+                BOX_POINT => crate::recbin::point(&rec).map(|p| [p[0], p[1], p[0], p[1]]).unwrap(),
+                _ => [(); 4].map(|_| sizes.f64()),
+            };
+            let [most, pop, long] = [2, 3, 4].map(|b| if flags >> b & 1 == 1 { sizes.f64() } else { 0.0 });
+            let big = if g > 0 { serde_json::from_slice::<Value>(big).unwrap().as_array().unwrap().clone() } else { Vec::new() };
+            let kind = String::from_utf8(kind.to_vec()).unwrap();
+            each(Line { kind, m: curve_of(&bx), tile, n, bx, big, weight: j as u32, most, pop, long, rec }, line_size(k, g, j));
+        }
+        true
     }
 }
 
@@ -547,11 +664,13 @@ struct Filing<'a> {
     me: usize,
     split_bits: u32,
     all: &'a Filed,
-    out: HashMap<u64, Vec<u8>>,
+    out: HashMap<u64, Lines>,
     sizes: HashMap<u64, usize>,
     outside: FxHashMap<String, u64>,
 }
 const FILING: usize = 64 << 20;
+/// And a too-big cell's quarter's, held till this.
+const QUARTER: usize = 4 << 20;
 /// Every thread's cells' bytes, and its keys' records the copy doesn't hold.
 #[derive(Default)]
 struct Filed {
@@ -567,11 +686,11 @@ impl<'a> Filing<'a> {
         let level = if crate::themed::drop_tiles() { 3 } else { 1 };
         for (c, b) in self.out.drain() {
             let mut f = std::fs::OpenOptions::new().create(true).append(true).open(format!("{}/{c}.{}", self.tmp, self.me)).unwrap();
-            f.write_all(&zstd::encode_all(&b[..], level).unwrap()).unwrap();
+            b.write(&mut f, level);
         }
     }
     fn flush_full(&mut self) {
-        if self.out.values().map(Vec::len).sum::<usize>() > FILING {
+        if self.out.values().map(Lines::len).sum::<usize>() > FILING {
             self.flush();
         }
     }
@@ -651,7 +770,7 @@ impl Filing<'_> {
     /// A record's lines, one a kind, its huge shapes off it.
     #[allow(clippy::too_many_arguments)]
     fn line(&mut self, k: usize, n: usize, r: &Rec, bigs: Option<&Bigs>, huge: bool, bx: [f64; 4], (most, pop, long): (f64, f64, f64)) {
-        let m = curve((bx[0] + bx[2]) / 2.0, (bx[1] + bx[3]) / 2.0);
+        let m = curve_of(&bx);
         let cell = m / 4u64.pow(16 - self.split_bits);
         let mut rec = Vec::new();
         crate::recbin::write(&mut rec, r);
@@ -665,15 +784,15 @@ impl Filing<'_> {
         let line = Line { kind: String::new(), m, tile: k as u32, n: n as u32, bx, big, weight, most, pop, long, rec };
         let big = line.big_json();
         let o = self.out.entry(cell).or_default();
-        let before = o.len();
+        let mut size = 0;
         let kinds = filed(Some(&self.pick.held), r);
         for &(i, at) in &kinds {
-            line.write(o, [COPY_KEYS[i], "=", &r.tags[at].1], &big);
+            size += o.add(&line, [COPY_KEYS[i], "=", &r.tags[at].1], &big);
         }
         if kinds.is_empty() {
-            line.write(o, ["~", "", ""], &big);
+            size += o.add(&line, ["~", "", ""], &big);
         }
-        *self.sizes.entry(cell).or_default() += o.len() - before;
+        *self.sizes.entry(cell).or_default() += size;
     }
 }
 
@@ -710,7 +829,7 @@ fn made_by(covers: &[Vec<String>; 7], widen: &FxHashSet<String>, tips: &[String]
     widen.sort();
     // (A record says its tile by its place in the list.)
     let tips = format!("{} {:08x}", tips.len(), xxhash_rust::xxh32::xxh32(tips.join(" ").as_bytes(), 0));
-    serde_json::json!({ "tips": tips, "covers": covers, "widen": widen, "splitBits": split_bits(), "simplified": crate::shared::metres(), "qrank": std::env::var("QRANK").unwrap_or_default() })
+    serde_json::json!({ "lines": 2, "tips": tips, "covers": covers, "widen": widen, "splitBits": split_bits(), "simplified": crate::shared::metres(), "qrank": std::env::var("QRANK").unwrap_or_default() })
 }
 impl Early {
     /// (counted: { kindKeys, keys }.)
@@ -1148,6 +1267,172 @@ fn ref_json(out: &mut String, r: &Ref, written: bool, rest: bool) {
     }
     out.push(']');
 }
+/// A directory piece's list in binary (#1414; goblin-16): LIST_BIN, then how many refs, and
+/// each as ref_json writes it (written, not rest), but its box on OSM's grid, rounded out
+/// (grid): its west and south from the ref before's (the first's from 0), its east and north
+/// from them, then at, from where the ref before ends (zigzag, as the box's), length,
+/// level, what it says of the rest (bits: 1 base and dirBase, 2 names, 4 pop, 8 a coarse twin,
+/// 16 long, 32 small), them (most always), its summary (compact_json's, in binary: compact_bin)
+/// and its huge shapes (their JSON; none, ""), each after its length. Every number a varint.
+/// (JSON's, to a reader, each a ref's summary scanned through to find where the next starts:
+/// most of a big tag's query's time on the planet, but the blocks', #1414.)
+pub const LIST_BIN: u8 = 1;
+fn put(out: &mut Vec<u8>, mut n: u64) {
+    while n >= 128 {
+        out.push(n as u8 | 128);
+        n >>= 7;
+    }
+    out.push(n as u8);
+}
+fn put_str(out: &mut Vec<u8>, s: &str) {
+    put(out, s.len() as u64);
+    out.extend_from_slice(s.as_bytes());
+}
+/// A key's entries: how many, then each: what it is (0 null, 1 true, 2 a string, then it; + 4
+/// if its named types and themes aren't its types and themes), and them.
+fn entries_bin(out: &mut Vec<u8>, es: &[E]) {
+    put(out, es.len() as u64);
+    for E(v, a) in es {
+        let full = !(a[2] == a[0] && a[3] == a[1]);
+        let kind = match v { V::N => 0, V::T => 1, V::S(_) => 2 } + if full { 4 } else { 0 };
+        out.push(kind);
+        if let V::S(t) = v {
+            put_str(out, t);
+        }
+        for x in &a[..if full { 4 } else { 2 }] {
+            put(out, *x as u64);
+        }
+    }
+}
+/// compact_json's, not rest, in binary: types, themes, its keys of their own entries (how
+/// many, then each: its name, its entries), then its groups of keys of the same entries (how
+/// many, then each: how many keys, them, their entries).
+fn compact_bin(out: &mut Vec<u8>, s: &Summary) {
+    let same = |a: &[E], b: &[E]| a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x.0 == y.0 && x.1 == y.1);
+    // (Each key's group: the first key's of the same entries.)
+    let mut groups: Vec<(usize, usize)> = Vec::new();
+    let of: Vec<usize> = s.2.iter().enumerate().map(|(i, (_, es))| match groups.iter().position(|&(f, _)| same(&s.2[f].1, es)) {
+        Some(g) => { groups[g].1 += 1; g }
+        None => { groups.push((i, 1)); groups.len() - 1 }
+    }).collect();
+    put(out, s.0 as u64);
+    put(out, s.1 as u64);
+    put(out, groups.iter().filter(|g| g.1 == 1).count() as u64);
+    for ((k, es), g) in s.2.iter().zip(&of) {
+        if groups[*g].1 == 1 {
+            put_str(out, k);
+            entries_bin(out, es);
+        }
+    }
+    put(out, groups.iter().filter(|g| g.1 > 1).count() as u64);
+    for (g, &(first, n)) in groups.iter().enumerate() {
+        if n > 1 {
+            put(out, n as u64);
+            for ((k, _), _) in s.2.iter().zip(&of).filter(|(_, o)| **o == g) {
+                put_str(out, k);
+            }
+            entries_bin(out, &s.2[first].1);
+        }
+    }
+}
+/// A ref in a list, in binary (LIST_BIN).
+fn zig(n: i64) -> u64 {
+    if n < 0 { (-2 * n - 1) as u64 } else { 2 * n as u64 }
+}
+/// A box's side on OSM's grid (1e-7°), rounded out: down (west, south) or up (east, north),
+/// so that it read back (as n / 1e7) is never inside where it was.
+fn grid(v: f64, up: bool) -> i64 {
+    let mut n = if up { (v * 1e7).ceil() } else { (v * 1e7).floor() } as i64;
+    while up && (n as f64) / 1e7 < v {
+        n += 1;
+    }
+    while !up && (n as f64) / 1e7 > v {
+        n -= 1;
+    }
+    n
+}
+/// (last: the box before's, on the grid.)
+fn ref_bin(out: &mut Vec<u8>, r: &Ref, end: &mut u64, last: &mut [i64; 4]) {
+    // (Its box on the grid, rounded out: west and south from the box before's, east and north
+    // from them.)
+    let o = [grid(r.bx[0], false), grid(r.bx[1], false), grid(r.bx[2], true), grid(r.bx[3], true)];
+    for (v, from) in [(o[0], last[0]), (o[1], last[1]), (o[2], o[0]), (o[3], o[1])] {
+        put(out, zig(v - from));
+    }
+    *last = o;
+    // (Its place from where the one before ends, mostly where it starts: zigzag.)
+    let gap = r.at as i64 - *end as i64;
+    put(out, zig(gap));
+    *end = r.at + r.len;
+    put(out, r.len);
+    put(out, r.level as u64);
+    let pop = crate::qrank::given() || CUT_POP.load(Ordering::Relaxed);
+    let bits = r.base.is_some() as u64 | (r.names.is_some() as u64) << 1 | (pop as u64) << 2 | ((r.coarse.1 > 0) as u64) << 3 | (r.long.is_some() as u64) << 4 | ((r.long.is_some() && r.small) as u64) << 5;
+    put(out, bits);
+    if let Some((a, b)) = r.base {
+        put(out, a);
+        put(out, b);
+    }
+    if let Some((a, b)) = r.names {
+        put(out, a as u64);
+        put(out, b as u64);
+    }
+    put(out, r.most as u64);
+    if pop {
+        put(out, r.pop as u64);
+    }
+    if r.coarse.1 > 0 {
+        put(out, r.coarse.0);
+        put(out, r.coarse.1);
+    }
+    if let Some(l) = r.long {
+        put(out, l as u64);
+    }
+    let mut sum = Vec::new();
+    compact_bin(&mut sum, &r.sum);
+    put(out, sum.len() as u64);
+    out.extend_from_slice(&sum);
+    put_str(out, r.big);
+}
+/// A directory piece's refs (unpacked; in binary, LIST_BIN, or JSON), as much of each as a walk
+/// of its tree needs: at, length, level, and its base and dirBase if it says.
+pub fn list_places(b: &[u8]) -> Vec<(u64, u64, u64, Option<(u64, u64)>)> {
+    if b.first() != Some(&LIST_BIN) {
+        let refs: Vec<Value> = serde_json::from_slice(b).unwrap();
+        let n = |r: &Value, i: usize| r.get(i).and_then(Value::as_u64);
+        return refs.iter().map(|r| (n(r, 1).unwrap(), n(r, 2).unwrap(), n(r, 4).unwrap_or(0), n(r, 6).zip(n(r, 7)))).collect();
+    }
+    fn u(b: &[u8], i: &mut usize) -> u64 {
+        let (mut n, mut shift) = (0u64, 0);
+        loop {
+            let c = b[*i];
+            *i += 1;
+            n |= ((c & 127) as u64) << shift;
+            if c < 128 {
+                return n;
+            }
+            shift += 7;
+        }
+    }
+    let unzig = |n: u64| if n & 1 != 0 { -((n >> 1) as i64) - 1 } else { (n >> 1) as i64 };
+    let (mut i, mut end) = (1, 0i64);
+    (0..u(b, &mut i))
+        .map(|_| {
+            (0..4).for_each(|_| _ = u(b, &mut i));
+            let at = (end + unzig(u(b, &mut i))) as u64;
+            let (len, level, bits) = (u(b, &mut i), u(b, &mut i), u(b, &mut i));
+            end = (at + len) as i64;
+            let base = (bits & 1 != 0).then(|| (u(b, &mut i), u(b, &mut i)));
+            // (Its names, most, pop, coarse twin and long; then its summary and huge shapes.)
+            let rest = 2 * (bits >> 1 & 1) + 1 + (bits >> 2 & 1) + 2 * (bits >> 3 & 1) + (bits >> 4 & 1);
+            (0..rest).for_each(|_| _ = u(b, &mut i));
+            for _ in 0..2 {
+                i += u(b, &mut i) as usize;
+            }
+            (at, len, level, base)
+        })
+        .collect()
+}
 /// kinds.json's refs, the last it says: each as the root has it (js/goblin/kindsroot.js), with
 /// no coarse twin (#1197).
 fn tops_json(kj: &mut String, top: &[Ref]) {
@@ -1196,15 +1481,13 @@ impl<'a> Piece<'a> {
     /// A piece of these refs: what it is doesn't hang on where it goes, so a tree's lowest
     /// pieces are made on every core (tree_of), then written in order.
     fn of(list: &[Ref<'a>], o: &Opts) -> Piece<'a> {
-        let mut s = String::from("[");
-        for (i, r) in list.iter().enumerate() {
-            if i > 0 {
-                s.push(',');
-            }
-            ref_json(&mut s, r, true, false);
+        let mut b = vec![LIST_BIN];
+        put(&mut b, list.len() as u64);
+        let (mut end, mut last) = (0, [0; 4]);
+        for r in list {
+            ref_bin(&mut b, r, &mut end, &mut last);
         }
-        s.push(']');
-        let bytes = pack(s.as_bytes());
+        let bytes = pack(&b);
         let level = 1 + list.iter().map(|r| r.level).max().unwrap();
         let sum = merged(&list.iter().map(|r| &r.sum).collect::<Vec<_>>(), o.cap);
         // (A piece of refs with names: its own, from 0, and theirs, first to last.)
@@ -1529,9 +1812,9 @@ struct Move {
 /// The disk's space under a file's bytes given back (they read as zeros after), if it can.
 /// (Linux's alone: elsewhere, a macOS build for region cuts, kept.)
 #[cfg(not(target_os = "linux"))]
-fn punch(_f: &File, _at: u64, _len: u64) {}
+pub fn punch(_f: &File, _at: u64, _len: u64) {}
 #[cfg(target_os = "linux")]
-fn punch(f: &File, at: u64, len: u64) {
+pub fn punch(f: &File, at: u64, len: u64) {
     extern "C" {
         fn fallocate(fd: i32, mode: i32, offset: i64, len: i64) -> i32;
     }
@@ -1915,35 +2198,35 @@ fn coarse_twin(recs: &[Rec], tol: f64, ends: &FxHashSet<(u64, u64)>, water: &cra
 
 /// A file's records, as pass 1 wrote them.
 fn lines_of(f: &str, mut each: impl FnMut(Line, usize)) {
-    let mut r = BufReader::new(zstd::Decoder::new(File::open(f).unwrap()).unwrap());
-    while let Some((l, n)) = Line::read(&mut r) {
-        each(l, n);
-    }
+    let mut r = File::open(f).unwrap();
+    while Lines::read(&mut r, &mut each) {}
 }
 /// A cell's records (its files'), sorted: or past cell_max, its quarters', in the curve's
 /// order, each split again as it needs (their files named from `q`).
 fn cell(list: Vec<String>, size: usize, bits: u32, cell_max: usize, q: &str, subs: &AtomicUsize, each: &mut dyn FnMut(Line)) {
     if bits < 16 && size > cell_max {
-        let mut quarters: Vec<(String, zstd::Encoder<'static, BufWriter<File>>, usize)> = (0..4)
+        let mut quarters: Vec<(String, File, Lines, usize)> = (0..4)
             .map(|i| {
                 let f = format!("{q}.{i}");
                 subs.fetch_add(1, Ordering::Relaxed);
-                let e = zstd::Encoder::new(BufWriter::new(File::create(&f).unwrap()), 1).unwrap();
-                (f, e, 0)
+                let file = File::create(&f).unwrap();
+                (f, file, Lines::default(), 0)
             })
             .collect();
         for f in &list {
             lines_of(f, |l, n| {
                 let q = &mut quarters[((l.m / 4u64.pow(16 - bits - 1)) % 4) as usize];
-                let mut b = Vec::new();
-                l.write(&mut b, [&l.kind, "", ""], &l.big_json());
-                q.1.write_all(&b).unwrap();
-                q.2 += n;
+                q.2.add(&l, [&l.kind, "", ""], &l.big_json());
+                q.3 += n;
+                if q.2.len() > QUARTER {
+                    std::mem::take(&mut q.2).write(&mut q.1, 1);
+                }
             });
             std::fs::remove_file(f).unwrap();
         }
-        for (f, e, n) in quarters {
-            e.finish().unwrap().flush().unwrap();
+        for (f, mut file, held, n) in quarters {
+            held.write(&mut file, 1);
+            drop((file, held));
             if n > 0 {
                 let sub = f.clone();
                 cell(vec![f], n, bits + 1, cell_max, &sub, subs, each);
@@ -2097,7 +2380,7 @@ pub fn run(src: &str, dir: &str) {
     let cover_max = COVER_MAX;
     let read_index = |d: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(format!("{d}/index.json")).unwrap_or_else(|e| panic!("{d}/index.json: {e}"))).unwrap() };
     let mut index = read_index(dir);
-    if !matches!(index["format"].as_str(), Some("goblin-14" | "goblin-15" | "goblin-16")) {
+    if !matches!(index["format"].as_str(), Some("goblin-14" | "goblin-15" | "goblin-16" | "goblin-17")) {
         panic!("kinds: {dir}: format {}: goblin-14 to 16 only (#785)", index["format"]);
     }
     let Some(tiles) = index["tiles"].as_array().cloned() else { panic!("kinds: {dir}: its tiles in tiles.bin: list them in index.json") };
@@ -2108,7 +2391,7 @@ pub fn run(src: &str, dir: &str) {
     let mut widen = if widen_max() <= 0.0 { FxHashSet::default() } else { widen_of(dir, widen_max()) };
     // (The sidecar's tiles gone, DROP_TILES: what themed filed is all there is, so the copy holds what it
     // chose. It's as good: a key by the line is in or out, and the copy says which.)
-    if std::path::Path::new(&format!("{src}/{}", crate::themed::DROPPED)).exists() {
+    if crate::themed::dropped(src) {
         (covers, widen) = Early::chosen(&tmp).unwrap_or_else(|| panic!("kinds: {src}: its tiles are gone (DROP_TILES), and themed's records for the copy with them: build it again"));
     }
     for th in crate::themed::COVERABLE {
@@ -2880,11 +3163,7 @@ fn cut_tags(dir: &str, input: &Value, by_kind: &[Vec<Ref>], outside: &FxHashMap<
                 let twin = if n > 0 { twins() } else { None };
                 (known.block(&mine), mine.len(), twin.map(|t| (known.block(&t), t.len())))
             });
-            let said = |v: &crate::tiledec::Val| match v {
-                crate::tiledec::Val::S(i) => Cow::Borrowed(tile.strings[*i as usize].as_str()),
-                crate::tiledec::Val::N(n) => Cow::Owned(n.to_string()),
-            };
-            (counted(tile.recs.iter().map(|r| (r.t, r.tags.iter().map(|(k, v)| (tile.strings[*k as usize].as_str(), said(v))).collect())), kind), metas)
+            (counted(tile.recs.iter().map(|r| (r.t, tile.tags(r).map(|(k, v)| (&tile.strings[k as usize], tile.text(v))).collect())), kind), metas)
         }).collect();
         for (i, (t, metas)) in made.into_iter().enumerate() {
             if let (Some((out, pos, list)), Some((m, count, twin))) = (&mut frames, metas) {

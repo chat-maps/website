@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>About Chat Maps</title>
+  <title>About Furfle</title>
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="Chat Maps" />
-  <meta property="og:title" content="About Chat Maps" />
-  <meta property="og:description" content="What Chat Maps is, where its data comes from, terms and privacy." />
+  <meta property="og:site_name" content="Furfle" />
+  <meta property="og:title" content="About Furfle" />
+  <meta property="og:description" content="What Furfle is, where its data comes from, terms and privacy." />
   <meta property="og:url" content="https://www.furfle.com/about" />
   <meta property="og:image" content="https://files.furfle.com/site/blog/lexington-transit-network.4fdc9ad322.webp" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -16,50 +16,73 @@
   <link rel="stylesheet" href="/css/site.css" />
 </head>
 <body>
-  <header class="site"><a class="home" href="/"><img src="/img/logo.svg" alt="" width="28" height="28" />Chat Maps</a><nav><a href="/map">Map</a><a href="/blog">Blog</a><a href="/help">Help</a><a href="/about" aria-current="page">About</a></nav></header>
+  <header class="site"><a class="home" href="/"><img src="/img/logo.svg" alt="" width="28" height="28" />Furfle</a><nav><a href="/map">Map</a><a href="/sql">SQL</a><a href="/blog">Blog</a><a href="/help">Help</a><a href="/about" aria-current="page">About</a></nav></header>
   <main>
 
-    <h1>About Chat Maps</h1>
-    <p>Chat Maps is a tool for quickly building thematic maps. It's good for quick-and-dirty maps, not pixel-perfect layouts. Say what you want to see ("parks and schools in Guelph", "frequent bus routes") and it draws it.</p>
+    <h1>About Furfle</h1>
+    <p>Furfle is a science experiment about what can be achieved using only static files served by HTTP Range requests.</p>
+    <p>All of the map data is a collection of static files served by an R2 bucket.</p>
 
     <h2>Who makes it</h2>
-    <p>Chat Maps is built by Colin Dellow (<a href="mailto:cldellow@gmail.com">cldellow@gmail.com</a>). Feedback is welcome. The <a href="https://github.com/cldellow/chat-map">source code</a> is open (AGPL-3.0).</p>
+    <p>Furfle is built by Colin Dellow (<a href="mailto:cldellow@gmail.com">cldellow@gmail.com</a>). Feedback is welcome. The <a href="https://github.com/furflehq/website">source code</a> is available.</p>
     <p>...well, it's built by Claude, directed by Colin. If you're the sort of person who will be pedantic about that, probably this project is not for you.</p>
 
-    <h2>What it's good for</h2>
+    <h2>Furfle Maps</h2>
+    <p><a href="/map">Furfle Maps</a> is for quick-and-dirty thematic maps. Say what you want to see ("parks and schools in Guelph", "frequent bus routes") and it draws it.</p>
+
+    <h3>What it's good for</h3>
     <ul>
-      <li><strong>Comparing neighbourhoods before a move</strong>: pin addresses of candidate houses, and compare their proximity to parks, schools, grocery stores and transit lines</li>
+      <li><strong>Comparing neighbourhoods before a move</strong>: pin addresses of candidate houses and compare their proximity to parks, schools, grocery stores and transit lines</li>
       <li><strong>Planning a trip</strong>: plot ski lifts/runs at a resort, trails in a town, or other places you'd like to visit</li>
       <li><strong>Surveying how well something is mapped in OSM</strong>: gaps and mismapped things become quickly apparent</li>
     </ul>
 
-    <h2>What it's not good for</h2>
+    <h3>What it's not good for</h3>
     <ul>
       <li><strong>Editing OSM</strong>: the map only reads OSM, use your favourite editor to fix stuff</li>
-      <li><strong>Precise styling/print design</strong>: the bar is "good enough". Use <a href="https://umap.openstreetmap.fr/">uMap</a> or <a href="https://qgis.org/">QGIS</a> for pixel-perfect layouts, or <a href="https://www.datawrapper.de/">Datawrapper</a> for data-heavy designs</li>
-      <li><strong>Data that isn't in OSM</strong>: we're not great for elaborate data joins. You can bring your own Google Sheet, CSV or JSON file (paste the address into chat). Getting fancier than that is best done in another tool</li>
+      <li><strong>Precise styling/print design</strong>: the bar is "good enough"</li>
+      <li><strong>Data that isn't in OSM</strong>: you can bring your own Google Sheet, CSV or JSON file (paste the address into chat). Getting fancier than that is best done in another tool</li>
       <li><strong>Non-English users</strong>: the language interface is a ball of regexes glued together, optimized for a sort of pidgin English to manipulate the map</li>
+    </ul>
+
+    <h2>Furfle SQL</h2>
+    <p><a href="/sql">Furfle SQL</a> answers the age-old question: "how does one best use <a href="https://sqlite.org/">a single-threaded C library designed for manipulating data stored on a local disk</a>?"</p>
+    <p>By compiling it into WASM, hooking up some web workers, and pointing it at some HTTP-served files, of course.</p>
+    <p>Furfle SQL lets you run queries against the OpenStreetMap dataset, modelled as a single <code>pois</code> table.</p>
+
+    <h3>What it's good for</h3>
+    <ul>
+      <li><strong>Exploratory analysis</strong>: figure out how things work before committing to a data transformation pipeline</li>
+      <li><strong>City/region-wide queries</strong>: Paris, France's 860,000 OSM objects fit within 100MB of data.</li>
+      <li><strong>Thematic queries</strong>: the world's 46,000 airports can be explored with only 8MB of data.</li>
+    </ul>
+    <p>Data fetched to answer a query is reused for future queries -- this can often mean a very fast experience as you iterate on an idea.</p>
+
+    <h3>What it's not good for</h3>
+    <ul>
+      <li><strong>Users with bandwidth limits</strong>: unlike a traditional client-server RDBMS, your computer fetches the underlying data before carrying out its query. Often, only a relatively small amount of data is needed -- on the order of megabytes -- but it is generally more than something like <a href="https://postpass.geofabrik.de/">Postpass</a> or <a href="https://overpass-turbo.eu/">Overpass</a> would use.</li>
+      <li><strong>Planet-scale queries</strong>: many things are "small" even at planet scale. Some things, like road networks, are not.</li>
+      <li><strong>Serving a high-volume website</strong>: the underlying file format is optimized for a general-purpose query pattern. If you know precisely how you wish to use the data, you can be cheaper and faster with something purpose-built for your application.</li>
     </ul>
 
     <h2>Where the data comes from</h2>
     <p>Data comes from a variety of sources, including:</p>
     <ul>
       <li><a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>: the map features (© OpenStreetMap contributors, ODbL)</li>
-      <li><a href="https://openplanetdata.com/">OpenPlanetData</a>: the daily copy of OpenStreetMap the app reads</li>
-      <li><a href="https://openfreemap.org/">OpenFreeMap</a>: the greyscale basemap tiles</li>
-      <li>GTFS timetables published by transit agencies; via the <a href="https://mobilitydatabase.org/">Mobility Database</a></li>
-      <li><a href="https://www12.statcan.gc.ca/census-recensement/index-eng.cfm">Statistics Canada Census</a>: census figures (income, tenure, commuting and more) and census dots (<a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>)</li>
-      <li><a href="https://mapterhorn.com/attribution">Mapterhorn</a>: terrain heights, for elevation profiles</li>
+      <li><a href="https://openplanetdata.com/">OpenPlanetData</a>: the host of the input data used to build the app</li>
       <li>Place search: OSM data, ranked with <a href="https://qrank.wmcloud.org/">Wikidata QRank</a></li>
+      <li><a href="https://openfreemap.org/">OpenFreeMap</a>: the greyscale basemap tiles</li>
+      <li>Maps only: GTFS timetables published by transit agencies; via the <a href="https://mobilitydatabase.org/">Mobility Database</a></li>
+      <li>Maps only: <a href="https://www12.statcan.gc.ca/census-recensement/index-eng.cfm">Statistics Canada Census</a>: census figures (income, tenure, commuting and more) and census dots (<a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>)</li>
+      <li>Maps only: <a href="https://mapterhorn.com/attribution">Mapterhorn</a>: terrain heights, for elevation profiles</li>
     </ul>
 
     <h2>Terms</h2>
     <p>Your use of this service implies accepting the licences of the upstream data providers. Generally, this means that publicly shared works are licensed under the <a href="https://opendatacommons.org/licenses/odbl/">ODbL</a> and credit OpenStreetMap contributors. Read the licences for details.</p>
-    <p>Chat Maps is offered with no warranty that it is suitable for any purpose. Your mileage may vary; use it at your own risk.</p>
+    <p>Furfle is offered with no warranty that it is suitable for any purpose. Your mileage may vary; use it at your own risk.</p>
 
     <h2>Privacy</h2>
-    <p>Chat Maps is built to use as few third party services as possible. Usage may be logged to improve the service. Logs won't be kept longer than needed to improve the service. Don't put anything into a map you wouldn't be comfortable with us sharing with law enforcement: we'll comply with legal requests from authorities.</p>
-    <p>A new map opens near you: our host, Cloudflare, guesses your rough location (about the city) from your IP address, and we put that guess in the page we send you. It isn't stored.</p>
+    <p>Furfle is built to use as few third party services as possible. Usage may be logged to improve the service. Logs won't be kept longer than needed to improve the service. Still, don't put anything into a map you wouldn't be comfortable sharing with law enforcement.</p>
   </main>
 </body>
 </html>

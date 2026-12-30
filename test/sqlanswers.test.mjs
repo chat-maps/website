@@ -126,6 +126,10 @@ test("over budget: what it needs, and what to add to the query", async () => {
     await fresh((s) => assert.rejects(s.query(q, { budget: 0.05 }), (e) => e.overBudget && new RegExp(`^over budget: with no tag and no box, this query reads the whole planet, over its 51 kB budget\\. Add a tag ${cafe}, or a box: within\\(geom, 'Kitchener'\\)${end}`).test(e.message) || assert.fail(`${q}: ${e.message}`)));
   }
   await over("select osm from pois where tags ->> 'natural' = 'water'", /budget\. Add a box: within\(geom, 'Kitchener'\)$/);
+  // (What it has that doesn't make it read less: what to write in its place, not what to add, #1393.)
+  for (const [q, use] of [["where tags->'natural' = 'water'", "tags->>'natural'"], ["where within(shape, 'Kitchener')", "within(geom, 'Kitchener')` for what's in it, or `intersects(shape, 'Kitchener')` for what's partly in it too"], ["order by distance(geom, '{}') limit 5", "select name, distance from nearest('amenity=cafe', '{}', 5)"]]) {
+    await fresh((s) => assert.rejects(s.query(`select osm from pois ${q}`, { budget: 0.05 }), (e) => e.overBudget && /^over budget: this query reads the whole planet, over its 51 kB budget\. /.test(e.message) && e.message.replace(/`$/, "").endsWith(` -- use \`${use}`) || assert.fail(`${q}: ${e.message}`)));
+  }
   await over(`select osm from pois where ${ALL} limit 5000`, /or a smaller box\. \(With the limit: \d+ found, of the 5000 asked for\)$/);
   // (Its bytes held against it as they're asked for, not once they come, #806: never more sent than it says.)
   a.sent = 0;
@@ -296,25 +300,38 @@ test("features by their ids: found in the blocks read for other rows, not by the
   });
 });
 
-test("a relation's members: looked up together, only those of the role asked for; for a limit, a few (#1256)", () => {
+test("a relation's members: looked up together, only those of the role asked for; for a limit, a few (#1256); where they are, by the relation (#1316)", () => {
   const module = new WebAssembly.Module(readFileSync(new URL("../js/sqlwasm/furfle_sql.wasm", import.meta.url)));
-  const open = () => {
+  // (before: as a build without members.bin.)
+  const open = (before = false) => {
     const reads = { trips: 0, files: new Set(), bytes: 0 };
-    const engine = openEngine(module, (wants) => { reads.trips++; return wants.map(([f, at, n]) => { const all = readFileSync(join(a.dir, f)), got = n == null ? all : all.subarray(at, at + n); reads.files.add(f.split(".")[0]); reads.bytes += got.length; return got; }); });
+    const read = (f) => { const all = readFileSync(join(a.dir, f)); if (f !== "index.json" || !before) return all; const { members, ...index } = JSON.parse(all); assert.ok(members); return Buffer.from(JSON.stringify(index)); };
+    const engine = openEngine(module, (wants) => { reads.trips++; return wants.map(([f, at, n]) => { const all = read(f), got = n == null ? all : all.subarray(at, at + n); reads.files.add(f.split(".")[0]); reads.bytes += got.length; return got; }); });
     return { reads, ask: (sql) => engine.query(sql).rows };
   };
   const of = (role, end = "") => `with r as materialized (select members from pois where osm = 'r50') select w.osm, w.tags, w.shape from r, json_each(r.members) m join pois w on w.osm = m.value ->> 'osm' where m.value ->> 'role' = '${role}' ${end}`;
-  const all = open(), got = all.ask(of(""));
-  assert.deepEqual(got.map((r) => r[0]), lakes.map(osm));
-  assert.ok(all.reads.trips < 60, `${all.reads.trips} trips for ${lakes.length} members`);
-  assert.ok(!all.reads.files.has("nodes"), "no stop looked up");
-  const some = open();
-  assert.deepEqual(some.ask(of("", "limit 5")), got.slice(0, 5));
-  assert.ok(some.reads.bytes < all.reads.bytes / 2, `${some.reads.bytes} of ${all.reads.bytes} bytes`);
-  // (By a list of them, the same.)
-  const ids = lakes.map((r) => `'${osm(r)}'`).join(), listed = open();
-  assert.deepEqual(listed.ask(`select osm, tags, shape from pois where osm in (${ids}, 'w999999')`).sort(), [...got].sort());
-  assert.ok(listed.reads.trips < 60, `${listed.reads.trips} trips`);
+  const trips = {};
+  for (const before of [true, false]) {
+    const all = open(before), got = all.ask(of(""));
+    assert.deepEqual(got.map((r) => r[0]), lakes.map(osm));
+    assert.ok(all.reads.trips < 60, `${all.reads.trips} trips for ${lakes.length} members`);
+    assert.ok(!all.reads.files.has("nodes"), "no stop looked up");
+    assert.deepEqual([all.reads.files.has("ways"), all.reads.files.has("members")], [before, !before]);
+    trips[before] = all.reads.trips;
+    const some = open(before);
+    assert.deepEqual(some.ask(of("", "limit 5")), got.slice(0, 5));
+    assert.ok(some.reads.bytes < all.reads.bytes / 2, `${some.reads.bytes} of ${all.reads.bytes} bytes`);
+    // (By a list of them, the same: by the ids' index.)
+    const ids = lakes.map((r) => `'${osm(r)}'`).join(), listed = open(before);
+    assert.deepEqual(listed.ask(`select osm, tags, shape from pois where osm in (${ids}, 'w999999')`).sort(), [...got].sort());
+    assert.ok(listed.reads.trips < 60, `${listed.reads.trips} trips`);
+  }
+  assert.ok(trips[false] < trips[true] / 2, `${trips[false]} trips, ${trips[true]} before`);
+  // (Every relation's, those there's none of too.)
+  const every = "select r.osm, m.key, m.value ->> 'osm', w.osm, w.tags from pois r, json_each(r.members) m left join pois w on w.osm = m.value ->> 'osm' where r.osm like 'r%' order by 1, 2";
+  const got = open().ask(every);
+  assert.deepEqual(got, open(true).ask(every));
+  assert.ok(got.some((r) => r[3] === null) && got.every((r) => r[3] === null || r[3] === r[2]));
 });
 
 // (SQLite may read an or a side at a time, each without what within, intersects or has_tag ask: #1133.)

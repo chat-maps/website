@@ -256,7 +256,7 @@ pub fn rings(out: &mut Vec<u8>, sq: &[Ring]) {
     }
 }
 
-struct Reader<'a> {
+pub struct Reader<'a> {
     b: &'a [u8],
     i: usize,
     /// GR2's (#689): a squared ring may be its first corner alone.
@@ -264,12 +264,18 @@ struct Reader<'a> {
     /// Those of the shape read last: (its list, first corner in eighths, corners), to make once sq is read.
     squares: Vec<(usize, i64, i64, usize)>,
 }
-impl Reader<'_> {
-    fn byte(&mut self) -> u8 {
+impl<'a> Reader<'a> {
+    pub fn new(b: &'a [u8]) -> Reader<'a> {
+        Reader { b, i: 0, v2: true, squares: Vec::new() }
+    }
+    pub fn at_end(&self) -> bool {
+        self.i >= self.b.len()
+    }
+    pub fn byte(&mut self) -> u8 {
         self.i += 1;
         self.b[self.i - 1]
     }
-    fn uv(&mut self) -> u64 {
+    pub fn uv(&mut self) -> u64 {
         let (mut v, mut mul) = (0u64, 1u64);
         loop {
             let c = self.byte();
@@ -280,7 +286,7 @@ impl Reader<'_> {
             mul *= 128;
         }
     }
-    fn sv(&mut self) -> i64 {
+    pub fn sv(&mut self) -> i64 {
         let v = self.uv();
         if v % 2 == 1 { -(((v + 1) / 2) as i64) } else { (v / 2) as i64 }
     }
@@ -289,7 +295,7 @@ impl Reader<'_> {
         self.i += n;
         String::from_utf8(self.b[self.i - n..self.i].to_vec()).expect("recbin: a string not UTF-8")
     }
-    fn f64(&mut self) -> f64 {
+    pub fn f64(&mut self) -> f64 {
         self.i += 8;
         f64::from_le_bytes(self.b[self.i - 8..self.i].try_into().unwrap())
     }
@@ -426,6 +432,25 @@ pub fn write(out: &mut Vec<u8>, r: &Rec) {
 pub fn type_and_id(b: &[u8]) -> (u8, u64) {
     let mut r = Reader { b, i: 1, v2: true, squares: Vec::new() };
     (b[0], r.uv())
+}
+
+/// Its point, from write's bytes, if it has one: the rest read past.
+pub fn point(b: &[u8]) -> Option<Pt> {
+    let mut r = Reader { b, i: 1, v2: true, squares: Vec::new() };
+    r.uv();
+    let flags = r.uv();
+    if flags & 2 == 0 {
+        return None;
+    }
+    r.byte();
+    for _ in 0..2 * r.uv() {
+        let n = r.uv() as usize;
+        r.i += n;
+    }
+    if flags & 1 != 0 {
+        r.nums::<4>();
+    }
+    Some(r.nums::<2>())
 }
 
 /// A record's shape, from write's bytes, if it's a line or lines: the rest read past.

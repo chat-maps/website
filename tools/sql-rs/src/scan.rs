@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! A read of more of a region's cut than is held at once: its tiles some at a time, each batch
-//! dropped before the next. A row is its id alone till the query asks for a column that takes
+//! A read of more than is held at once: its tiles some at a time, each batch dropped before the
+//! next. A region's cut's are read so; the planet's are read together, as each read is a wait and
+//! what it all comes to is to be told a budget first, and unpacked so. A row is its id alone till the query asks for a column that takes
 //! more: then its tags, or its shape too, are made, and the batches after come with them.
+use std::hash::BuildHasher;
 use crate::table::Engine;
 use crate::outline::Square;
 use crate::tiledec::{self, Id};
-use crate::tiles::{has, rows_of, Area, Bigs, Data, Row, Tag, TileAt};
+use crate::tiles::{has, rows_of, Area, Bigs, Data, Packed, Row, Tag, TileAt};
 use crate::{geometry, Res};
 use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::Cell;
+use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
 /// How much of a row is made.
@@ -35,22 +38,39 @@ pub struct Scan {
     /// Or the rows counted by their values of these tags: a batch's counts, in place of its parts.
     keys: Option<Arc<Vec<String>>>,
     pub groups: Vec<Group>,
+    /// The planet's: each part's metadata's block, in order.
+    pub srcs: Vec<u64>,
 }
 /// Values of some tags (None: not the tag), and how many rows have them.
 pub type Group = (Vec<Option<String>>, u64);
-/// Counts of parts of the rows, as one's of them all.
+/// Counts of parts of the rows, as one's of them all. (In shards, by their values' hashes: of a
+/// million values, joining each thread's into one took longer than the counting.)
 pub fn grouped(each: impl ParallelIterator<Item = Vec<Group>>) -> Vec<Group> {
-    let and = |mut m: FxHashMap<Vec<Option<String>>, u64>, l: Vec<Group>| { l.into_iter().for_each(|(k, n)| *m.entry(k).or_default() += n); m };
-    each.fold(FxHashMap::default, and).reduce(FxHashMap::default, |a, b| {
-        let (a, b) = if a.len() < b.len() { (b, a) } else { (a, b) };
-        b.into_iter().fold(a, |mut m, (k, n)| { *m.entry(k).or_default() += n; m })
-    }).into_iter().collect()
+    const SHARDS: usize = 32;
+    type Counts = FxHashMap<Vec<Option<String>>, u64>;
+    // (Bits of it that a map doesn't place its own by: not the lowest, nor the top seven.)
+    let shard = |k: &Vec<Option<String>>| (rustc_hash::FxBuildHasher.hash_one(k) >> 50) as usize & (SHARDS - 1);
+    let mine: Vec<Vec<Counts>> = each.fold(Vec::new, |mut m: Vec<Counts>, l| {
+        m.resize_with(SHARDS, Counts::default);
+        l.into_iter().for_each(|(k, n)| *m[shard(&k)].entry(k).or_default() += n);
+        m
+    }).filter(|m| !m.is_empty()).collect();
+    let mut shards: Vec<Vec<Counts>> = (0..SHARDS).map(|_| Vec::with_capacity(mine.len())).collect();
+    mine.into_iter().for_each(|m| shards.iter_mut().zip(m).for_each(|(s, c)| s.push(c)));
+    shards.into_par_iter().map(|s| {
+        let most = s.iter().map(Counts::len).max().unwrap_or(0);
+        let mut all = Counts::with_capacity_and_hasher(most, Default::default());
+        s.into_iter().flatten().for_each(|(k, n)| *all.entry(k).or_default() += n);
+        all.into_iter().collect::<Vec<_>>()
+    }).collect::<Vec<_>>().into_iter().flatten().collect()
 }
 struct Reader {
     tags: Vec<Tag>,
     area: Area,
     points: [f64; 4],
     tiles: Vec<TileAt>,
+    /// The planet's: those parts not unpacked yet.
+    packed: Option<VecDeque<Packed>>,
     next: usize,
     /// How many tiles the next batch is.
     most: usize,
@@ -155,7 +175,7 @@ impl Part {
         let mut tile = self.at(&self.ids, made == Made::All);
         tile.src = self.src;
         let tile = Arc::new(tile);
-        self.rows = (0..tile.recs.len()).filter_map(|at| if made == Made::All { Row::of(&tile, at, &self.bigs) } else { Some(Row { tile: tile.clone(), at, x: 0, y: 0, huge: None, parts: None }) }).collect();
+        self.rows = (0..tile.recs.len()).filter_map(|at| if made == Made::All { Row::of(&tile, at, &self.bigs) } else { Some(Row::bare(&tile, at)) }).collect();
         assert!(self.rows.len() == self.ids.len(), "a tile's records, read again, aren't those they were");
         self.made = made;
     }
@@ -164,8 +184,10 @@ impl Part {
 impl Scan {
     pub fn new(d: &Data, tags: Vec<Tag>, by: Option<String>, area: Area, points: [f64; 4]) -> Res<Option<Scan>> {
         let Some((area, tiles)) = d.scanned(&tags, area)? else { return Ok(None) };
-        let reader = Reader { tags, area, points, tiles, next: 0, most: rayon::current_num_threads(), made: Made::Ids, seen: (0..SHARDS).map(|_| Mutex::default()).collect() };
-        Ok(Some(Scan { by, reader: Some(reader), ahead: None, made: Made::Ids, parts: Vec::new(), part: 0, i: 0, had: 0, keys: None, groups: Vec::new() }))
+        let packed = if d.cut() { None } else { Some(d.parts_packed(&tiles, &tags, &area)?) };
+        let srcs = packed.iter().flatten().map(|p| p.src).collect();
+        let reader = Reader { tags, area, points, tiles, packed, next: 0, most: rayon::current_num_threads(), made: Made::Ids, seen: (0..SHARDS).map(|_| Mutex::default()).collect() };
+        Ok(Some(Scan { by, reader: Some(reader), ahead: None, made: Made::Ids, parts: Vec::new(), part: 0, i: 0, had: 0, keys: None, groups: Vec::new(), srcs }))
     }
     /// From its start, counts by these tags' values, not rows.
     pub fn count_by(&mut self, keys: Arc<Vec<String>>) {
@@ -254,13 +276,18 @@ impl Reader {
     fn batch(&mut self, e: &Engine) -> Res<Vec<Part>> {
         let d = e.data()?;
         // (Few to begin with: a limit may end it, and ids alone may not do.)
-        let tiles = &self.tiles[self.next..self.tiles.len().min(self.next + self.most)];
+        let end = self.tiles.len().min(self.next + self.most);
+        let mine = self.packed.as_mut().map(|p| { let n = p.partition_point(|p| p.tile < end); p.drain(..n).collect::<Vec<_>>() });
+        let tiles = &self.tiles[self.next..end];
         let s = &*self;
-        let raws = d.parts_of(tiles, &s.tags, &s.area)?;
+        let raws = match mine {
+            Some(some) => d.parts_unpacked(some, s.next)?,
+            None => d.parts_of(tiles, &s.tags, &s.area)?,
+        };
         let judges: Vec<Judge> = tiles.par_iter().map(|t| Judge::new(&s.area, &s.points, &t.bbox)).collect();
         // (What tells whether their huge shapes reach it, read together.)
         if let Some(o) = s.area.outline.as_ref().filter(|_| s.area.ring) {
-            let huge: Vec<Row> = raws.par_iter().filter(|r| !r.1.is_empty()).flat_map_iter(|(_, bigs, raw, src, _)| rows_of(raw, *src, &s.tags, bigs, &s.area.bbox, &s.points).into_iter().filter(|r| r.huge.is_some())).collect();
+            let huge: Vec<Row> = raws.par_iter().filter(|r| !r.1.is_empty()).flat_map_iter(|(_, bigs, raw, src, _)| rows_of(raw, *src, &s.tags, bigs, &s.area.bbox, &s.points, false).into_iter().filter(|r| r.huge.is_some())).collect();
             e.huge_ahead(huge.iter(), o)?;
         }
         let mut parts: Vec<Part> = raws.into_par_iter().map(|(i, bigs, raw, src, _)| s.read(e, &judges[i], bigs, raw, src)).collect::<Res<_>>()?;
@@ -279,7 +306,7 @@ impl Reader {
         // (Those that reach it: by their shapes.)
         let reach = self.area.outline.as_ref().filter(|_| self.area.ring);
         if self.made == Made::All {
-            p.rows = rows_of(&p.raw, p.src, &self.tags, &p.bigs, &self.area.bbox, &self.points);
+            p.rows = rows_of(&p.raw, p.src, &self.tags, &p.bigs, &self.area.bbox, &self.points, false);
             p.rows = match reach {
                 Some(o) => e.reaching(std::mem::take(&mut p.rows), o)?,
                 None => p.rows.into_iter().filter(fits).collect(),
@@ -357,7 +384,7 @@ mod tests {
         let points = [-80.6, 43.2, -70.0, 50.0];
         let mut told = [0; 3];
         for outline in [None, Some(place)] {
-            let area = Area { bbox: Area::round(points), outline, ring: false };
+            let area = Area { bbox: Area::round(points), outline, ring: false, bare: false };
             for (x, y) in (0..12).flat_map(|x| (0..12).map(move |y| (x, y))) {
                 let (x, y) = (-81.2 + x as f64 * 0.2, 42.9 + y as f64 * 0.2);
                 let tile = [x, y, x + 0.2, y + 0.2];

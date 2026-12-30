@@ -47,3 +47,11 @@ export function denseZoom(points, { perTile = PER_TILE, min = MIN_POINTS } = {})
   }
   return MAX_ZOOM;
 }
+
+/** The same of points and of the dots of shapes too small to see (tiny.js: each up to its _z).
+ *  Those that would be shapes by the zoom the rest turn to circles at don't count. */
+export function denseZoomOf(points, dots, options) {
+  const all = (z) => [...points, ...dots.filter((d) => d.properties._z > z).map((d) => d.geometry.coordinates)];
+  const zoom = denseZoom(all(0), options);
+  return zoom == null ? null : denseZoom(all(zoom), options);
+}

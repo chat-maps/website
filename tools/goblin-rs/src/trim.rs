@@ -435,7 +435,7 @@ mod tests {
         let whole = encode(&all.iter().collect::<Vec<_>>());
         for (i, r) in all.iter().enumerate().filter(|x| x.1.pa.is_some()) {
             let (got, want) = (crate::tiledec::decode(&super::trim(&whole, |x| x == i), &|_, _| true), crate::tiledec::decode(&encode(&[r]), &|_, _| true));
-            let said = |t: &crate::tiledec::Tile| t.recs.iter().map(|r| (r.t, r.id, r.p, r.b, r.tags.iter().map(|(k, _)| (t.strings[*k as usize].clone(), t.get(r, &t.strings[*k as usize]).unwrap().into_owned())).collect::<Vec<_>>())).collect::<Vec<_>>();
+            let said = |t: &crate::tiledec::Tile| t.recs.iter().map(|r| (r.t, r.id, r.p, r.b(), t.tags(r).map(|(k, _)| (t.strings[k as usize].to_string(), t.get(r, &t.strings[k as usize]).unwrap().into_owned())).collect::<Vec<_>>())).collect::<Vec<_>>();
             assert_eq!(said(&got), said(&want));
         }
         assert_eq!(crate::tiledec::decode(&super::trim(&whole, |_| false), &|_, _| true).recs.len(), 0);

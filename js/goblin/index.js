@@ -10,7 +10,7 @@
 
 import { unpack, loadDictionary } from "./unpack.js";
 import { decodeTile } from "./codec.js";
-import { THEMES, PIECE, pieceBits, themesFor } from "./themes.js";
+import { THEMES, PIECE, pieceBit, pieceBits, themesFor } from "./themes.js";
 import { needFromColumns, BIG, decodeBlock } from "./columns.js";
 import { decodeRoot } from "./kindsroot.js";
 import { KINDS_BITS, kindsFor, kindKeysFor, coveredBy, spansKeys } from "./kinds.js";
@@ -18,6 +18,7 @@ import { decodeTiles, decodePiece, pieceBox, blockBox } from "./tilesbin.js";
 import { headOf } from "./heads.js";
 import { partsOf, partAt, partIndex } from "./parts.js";
 import { reaches, widened } from "./reach.js";
+import { decodeList } from "./kindlist.js";
 
 const TYPES = { n: "node", w: "way", r: "relation" };
 const TILES_AT_ONCE = 32;
@@ -57,7 +58,7 @@ export function meetsAny(boxes) {
 
 // The one format read (#785): goblin-rs themed's, goblin-14: themed packs, codec.js version
 // 11, themes in blocks each with its box (t.blocks, #724). Older builds don't open.
-const FORMATS = ["goblin-14", "goblin-15", "goblin-16"]; // (15: every part of a tile has a box, #1364; 16: the tag indexes, #877)
+const FORMATS = ["goblin-14", "goblin-15", "goblin-16", "goblin-17"]; // (15: every part of a tile has a box, #1364; 16: the tag indexes, #877; 17: poi in blocks by where, #1390)
 // Pieces not asked for between two that are, at most this many bytes: read too, in the
 // same request (and kept), rather than two requests.
 const GAP = 32768; // (what a request costs, as REQUEST says)
@@ -315,7 +316,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     let at = t.offset + t.head + (t.wayNames || 0);
     const put = (n, bit, i, j, q = null) => { if (n > 0) out.push(at, n, bit, i, j, ...(q ? blockBox(t.bbox, q) : [NaN, NaN, NaN, NaN])); at += n; };
     t.chunks.forEach((n, i) => {
-      if (i === 0 && t.pieces) t.pieces.forEach((m, j) => put(m, 1 << (PIECE + j), 0, j, t.pieceBoxes?.[j]));
+      if (i === 0 && t.pieces) t.pieces.forEach((m, j) => put(m, pieceBit(t, j), 0, j, t.pieceBoxes?.[j]));
       // (A theme in blocks, #724: each its own unit, with its box, read if it meets the query's.)
       // (A routes block has its points' box after it: the SQL page's.)
       else if (i && t.blocks?.[i]?.length) t.blocks[i].forEach(([m, ...q], j) => put(m, 1 << i, i, j, q.slice(0, 4)));
@@ -346,11 +347,12 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     idx.forEach((i) => want[i] && parts[i] && reads.push([`${base}|${key(i)}`, unitBytes(us, i), false]));
     // To read: those asked for and not read yet. And for a tile with a piece read
     // already (a second query that wants its poi), all the rest of its poi, as the next
-    // queries will likely want more of it: in spans, over the few bytes read before.
+    // queries will likely want more of it: in spans, over the few bytes read before. (goblin-17:
+    // of those in the box; the rest are elsewhere.)
     const isPiece = (i) => unitBit(us, i) >= 1 << PIECE;
     const fetch = idx.map((i) => want[i] && !parts[i]);
     const rest = t.pieces && fetch.some((f, i) => f && isPiece(i)) && idx.some((i) => isPiece(i) && cache.has(key(i)));
-    if (rest) idx.forEach((i) => { if (isPiece(i) && !cache.has(key(i))) fetch[i] = true; });
+    if (rest) idx.forEach((i) => { if (isPiece(i) && !cache.has(key(i)) && (!t.pieceAreas || inUnit(us, i, inBox))) fetch[i] = true; });
     let bytes = 0;
     for (let a = 0; a < count; a++) {
       if (!fetch[a]) continue;
@@ -478,7 +480,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const bigHeads = new Map(); // tip -> { big }, its huge shapes from the columns (as a head's)
   const bigPending = new Map(); // tip -> the read of its huge shapes, under way
   // ---------- head columns (js/goblin/columns.js, goblin-rs columns) ----------
-  const allOf = (t) => [7, t.chunks.reduce((m, c, i) => (c ? m | (1 << i) : m), 0) | pieceBits(t.pieces)];
+  const allOf = (t) => [7, t.chunks.reduce((m, c, i) => (c ? m | (1 << i) : m), 0) | pieceBits(t)];
   // (Kept apart from the cache: it's every column's directory, ~0.7 MB.)
   let colDir = null;
   // (columns.json, as builds before #552 wrote it. In pieces, where index.json says them: their root alone, the pieces read as
@@ -894,7 +896,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const dirs = refs.filter((r) => r[4] > 0);
       if (dirs.length) {
         const runs = [];
-        const got = kindReads(files, dirs.map(([, at, length]) => ({ key: `kd${at}`, at, length })), (bytes) => JSON.parse(new TextDecoder().decode(bytes)), reads, runs);
+        const got = kindReads(files, dirs.map(([, at, length]) => ({ key: `kd${at}`, at, length })), decodeList, reads, runs);
         const baseOf = new Map(dirs.map((r) => [`kd${r[1]}`, r[6]]));
         for (const keys of runs) out.push((async () => (await Promise.all(visit((await Promise.all(keys.map(async (k) => from(await got.get(k), baseOf.get(k))))).flat()))).flat())());
       }

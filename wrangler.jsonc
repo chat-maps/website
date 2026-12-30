@@ -1,12 +1,8 @@
 // Cloudflare Workers settings. The site is static files served from dist/,
 // which tools/build.mjs makes from the repo (npm ci runs it): the repo's files
 // but those .assetsignore lists, with the map's code bundled. worker/index.js adds an upload
-// proxy for the site's pictures (PUT /upload/…) and a record of messages the
-// app didn't understand (POST /misses, into the D1 database MISSES); every
-// other request is the static files. Branch builds run `npx wrangler preview`,
-// which takes a preview's bindings only from `previews`, not from the top
-// level: so the database and rate limit are named in both (previews write to
-// the same database; its host column tells them apart).
+// proxy for the site's pictures (PUT /upload/…); every other request is the static files.
+// Branch builds run `npx wrangler preview`, which needs `previews`, even empty.
 {
   "name": "chat-map",
   "compatibility_date": "2026-12-09",
@@ -14,11 +10,5 @@
   // GET /map goes through the Worker (worker/index.js mapPage): the page with the
   // visitor's rough place in it. Every other static file is served as it is.
   "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": ["/map"] },
-  "d1_databases": [{ "binding": "MISSES", "database_name": "chat-map-misses", "database_id": "bd23c00b-edba-4660-9ca7-f49790c4f896" }],
-  // POST /misses: at most 10 a minute from one address.
-  "ratelimits": [{ "name": "MISS_LIMIT", "namespace_id": "1034", "simple": { "limit": 10, "period": 60 } }],
-  "previews": {
-    "d1_databases": [{ "binding": "MISSES", "database_name": "chat-map-misses", "database_id": "bd23c00b-edba-4660-9ca7-f49790c4f896" }],
-    "ratelimits": [{ "name": "MISS_LIMIT", "namespace_id": "1034", "simple": { "limit": 10, "period": 60 } }]
-  }
+  "previews": {}
 }

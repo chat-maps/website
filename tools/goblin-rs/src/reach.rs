@@ -331,7 +331,7 @@ impl Maker<'_> {
             let whole = huge.get(&(r.t, r.id)).filter(|h| !left && (!h.2 || r.g.is_none())).and_then(|h| {
                 tiledec::decode(&crate::pack::unpack(&self.pack.read(h.0, h.1 as u64)), &|_, _| true).recs.into_iter().next()?.g
             });
-            let s = match (whole.as_ref().or(r.g.as_ref()).or(r.o.as_ref()), r.p, r.b) {
+            let s = match (whole.as_ref().or(r.g.as_ref()).or(r.o.as_deref()), r.p, r.b()) {
                 (Some(g), ..) => Shape::of(g),
                 (_, _, Some(b)) if left => Shape::of(&Geom::Lines(POLYGON, vec![vec![[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [b[0], b[1]]]])),
                 (_, Some(p), _) => Shape::of(&Geom::Point(p)),

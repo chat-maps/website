@@ -3,6 +3,7 @@
 select osm, name, geom, area(shape), tags from pois where tags ->> 'amenity' = 'cafe' and within(geom, 'Ontario')
 
 -- differs: no size_m2 (#1208)
+-- differs: edited and version not in select * (#1376)
 select * from pois where tags ->> 'amenity' = 'embassy' and within(geom, 'Canada')
 
 select osm, name, shape from pois where tags ->> 'aeroway' = 'aerodrome' and within(geom, 'Ontario')
@@ -169,3 +170,10 @@ select osm from pois where (tags ->> 'amenity' = 'cafe' or tags ->> 'shop' = 'ba
 select osm, name from pois where tags ->> 'amenity' is not null and intersects(shape, around('{"type":"Point","coordinates":[-80.4965,43.4445]}', 300)) order by osm
 
 select osm, tags from pois where tags ->> 'shop' is not null and tags ->> 'name' is not null and intersects(shape, around('{"type":"Point","coordinates":[2.35,48.857]}', 300)) order by osm
+
+-- All there is in a place too big to hold: gone through some tiles at a time (scan.rs).
+select tags ->> 'building' as b, count(*) as n, count(name) as named, max(edited) as last, sum(version) as versions
+from pois where within(geom, 'Paris') group by 1 order by n desc, b limit 40
+
+select osm, name, round(area(shape)) as m2, lon, lat from pois
+where within(geom, 'Paris') and length(name) > 80 order by osm

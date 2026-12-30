@@ -596,15 +596,12 @@ mod write {
     pub fn tags_of(t: &crate::tiledec::Tile) -> Vec<(String, String, u32)> {
         let mut n: FxHashMap<(&str, std::borrow::Cow<str>), u32> = FxHashMap::default();
         for r in &t.recs {
-            for (k, v) in &r.tags {
-                let k = t.strings[*k as usize].as_str();
+            for (k, v) in t.tags(r) {
+                let k = &t.strings[k as usize];
                 if k.starts_with('@') {
                     continue;
                 }
-                let v = match v {
-                    crate::tiledec::Val::S(i) => std::borrow::Cow::Borrowed(t.strings[*i as usize].as_str()),
-                    crate::tiledec::Val::N(x) => std::borrow::Cow::Owned(x.to_string()),
-                };
+                let v = t.text(v);
                 if let Some(&(_, lk)) = crate::tagindex::LIST_KEYS.iter().find(|(l, _)| *l == k) {
                     for p in crate::tagindex::parts(&v) {
                         *n.entry((lk, std::borrow::Cow::Owned(p.to_string()))).or_default() += 1;

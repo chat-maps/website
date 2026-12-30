@@ -49,12 +49,17 @@ pub fn uncode(c: u64) -> (u32, i64, i64) {
     (zoom, (n % (1u64 << zoom)) as i64, (n >> zoom) as i64)
 }
 
+/// Each once: in id order, its deepest tile's, else its first.
+pub fn once(rels: &mut Vec<(i64, u64, u32)>) {
+    // (Stable.)
+    { use rayon::prelude::*; rels.par_sort_by(|a, b| a.0.cmp(&b.0).then((b.1 / 8 % 16).cmp(&(a.1 / 8 % 16)))); }
+    rels.dedup_by_key(|r| r.0);
+}
+
 /// The root's and the blocks' bytes, before packing, for these (id, code * 8 + theme, block)s:
 /// in any order, a relation maybe in several tiles. And how many relations.
 pub fn raw(mut rels: Vec<(i64, u64, u32)>, block: usize) -> (Vec<u8>, Vec<Vec<u8>>, usize) {
-    // (By id, its deepest tile first, else its first: stable.)
-    { use rayon::prelude::*; rels.par_sort_by(|a, b| a.0.cmp(&b.0).then((b.1 / 8 % 16).cmp(&(a.1 / 8 % 16)))); }
-    rels.dedup_by_key(|r| r.0);
+    once(&mut rels);
     let mut blocks: Vec<Vec<u8>> = Vec::new();
     let mut root = Vec::new();
     put(&mut root, rels.len().div_ceil(block) as u64);
@@ -175,8 +180,9 @@ pub fn write(rels: Vec<(i64, u64, u32)>, block: usize, dir: &str, part_max: usiz
 // each block.
 // Too many to hold while the tiles are written (the planet's ~1.5 billion): spilled to
 // files by id (Spill), each read and sorted in turn. In a file, a tile's ids as a run: its
-// code and their count, then each by id, its gap from the one before (the first's from 0),
-// and its block * 8 + its theme: a few bytes an id, not the tile's code each.
+// code * 2 and their count, then each by id, its gap from the one before (the first's from 0),
+// and its block * 8 + its theme: a few bytes an id, not the tile's code each. And those of them
+// a tile's relations have as members, a run too: 1, their count, then each (members.rs).
 pub const IDS_BLOCK: usize = 8192;
 pub const PAGE_BLOCKS: usize = 1024;
 /// `goblin-rs cutids CUT`: a region's cut's relations.N.bin, ways.N.bin and nodes.N.bin
@@ -243,7 +249,7 @@ pub fn cut_run(dir: &str) {
     let (m, mut size) = write(rels, BLOCK, dir, part_max);
     out.insert("relations".into(), Value::Object(m));
     for (s, name) in spills.into_iter().zip(["nodes", "ways"]) {
-        let (m, n) = s.encode(IDS_BLOCK, PAGE_BLOCKS, dir, name, part_max);
+        let (m, n) = s.encode(IDS_BLOCK, PAGE_BLOCKS, dir, name, part_max, None);
         size += n;
         out.insert(name.into(), Value::Object(m));
     }
@@ -276,14 +282,13 @@ impl Spill {
     }
     /// A tile's (id, theme, block)s, its code `code`: a run in each file its ids are in.
     pub fn tile(&mut self, code: u64, ids: &[(i64, u8, u32)]) {
-        use std::io::Write;
         let mut ids: Vec<(i64, u8, u32)> = ids.to_vec();
         ids.sort_unstable_by_key(|r| r.0);
-        let dir = self.dir.clone();
-        for run in ids.chunk_by(|a, b| a.0 >> self.bits == b.0 >> self.bits) {
+        let bits = self.bits;
+        for run in ids.chunk_by(|a, b| a.0 >> bits == b.0 >> bits) {
             assert!(run[0].0 >= 0, "ids index: id {}", run[0].0);
             let mut out = Vec::with_capacity(run.len() * 4 + 16);
-            put(&mut out, code);
+            put(&mut out, code * 2);
             put(&mut out, run.len() as u64);
             let mut prev = 0i64;
             for &(id, theme, block) in run {
@@ -291,16 +296,32 @@ impl Spill {
                 put(&mut out, block as u64 * 8 + theme as u64);
                 prev = id;
             }
-            let b = run[0].0 as u64 >> self.bits;
-            let f = self.files.entry(b).or_insert_with(|| std::io::BufWriter::new(std::fs::File::create(format!("{dir}/{b}")).unwrap()));
-            f.write_all(&out).unwrap();
-            self.bytes += out.len() as u64;
+            self.put(run[0].0, &out);
         }
+    }
+    /// A tile's relations' members of these ids' type, in id order.
+    pub fn wants(&mut self, wants: &[crate::members::Want]) {
+        let bits = self.bits;
+        for run in wants.chunk_by(|a, b| a.1 >> bits == b.1 >> bits) {
+            let mut out = Vec::with_capacity(run.len() * 8 + 8);
+            put(&mut out, 1);
+            put(&mut out, run.len() as u64);
+            crate::members::put_run(&mut out, run);
+            self.put(run[0].1, &out);
+        }
+    }
+    /// A run, to the file of its ids.
+    fn put(&mut self, id: i64, run: &[u8]) {
+        use std::io::Write;
+        let (b, dir) = (id as u64 >> self.bits, &self.dir);
+        let f = self.files.entry(b).or_insert_with(|| std::io::BufWriter::new(std::fs::File::create(format!("{dir}/{b}")).unwrap()));
+        f.write_all(run).unwrap();
+        self.bytes += run.len() as u64;
     }
     /// Writes DIR/STEM.N.bin (Parts, at most part_max each) from them, IDS_BLOCK (block) an
     /// encoded block and PAGE_BLOCKS (page) a page; its files removed. What index.json
-    /// says, and their size.
-    pub fn encode(self, block: usize, page: usize, dir_out: &str, stem: &str, part_max: usize) -> (Map<String, Value>, u64) {
+    /// says, and their size. And finds the members wanted of them.
+    pub fn encode(self, block: usize, page: usize, dir_out: &str, stem: &str, part_max: usize, places: Option<&crate::members::Places>) -> (Map<String, Value>, u64) {
         use rayon::prelude::*;
         use std::io::Write;
         let Spill { dir, files, .. } = self;
@@ -348,11 +369,18 @@ impl Spill {
             let at = format!("{dir}/{b}");
             let bytes = std::fs::read(&at).unwrap();
             std::fs::remove_file(&at).unwrap();
-            // (Its runs: each a tile's code, its count, then each id's gap and block * 8 + theme.)
-            let mut v: Vec<(i64, u64, u32)> = Vec::with_capacity(bytes.iter().filter(|b| **b < 0x80).count() / 2);
+            // (Its runs: each a tile's code * 2, its count, then each id's gap and block * 8 + theme;
+            // or 1, its count, then members wanted.)
+            let mut v: Vec<(i64, u64, u32)> = Vec::new();
+            let mut wants = Vec::new();
             let mut r = crate::bytes::ByteReader::new(&bytes, 0);
             while r.p < bytes.len() {
                 let (code, count) = (r.varint(), r.varint());
+                if code == 1 {
+                    crate::members::read_run(&mut r, count, &mut wants);
+                    continue;
+                }
+                let code = code / 2;
                 let mut id = 0i64;
                 for _ in 0..count {
                     id += r.varint() as i64;
@@ -364,6 +392,9 @@ impl Spill {
             // (By id, its deepest tile first, else its first: raw's, for relations.)
             v.sort_by(|a, b| a.0.cmp(&b.0).then((b.1 / 8 % 16).cmp(&(a.1 / 8 % 16))).then(a.1.cmp(&b.1)));
             v.dedup_by_key(|r| r.0);
+            if let Some(p) = places {
+                p.find(wants, &v);
+            }
             v
         };
         let mut of = Vec::new();
@@ -481,7 +512,10 @@ mod tests {
         }
         // (Parts of 1 byte: each piece a part of its own.)
         std::fs::write(format!("{d}/ways.bin"), b"an earlier build's").unwrap();
-        let (m, size) = s.encode(2, 2, &d, "ways", 1);
+        s.wants(&[(1, 3, 77, 0), (1, 4, 77, 1), (1, 1 << 30, 77, 2)]);
+        let places = crate::members::Places::new(&format!("{d}/members"));
+        let (m, size) = s.encode(2, 2, &d, "ways", 1, Some(&places));
+        assert_eq!(places.write(9, &d, 1).0["count"], 1);
         assert_eq!((m["count"].as_u64(), m["blocks"].as_u64(), m["pages"].as_u64()), (Some(7), Some(4), Some(2)));
         assert!(!std::path::Path::new(&format!("{d}/ways.bin")).exists());
         let starts: Vec<u64> = m["parts"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap()).collect();
