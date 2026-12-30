@@ -2,7 +2,7 @@
 // More of the SQL engine's answers (tools/sql-rs, as the page's WASM; test/sqltables.test.mjs
 // has most): what the first engine's tests had and those there didn't. Checked by SQLite's own
 // of the rows copied, or by the records themselves.
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -177,6 +177,34 @@ test("a tag some features of which the copy hasn't: every one, anywhere and in a
   // (And with the copy made to leave every stray out.)
   const thin = await served([tiles[0]], { env: { WIDEN_MAX: "0", BLOCK_KB: "2" } }), s = await openSql({ goblin: thin.url, names: `${thin.url}/names`, cache: 0 });
   try { for (const at of ["1", ALL]) assert.ok((await ids(s, `has_tag(tags, 'brand=Joe') and ${at}`)).includes("w600"), at); } finally { await s.close(); thin.close(); }
+});
+
+test("a tag that's no kind (a brand), alone or beside one, in an area of many tiles: every one there, and not all the world's blocks nor the tiles' heads read (#1451)", async () => {
+  // (Eight by eight tiles: one shop of the brand in each, and in the eastern three columns hundreds.)
+  const text = () => Array.from({ length: 90 }, () => Math.floor(rnd() * 1e9).toString(36)).join(" ");
+  const grid = Array.from({ length: 64 }, (_, k) => ({ tip: k + 1, zoom: 8, bbox: boxOf(8, 64 + (k % 8), 88 + (k >> 3)), records: [] }));
+  grid.forEach(({ bbox: [w, s, e, n], records }, k) => {
+    for (let i = 1; i <= 250; i++) {
+      const far = i === 1 || (k % 8 > 4 && i % 2 === 0);
+      records.push({ t: "n", id: k * 1000 + i, tags: { shop: i % 3 ? "clothes" : "shoes", note: text(), ...(far && { brand: "Far" }), ...(i % 50 === 1 && { level: "1" }) }, p: [w + (0.05 + 0.9 * rnd()) * (e - w), s + (0.05 + 0.9 * rnd()) * (n - s)] });
+    }
+    // (Roads and buildings with it too: the by-kind copy hasn't all of the brand's.)
+    records.push({ t: "w", id: k * 1000 + 900, tags: { building: "yes", brand: "Far" }, g: square((w + e) / 2, (s + n) / 2, 0.0001) });
+  });
+  const x = await served(grid, { tagix: true });
+  const west = grid.filter((_, k) => k % 8 < 5), box = [0, 1, 2, 3].map((i) => Math[i < 2 ? "min" : "max"](...west.map((t) => t.bbox[i])));
+  const at = `lon between ${box[0]} and ${box[2]} and lat between ${box[1]} and ${box[3]}`;
+  try {
+    const all = statSync(join(x.dir, "tiles.0.pack")).size;
+    for (const [cond, f] of [["tags ->> 'brand' = 'Far'", () => true], ["tags ->> 'brand' = 'Far' and tags ->> 'level' = '1'", (t) => t.level], ["tags ->> 'brand' = 'Far' and tags ->> 'shop' = 'clothes'", (t) => t.shop === "clothes"]]) {
+      const s = await openSql({ goblin: x.url, names: `${x.url}/names`, cache: 0 });
+      try {
+        x.sent = 0;
+        assert.deepEqual(await ids(s, `${cond} and ${at}`), west.flatMap((t) => t.records).filter((r) => r.tags.brand && f(r.tags)).map(osm).sort(), cond);
+        assert.ok(x.sent < all / 2, `${cond}: ${x.sent} of ${all}`);
+      } finally { await s.close(); }
+    }
+  } finally { x.close(); }
 });
 
 test("a road filed in the next tile: found where it crosses into a place, by its shape", async () => {
