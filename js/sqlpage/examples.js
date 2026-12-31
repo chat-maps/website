@@ -19,21 +19,7 @@ from pois
 where address match '327 northlake dr waterloo'`,
   },
   {
-    label: "every street that crosses Weber",
-    shows: "map",
-    sql: `with weber as (
-  select collect(shape) as shape from pois
-  where tags ->> 'highway' is not null and name like 'weber street%'
-    and within(geom, 'Region of Waterloo')
-)
-select r.name, collect(r.shape) as shape
-from weber, pois r
-where r.tags ->> 'highway' is not null and r.name not like 'weber street%'
-  and intersects(r.shape, weber.shape)
-group by r.name order by r.name`,
-  },
-  {
-    label: "…then as points: where streets meet Weber",
+    label: "where streets meet Weber",
     shows: "map",
     sql: `with weber as (
   select osm, shared_nodes from pois

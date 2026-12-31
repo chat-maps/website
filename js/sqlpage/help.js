@@ -233,7 +233,7 @@ const GUIDES = {
   connections: {
     title: "How features connect",
     lede: "Roads, railways and paths meet where they share an OSM node. <code>intersects()</code> says whether two shapes touch; <code>shared_nodes</code> says where they're joined.",
-    examples: ["every street that crosses Weber", "…then as points: where streets meet Weber", "where roads cross railways in Kitchener", "dead ends in Waterloo"],
+    examples: ["where streets meet Weber", "where roads cross railways in Kitchener", "dead ends in Waterloo"],
   },
 };
 const PAGES = [
