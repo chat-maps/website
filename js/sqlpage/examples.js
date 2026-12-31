@@ -494,23 +494,6 @@ select name, cafes, shape, cafes as label, 0.6 as opacity,
 from n order by cafes desc`,
   },
   {
-    label: "Kitchener's neighbourhoods, coloured by their playgrounds",
-    caption: "A choropleth: a `case` picks each area's `color`, and `label` writes its count on it. Only areas count as neighbourhoods: the boundary's own ways are lines.",
-    shows: "map",
-    sql: `with n as (
-  select n.osm, n.name, count(p.osm) as playgrounds, n.shape
-  from pois n
-  left join pois p on p.tags ->> 'leisure' = 'playground' and within(p.geom, n.shape)
-  where n.tags ->> 'boundary' = 'administrative' and n.tags ->> 'admin_level' = '10'
-    and within(n.geom, 'Kitchener') and n.shape ->> 'type' in ('Polygon', 'MultiPolygon')
-  group by n.osm
-)
-select name, playgrounds, shape,
-  case when playgrounds = 0 then '#dc2626' when playgrounds < 4 then '#86efac' else '#15803d' end as color,
-  0.6 as opacity, playgrounds as label
-from n order by name`,
-  },
-  {
     label: "what drains into the Grand River",
     caption: "OSM's topology tracks the way a stream flows. `with recursive` finds all the streams upstream from the Grand.",
     shows: "map",
