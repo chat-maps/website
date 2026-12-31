@@ -33,6 +33,12 @@ test("readSpans: intersects() with pois' shape first (#719); the other way round
   assert.deepEqual(marked(`select * from pois where tags ->> 'a' = 'b' and intersects(outline('K'), shape)`), ["tags ->> 'a' = 'b'"]);
   assert.deepEqual(marked(`select * from pois where tags ->> 'a' = 'b' and intersects(geom, 'K')`), ["tags ->> 'a' = 'b'"]);
 });
+test("readSpans: distance() under a number, either way round, and dwithin(), of a table's geom or shape (#1394)", () => {
+  assert.deepEqual(marked("select 1 from pois a, pois b where distance(a.geom, b.geom) < 300"), ["distance(a.geom, b.geom) < 300"]);
+  assert.deepEqual(marked("select 1 from pois c where 200 >= distance(c.geom, :at)"), ["200 >= distance(c.geom, :at)"]);
+  assert.deepEqual(marked("select 1 from pois d where dwithin(d.geom, :r, 100)"), ["dwithin(d.geom, :r, 100)"]);
+  assert.deepEqual(marked("select distance(a.geom, b.geom) from pois a, pois b where distance(a.geom, b.geom) > 10"), []);
+});
 test("readSpans: in a join, each column by its table's alias", () => {
   assert.deepEqual(marked(`select * from pois n, pois c where n.name = 'X' and within(n.geom, 'K') and c.name match 'y' and n.popularity = 1`),
     ["n.name = 'X'", "within(n.geom, 'K')", "c.name match 'y'"]);

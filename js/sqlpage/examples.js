@@ -114,13 +114,13 @@ group by s.osm order by homes desc`,
   },
   {
     label: "playgrounds within 200 m of the Iron Horse Trail",
-    caption: "`dwithin()` measures to a line's nearest point, so a playground counts wherever it is along the trail, not only near its middle.",
+    caption: "`distance()` measures to a line's nearest point, so a playground counts wherever it is along the trail, not only near its middle.",
     shows: "map",
     sql: `with layer_trail as (select shape from pois where osm = 'r9483390')
 select 'playgrounds' as layer, c.name, c.shape
 from pois c, layer_trail t
 where c.tags ->> 'leisure' = 'playground' and within(c.geom, 'Kitchener')
-  and dwithin(c.geom, t.shape, 200)`,
+  and distance(c.geom, t.shape) < 200`,
   },
   {
     label: "dams and weirs on the Grand River",
@@ -129,7 +129,7 @@ where c.tags ->> 'leisure' = 'playground' and within(c.geom, 'Kitchener')
     sql: `with layer_river as (select shape from pois where osm = 'r6885946')
 select d.osm, d.name, d.geom
 from pois d, layer_river r
-where d.tags ->> 'waterway' in ('dam', 'weir') and dwithin(d.geom, r.shape, 100)`,
+where d.tags ->> 'waterway' in ('dam', 'weir') and distance(d.geom, r.shape) < 100`,
   },
   {
     label: "ski runs in The Blue Mountains, on the map",

@@ -62,8 +62,7 @@ const FUNCTIONS = [
     ["intersects(a, b)", "Whether two shapes touch. The second argument can additionally take the same kind of arguments as <code>within</code>, in which case it limits network data.", "sometimes"],
   ]],
   ["Measuring", [
-    ["distance(a, b)", "Metres between two points, or shapes (a line's or an area's nearest edge)."],
-    ["dwithin(a, b, metres)", "Whether two points, or shapes, are within <code>metres</code> of each other. For speed, prefer <code>within(a.geom, around(b.geom, metres))</code>."],
+    ["distance(a, b)", "Metres between two points, or shapes (a line's or an area's nearest edge).", "sometimes"],
     ["line_length(shape)", "Metres along a line."],
     ["area(shape)", "Square metres."],
     ["centroid(shape)", "Its middle, as a point."],
@@ -149,6 +148,20 @@ export function readSpans(sql) {
     let depth = 0, i = m.index + m[1].length;
     for (; i < code.length; i++) { if (code[i] === "(") depth++; else if (code[i] === ")" && --depth === 0) break; }
     spans.push([m.index, i + 1]);
+  }
+  // (distance(…) < m, <= m, or m > it, and dwithin(…, m), of a table's geom or shape: read
+  // by a circle, hidden.rs near_as_circle, #1394.)
+  const num = String.raw`(?:[-\d.]+|[:@$]\w+)`;
+  for (const m of code.matchAll(/\b(distance|dwithin)\(/gi)) {
+    let depth = 0, i = m.index + m[1].length;
+    for (; i < code.length; i++) { if (code[i] === "(") depth++; else if (code[i] === ")" && --depth === 0) break; }
+    const inner = code.slice(m.index + m[0].length, i);
+    if (![...inner.matchAll(/(?:^|,)\s*(?:(\w+)\.)?(geom|shape)\b/gi)].some((x) => tableOf(x[1]))) continue;
+    if (m[1].toLowerCase() === "dwithin") { spans.push([m.index, i + 1]); continue; }
+    const after = code.slice(i + 1).match(new RegExp(String.raw`^\s*<=?\s*${num}`));
+    const before = code.slice(0, m.index).match(new RegExp(String.raw`${num}\s*>=?\s*$`));
+    if (after) spans.push([m.index, i + 1 + after[0].length]);
+    else if (before) spans.push([m.index - before[0].length, i + 1]);
   }
   // (Sorted, and none inside another: has_tag()'s literal inside within()'s, say.)
   const kept = [];
