@@ -55,6 +55,7 @@ mod json;
 mod kinds;
 mod keys;
 mod layer;
+mod state;
 mod lossy;
 mod mercator;
 pub mod meta;
@@ -396,6 +397,14 @@ pub fn main(args: Vec<String>) {
     }
     if args.len() == 7 && args[1] == "recdiff" {
         recdiff::run(&args[2], &args[3], &args[4], &args[5], &args[6]);
+        return;
+    }
+    if args.len() == 5 && args[1] == "state" && args[2] == "check" {
+        state::check(&args[3], &args[4]);
+        return;
+    }
+    if args.len() == 4 && args[1] == "state" {
+        state::run(&args[2], &args[3]);
         return;
     }
     if args.len() == 5 && args[1] == "layer" {
