@@ -633,7 +633,6 @@ where s.tags ->> 'amenity' = 'school' and within(s.geom, around(l.geom, 1000))`,
     label: "Waterloo homes, coloured by how far they are from a bus stop",
     caption: "Each home is assigned to a layer based on the distance to its nearest bus stop.",
     shows: "map",
-    budget: 20,
     sql: `select
   (h.tags ->> 'addr:housenumber') || ' ' || (h.tags ->> 'addr:street') as address,
   round(n.distance) as metres,
