@@ -114,7 +114,7 @@ group by s.osm order by groceries`,
   },
   {
     label: "playgrounds within 200 m of the Iron Horse Trail",
-    caption: "`distance()` measures to a line's nearest point, so a playground counts wherever it is along the trail, not only near its middle.",
+    caption: "`distance()` measures the shortest path between two objects.",
     shows: "map",
     sql: `with layer_trail as (select shape from pois where osm = 'r9483390')
 select 'playgrounds' as layer, c.name, c.shape
