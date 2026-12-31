@@ -26,6 +26,11 @@ fn records(dir: &str) -> FxHashMap<u64, (u32, [u32; 8], bool)> {
     println!("{dir}: {} records, {} more than once", m.len(), m.values().filter(|v| v.0 > 1).count());
     m
 }
+/// A sidecar's relations: is each one a layer keeps fresh?
+fn relations(dir: &str) -> FxHashMap<u64, bool> {
+    let files: Vec<_> = std::fs::read_dir(format!("{dir}/tiles")).unwrap().map(|e| e.unwrap().path()).collect();
+    files.par_iter().flat_map_iter(|p| crate::recbin::decode(&zstd::decode_all(std::fs::File::open(p).unwrap()).unwrap()).into_iter().filter(|r| r.t == 2).map(|r| (2 << T | r.id as u64, crate::layer::fresh(|k| r.tags.iter().find(|t| t.0 == k).map(|t| t.1.as_str()), r.m.iter().flatten().any(|m| m.0 == 2))))).collect()
+}
 fn name(k: u64) -> String { format!("{}{}", ['n', 'w', 'r'][(k >> T) as usize], k & ((1 << T) - 1)) }
 
 pub fn run(a: &str, b: &str, new_gob: &str, old_gob: &str, osc: &str) {
@@ -65,6 +70,9 @@ pub fn run(a: &str, b: &str, new_gob: &str, old_gob: &str, osc: &str) {
 pub fn merged(old: &str, layer: &str, hide: &str, new: &str) {
     let mut x = records(old);
     let n = x.len();
+    // (A layer leaves these to the full build: they're as they were.)
+    let (was, will) = (relations(old), relations(new));
+    let later = |k: &u64| (was.contains_key(k) || will.contains_key(k)) && was.get(k) != Some(&true) && will.get(k) != Some(&true);
     for b in std::fs::read(hide).unwrap().chunks_exact(8) { x.remove(&u64::from_le_bytes(b.try_into().unwrap())); }
     println!("{} hidden", n - x.len());
     // (Its sidecar has those beside the changed ones too: LAYER.gob.only says which are.)
@@ -76,9 +84,9 @@ pub fn merged(old: &str, layer: &str, hide: &str, new: &str) {
     for (k, v) in &y {
         let (from, o) = match l.get(k) { Some(o) => ("the layer's", Some(o)), None => ("the old build's", x.get(k)) };
         let what = match o { None => "missing".to_string(), Some(o) if o.1 == v.1 => { good += (from == "the layer's") as u64; continue } Some(o) => format!("{from}, differs in {}", (0..8).filter(|&i| o.1[i] != v.1[i]).map(|i| FIELDS[i]).collect::<Vec<_>>().join(" ")) };
-        let e = t.entry(format!("{}{} {what}", if v.2 { "" } else { "(reaches out of the box) " }, ["node", "way", "relation"][(k >> T) as usize])).or_default(); e.0 += 1; if e.1.len() < 40 { e.1.push(name(*k)) }
+        let e = t.entry(format!("{}{}{} {what}", if later(k) { "(of the full build) " } else { "" }, if v.2 { "" } else { "(reaches out of the box) " }, ["node", "way", "relation"][(k >> T) as usize])).or_default(); e.0 += 1; if e.1.len() < 40 { e.1.push(name(*k)) }
     }
-    for k in l.keys().chain(x.keys()) { if !y.contains_key(k) { let e = t.entry(format!("{}{} not in the new build, in {}", if l.get(k).or(x.get(k)).unwrap().2 { "" } else { "(reaches out of the box) " }, ["node", "way", "relation"][(k >> T) as usize], if l.contains_key(k) { "the layer" } else { "the old" })).or_default(); e.0 += 1; if e.1.len() < 40 { e.1.push(name(*k)) } } }
+    for k in l.keys().chain(x.keys()) { if !y.contains_key(k) { let e = t.entry(format!("{}{}{} not in the new build, in {}", if later(k) { "(of the full build) " } else { "" }, if l.get(k).or(x.get(k)).unwrap().2 { "" } else { "(reaches out of the box) " }, ["node", "way", "relation"][(k >> T) as usize], if l.contains_key(k) { "the layer" } else { "the old" })).or_default(); e.0 += 1; if e.1.len() < 40 { e.1.push(name(*k)) } } }
     println!("{good} of the layer's {} records as the new build's; the rest, and any of the old's that aren't:", l.len());
     for (w, (n, eg)) in t { println!("{n:>8}  {w}  {}", eg.join(" ")) }
 }
@@ -93,7 +101,7 @@ pub fn show(ids: &str, a: &str, b: &str) {
     let (x, y) = (get(a), get(b));
     let lines = |g: &Option<crate::geometry::Geom>| -> Vec<Vec<crate::geometry::Pt>> { use crate::geometry::Geom::*; match g { Some(LineString(l) | MultiPoint(l)) => vec![l.clone()], Some(MultiLineString(l) | Polygon(l)) => l.clone(), Some(MultiPolygon(p)) => p.iter().flatten().cloned().collect(), Some(Point(p)) => vec![vec![*p]], _ => vec![] } };
     for k in want {
-        println!("{}", name(k));
+        println!("{}", name(k)); if let (Some(a), Some(b)) = (x.get(&k), y.get(&k)) { println!("  tags the layer alone has {:?}, the new build alone {:?}", a.tags.iter().filter(|t| !b.tags.contains(t)).collect::<Vec<_>>(), b.tags.iter().filter(|t| !a.tags.contains(t)).collect::<Vec<_>>()) }
         let (Some(a), Some(b)) = (x.get(&k), y.get(&k)) else { for (w, r) in [("layer", x.get(&k)), ("new", y.get(&k))] { println!("  {w}: {:?}", r.map(|r| (&r.p, r.tags.iter().take(5).collect::<Vec<_>>(), r.m.as_ref().map(|m| m.iter().take(6).collect::<Vec<_>>())))) } continue };
         println!("  boxes {:?} {:?} points {:?} {:?} parents {:?} {:?} junctions {:?} {:?}", a.b, b.b, a.p, b.p, a.pa, b.pa, a.j, b.j);
         if let (Some(m), Some(n)) = (&a.m, &b.m) { println!("  members {} {}; the layer's alone {:?}; the new's alone {:?}; first apart {:?}", m.len(), n.len(), m.iter().filter(|v| !n.contains(v)).take(5).collect::<Vec<_>>(), n.iter().filter(|v| !m.contains(v)).take(5).collect::<Vec<_>>(), m.iter().zip(n).position(|(a, b)| a != b)) }
