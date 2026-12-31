@@ -42,6 +42,7 @@ mod crossings;
 mod dicts;
 mod diffday;
 mod replay;
+mod recdiff;
 mod edit;
 pub mod cutmeta;
 pub mod edits;
@@ -53,6 +54,7 @@ mod jsmath;
 mod json;
 mod kinds;
 mod keys;
+mod layer;
 mod lossy;
 mod mercator;
 pub mod meta;
@@ -378,6 +380,26 @@ pub fn main(args: Vec<String>) {
     }
     if args.len() == 5 && args[1] == "replay" {
         replay::run(&args[2], &args[3], &args[4]);
+        return;
+    }
+    if args.len() == 5 && args[1] == "recdiff" && args[2] == "node" {
+        recdiff::node(&args[3], &args[4]);
+        return;
+    }
+    if args.len() == 6 && args[1] == "recdiff" && args[2] == "show" {
+        recdiff::show(&args[3], &args[4], &args[5]);
+        return;
+    }
+    if args.len() == 7 && args[1] == "recdiff" && args[2] == "merged" {
+        recdiff::merged(&args[3], &args[4], &args[5], &args[6]);
+        return;
+    }
+    if args.len() == 7 && args[1] == "recdiff" {
+        recdiff::run(&args[2], &args[3], &args[4], &args[5], &args[6]);
+        return;
+    }
+    if args.len() == 5 && args[1] == "layer" {
+        layer::run(&args[2], &args[3], &args[4]);
         return;
     }
     if args.len() > 2 && args[1] == "diffday" {

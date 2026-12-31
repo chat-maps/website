@@ -9,17 +9,17 @@ use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::io::BufReader;
 
-type Tags = Vec<(Str, Str)>;
+pub type Tags = Vec<(Str, Str)>;
 const T: u32 = 60;
 const LOW: u64 = (1 << T) - 1;
 /// A cut as we need it: whole, what the diffs touch; the rest as hashes (of its tags, nodes or members, points; its area flag).
 #[derive(Default)]
 struct State { pos: FxHashMap<u64, (i32, i32)>, nodes: FxHashMap<u64, ((i32, i32), u32)>, tagged: FxHashMap<u64, Tags>, hways: FxHashMap<u64, [u32; 3]>, ways: FxHashMap<u64, Way>, rels: FxHashMap<u64, Rel>, had: FxHashSet<u64> }
 #[derive(Clone, Default, PartialEq)]
-struct Way { nodes: Vec<u64>, pts: Vec<(i32, i32)>, tags: Tags, area: bool }
+pub struct Way { pub nodes: Vec<u64>, pub pts: Vec<(i32, i32)>, pub tags: Tags, pub area: bool }
 #[derive(Clone, Default, PartialEq)]
 struct Rel { members: Vec<(u64, Str)>, tags: Tags, area: bool }
-fn hash(t: &impl std::hash::Hash) -> u32 { use std::hash::{BuildHasher, Hash, Hasher}; let mut h = rustc_hash::FxBuildHasher.build_hasher(); t.hash(&mut h); (h.finish() >> 20) as u32 }
+fn hash(t: &impl std::hash::Hash) -> u32 { use std::hash::{BuildHasher, Hasher}; let mut h = rustc_hash::FxBuildHasher.build_hasher(); t.hash(&mut h); (h.finish() >> 20) as u32 }
 fn thash(t: &Tags) -> u32 { hash(&t.iter().map(|(k, v)| (&**k, &**v)).collect::<Vec<_>>()) }
 type Bad = FxHashMap<String, (u64, u64)>;
 struct Diff { nodes: FxHashMap<u64, Option<((i32, i32), Tags)>>, ways: FxHashMap<u64, Option<(Vec<u64>, Tags)>>, rels: FxHashMap<u64, Option<(Vec<(u64, Str)>, Tags)>> }
@@ -31,7 +31,7 @@ fn ids(path: &str, d: &Diff) -> FxHashSet<u64> {
     tips.par_iter().map(|&tip| { let t = decode_tile(g.tile_bytes(tip).unwrap(), &g.info[&tip].bounds).unwrap(); (0..t.count()).filter(|&i| t.type_of(i) == 1 && mine(t.ids[i]) && d.ways.contains_key(&t.ids[i])).map(|i| t.ids[i]).collect::<Vec<_>>() }).collect::<Vec<_>>().into_iter().flatten().collect()
 }
 
-fn sorted(it: impl Iterator<Item = (Str, Str)>) -> Tags { let mut t: Tags = it.filter(|(k, _)| !k.is_empty() && !k.starts_with("geodesk:")).collect(); t.sort(); t }
+pub fn sorted(it: impl Iterator<Item = (Str, Str)>) -> Tags { let mut t: Tags = it.filter(|(k, _)| !k.is_empty() && !k.starts_with("geodesk:")).collect(); t.sort(); t }
 
 fn load(path: &str, d: &Diff, need: &FxHashSet<u64>, closed: &mut (u64, Bad)) -> State {
     let g = Archive::open(path).unwrap();
@@ -86,10 +86,10 @@ fn load(path: &str, d: &Diff, need: &FxHashSet<u64>, closed: &mut (u64, Bad)) ->
 }
 /// PART=k/n: only the nodes and ways with those ids, for less memory.
 fn mine(id: u64) -> bool { static P: std::sync::OnceLock<(u64, u64)> = std::sync::OnceLock::new(); let (k, n) = P.get_or_init(|| std::env::var("PART").ok().map_or((0, 1), |v| { let (a, b) = v.split_once('/').unwrap(); (a.parse().unwrap(), b.parse().unwrap()) })); id % n == *k }
-fn flag(w: &Way) -> bool { w.nodes.len() > 3 && w.nodes[0] == w.nodes[w.nodes.len() - 1] && area_of(&w.tags) }
+pub fn flag(w: &Way) -> bool { w.nodes.len() > 3 && w.nodes[0] == w.nodes[w.nodes.len() - 1] && area_of(&w.tags) }
 
-enum Ev { Node(u64, Option<((i32, i32), Tags)>), Way(u64, Option<(Vec<u64>, Tags)>), Rel(u64, Option<(Vec<(u64, Str)>, Tags)>) }
-fn parse(path: &std::path::Path) -> Vec<Ev> {
+pub enum Ev { Node(u64, Option<((i32, i32), Tags)>), Way(u64, Option<(Vec<u64>, Tags)>), Rel(u64, Option<(Vec<(u64, Str)>, Tags)>) }
+pub fn parse(path: &std::path::Path) -> Vec<Ev> {
     use quick_xml::events::Event;
     let mut x = quick_xml::Reader::from_reader(BufReader::with_capacity(1 << 20, flate2::read::MultiGzDecoder::new(std::fs::File::open(path).unwrap())));
     let (mut buf, mut out, mut del) = (vec![], vec![], false);
@@ -128,7 +128,7 @@ fn parse(path: &std::path::Path) -> Vec<Ev> {
     }
 }
 
-fn get<'a>(t: &'a Tags, k: &str) -> Option<&'a str> { t.iter().find(|(a, _)| &**a == k).map(|(_, v)| &**v) }
+pub fn get<'a>(t: &'a Tags, k: &str) -> Option<&'a str> { t.iter().find(|(a, _)| &**a == k).map(|(_, v)| &**v) }
 /// Is a closed way with these an area? (GeoDesk's rules, as a GOB shows them.)
 fn area_of(t: &Tags) -> bool {
     match get(t, "area") { Some("no") => return false, Some(_) => return true, None => {} }
@@ -149,6 +149,34 @@ fn area_of(t: &Tags) -> bool {
             _ => false,
         }
     })
+}
+
+/// The ids in a folder of diffs (type << 60 | id): the first HOURS of them.
+pub fn read_diffs(osc: &str) -> FxHashMap<u64, ()> {
+    let mut f: Vec<_> = std::fs::read_dir(osc).unwrap().map(|e| e.unwrap().path()).collect(); f.sort();
+    f.truncate(std::env::var("HOURS").map_or(usize::MAX, |v| v.parse().unwrap()));
+    f.par_iter().map(|p| parse(p).into_iter().map(|e| match e { Ev::Node(i, _) => i, Ev::Way(i, _) => 1 << T | i, Ev::Rel(i, _) => 2 << T | i }).collect::<Vec<_>>()).collect::<Vec<_>>().into_iter().flatten().map(|k| (k, ())).collect()
+}
+pub fn each_tile<A: Send>(path: &str, f: impl Fn(&Archive, &[Str], u32, &crate::tile::Tile) -> A + Sync) -> Vec<A> {
+    let g = Archive::open(path).unwrap();
+    let strings: Vec<Str> = g.meta.strings.iter().map(|s| Str::global(s)).collect();
+    let tips: Vec<u32> = g.order.iter().copied().filter(|t| g.tiles[t].size > 0).collect();
+    tips.par_iter().map(|&tip| f(&g, &strings, tip, &decode_tile(g.tile_bytes(tip).unwrap(), &g.info[&tip].bounds).unwrap())).collect()
+}
+/// A GOB's ways `want` takes, by their id and nodes.
+pub fn all_ways_with(path: &str, want: &(dyn Fn(u64, &[u64]) -> bool + Sync)) -> Vec<(u64, Vec<u64>)> {
+    each_tile(path, |_, _, _, t| (0..t.count()).filter(|&i| t.type_of(i) == 1).filter_map(|i| { let n = t.way_node_ids(i)?; want(t.ids[i], &n).then_some((t.ids[i], n)) }).collect::<Vec<_>>()).into_iter().flatten().collect()
+}
+/// A GOB's relations' members (0: not in it).
+pub fn members_of(path: &str) -> FxHashMap<u64, Vec<u64>> {
+    let got = each_tile(path, |_, strings, tip, t| {
+        let key = |i: usize| (t.type_of(i) as u64) << T | t.ids[i];
+        let ex: Vec<u64> = t.exports.iter().map(|&j| if j >= 0 && (j as usize) < t.count() { key(j as usize) } else { 0 }).collect();
+        let r: Vec<_> = (0..t.count()).filter(|&i| t.type_of(i) == 2).map(|i| (t.ids[i], t.members(i, strings).into_iter().map(|m| match m.r { MemberRef::Local(l) if (l as usize) < t.count() => key(l as usize), MemberRef::Local(_) => 0, MemberRef::Foreign { tip, tex } => 3 << 62 | (tip as u64) << 32 | tex as u32 as u64 }).collect::<Vec<_>>())).collect();
+        (tip, ex, r)
+    });
+    let ex: FxHashMap<u32, &Vec<u64>> = got.iter().map(|g| (g.0, &g.1)).collect();
+    got.iter().flat_map(|g| &g.2).map(|(i, ms)| (*i, ms.iter().map(|&k| if k >> 62 == 3 { ex.get(&((k >> 32) as u32 & 0x3fffffff)).and_then(|e| e.get(k as u32 as usize)).copied().unwrap_or(0) } else { k }).collect())).collect()
 }
 
 /// Counts, with a few examples of each.

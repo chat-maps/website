@@ -163,7 +163,16 @@ impl Finder {
         let mut b: Vec<u64> = moves.iter().filter(|m| m.feature).filter_map(|m| { let (c, d) = (cell(&point(m.from)), m.by?); Some(key((c.0 + d.0 as i64, c.1 + d.1 as i64))) }).collect();
         b.sort_unstable();
         std::fs::write(format!("{dir}/moved.bin"), b.iter().flat_map(|k| k.to_le_bytes()).collect::<Vec<u8>>()).unwrap();
-        let moved = Moved::new(moves.iter().filter_map(|m| Some((m.from, m.by?))).collect());
+        // (All of them to nodes.moves, for a layer over this build, #640: MOVES, so a node is moved in it as here.
+        // A layer's own: only of nodes that weren't moved before.)
+        let mut all: FxHashMap<u64, (i8, i8)> = moves.iter().filter_map(|m| Some((m.from, m.by?))).collect();
+        if let Some(p) = std::env::var("MOVES").ok().filter(|p| !p.is_empty()) {
+            all.extend(std::fs::read(&p).unwrap_or_else(|e| panic!("MOVES={p}: {e}")).chunks_exact(10).map(|b| (u64::from_le_bytes(b[..8].try_into().unwrap()), (b[8] as i8, b[9] as i8))));
+        }
+        let mut all: Vec<_> = all.into_iter().collect();
+        all.sort_unstable();
+        std::fs::write(format!("{dir}/nodes.moves"), all.iter().flat_map(|(k, (x, y))| k.to_le_bytes().into_iter().chain([*x as u8, *y as u8])).collect::<Vec<u8>>()).unwrap();
+        let moved = Moved::new(all);
         println!("nodes: {nodes}, {twice} cells with two or more; {} moved to one of their own, {left} with none free; {:.0} MB of scratch, {:.1} s after the tiles", moved.from.len(), self.spill.bytes() as f64 / 1e6, started.elapsed().as_secs_f64());
         let _ = MOVED.set(moved);
     }

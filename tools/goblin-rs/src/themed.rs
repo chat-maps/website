@@ -26,7 +26,7 @@ use crate::keys::query_keys;
 use crate::records::Parser;
 use crate::tiledec::{write_huge, HugeAt, HUGE, PLACE};
 use crate::themes::{head_of_themes, tags_weight, theme_of, weight_of, AREA_WEIGHT, MAX_AREAS, PIECE, THEMES};
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, HashSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -658,9 +658,19 @@ pub fn waterway_ends_of(src: &str) -> crate::lossy::Ends {
     waterway_ends(src, &ext, &tips, index["source"]["guid"].as_str().unwrap_or(""))
 }
 
+/// ONLY=file (goblin-rs layer's OUT.gob.only, #640: type << 60 | id, u64s): the only features to publish.
+/// The sidecar's others are there for what's asked of all of them: what a line shares with those beside it (shared.rs).
+fn only(t: u8, id: i64) -> bool {
+    static ONLY: std::sync::LazyLock<Option<FxHashSet<u64>>> = std::sync::LazyLock::new(|| {
+        let p = std::env::var("ONLY").ok().filter(|p| !p.is_empty())?;
+        Some(std::fs::read(&p).unwrap_or_else(|e| panic!("ONLY={p}: {e}")).chunks_exact(8).map(|b| u64::from_le_bytes(b.try_into().unwrap())).collect())
+    });
+    ONLY.as_ref().is_none_or(|o| o.contains(&((t as u64) << 60 | id as u64)))
+}
+
 /// A sidecar tile's records as the packs have them: simplified, with SIMPLIFY (shared.rs).
 pub fn tile_records(src: &str, ext: &str, tip: &str) -> Vec<Rec> {
-    raw_records(src, ext, tip).into_iter().map(crate::shared::simplified).collect()
+    raw_records(src, ext, tip).into_iter().filter(|r| only(r.t, r.id as i64)).map(crate::shared::simplified).collect()
 }
 
 /// tile_records, but only those `want` takes, by their type and tags (recbin.rs decode_some),
@@ -671,7 +681,7 @@ pub fn tile_records_some(src: &str, ext: &str, tip: &str, mut want: impl FnMut(u
     } else {
         raw_records(src, ext, tip).into_iter().enumerate().filter(|(_, r)| want(r.t, &r.tags.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect::<Vec<_>>())).collect()
     };
-    some.into_iter().map(|(n, r)| (n, crate::shared::simplified(r))).collect()
+    some.into_iter().filter(|(_, r)| only(r.t, r.id as i64)).map(|(n, r)| (n, crate::shared::simplified(r))).collect()
 }
 
 /// A sidecar tile's records: binary (tileExt rec.zst, the build's: recbin.rs), or JSON.
