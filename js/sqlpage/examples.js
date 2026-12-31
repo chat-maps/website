@@ -29,10 +29,9 @@ order by r.name`,
   {
     label: "every address on a street",
     shows: "map",
-    sql: `select address, lon, lat
-from pois
-where address match 'northlake drive waterloo'
-order by cast(tags ->> 'addr:housenumber' as int)`,
+    sql: `select * from pois
+where address match 'dekay kitchener'
+order by cast(tags->>'addr:housenumber' as real)`,
   },
   {
     label: "every 10 King Street in Toronto",

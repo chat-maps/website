@@ -80,8 +80,8 @@ test("examples: a label each, once; shows is map or chart; a map one selects a s
     assert.ok(e.label && e.sql, e.label);
     if (e.shows) assert.ok(["map", "chart"].includes(e.shows), e.label);
     // (geom only as selected, before a from: every within(geom, …) has it. Or an outline(), drawn
-    // whatever its column's called.)
-    if (e.shows === "map") assert.match(e.sql.replace(/--[^\n]*/g, ""), /\bshape\b|\bgeom\b[^]*\bfrom\b|\blon\b[^]*\blat\b|^select\s+outline\(/, e.label);
+    // whatever its column's called. Or select *: pois's columns, its shape among them.)
+    if (e.shows === "map") assert.match(e.sql.replace(/--[^\n]*/g, ""), /\bshape\b|\bgeom\b[^]*\bfrom\b|\blon\b[^]*\blat\b|^select\s+outline\(|^select\s+\*\s+from\s+pois\b/, e.label);
   }
 });
 
