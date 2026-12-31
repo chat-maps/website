@@ -173,6 +173,37 @@ pub fn reads_all(sql: &str) -> Option<String> {
     Some(format!("Ordering by distance reads every row first. The nearest() table doesn't -- use `select name, distance from nearest('{tag}', {point}, {n})`"))
 }
 
+/// What a where tests of each row once it's read, as said to one who's over the budget: a tag's key, a
+/// size, a name with no start. (asked: whether a key's what it's read by.)
+pub fn checked_late(ks: &[Token], asked: impl Fn(&str) -> bool) -> Vec<String> {
+    let within = tagsql::clauses(ks);
+    let mut out: Vec<String> = Vec::new();
+    for i in (0..ks.len()).filter(|&i| within[i]) {
+        let said = if let Some(key) = tagsql::tag_value(ks, i).and_then(|v| v.key) {
+            (!asked(&key)).then_some(key)
+        } else if is_word(ks.get(i), &["area", "line_length"]) && op_of(ks.get(i + 1), &["("]) && is_word(ks.get(i + 2), &["shape"]) {
+            Some(format!("{}(shape)", ks[i].s))
+        } else if is_word(ks.get(i), &["name"]) && is_word(ks.get(i + 1), &["like", "not"]) {
+            Some("name".into())
+        } else {
+            None
+        };
+        out.extend(said.filter(|s| !out.contains(s)));
+    }
+    out.truncate(3);
+    out
+}
+/// What an order by with a limit after it sorts by; and whether it's one that a read by a tag may be in.
+pub fn sorted_late(sql: &str, ks: &[Token]) -> Option<(String, bool)> {
+    let by = (1..ks.len()).find(|&i| is_word(ks.get(i), &["by"]) && is_word(ks.get(i - 1), &["order"]))? + 1;
+    let limit = (by..ks.len()).find(|&i| is_word(ks.get(i), &["limit"]))?;
+    let last = limit.checked_sub(1).filter(|&l| l >= by)?;
+    let desc = is_word(ks.get(last), &["desc"]);
+    let end = if desc || is_word(ks.get(last), &["asc"]) { last.checked_sub(1).filter(|&l| l >= by)? } else { last };
+    let said = &sql[ks[by].at..ks[end].end];
+    let early = desc && ["popularity", "edited", "area(shape)", "line_length(shape)"].contains(&&*said.to_lowercase());
+    (said.len() <= 40).then(|| (said.to_string(), early))
+}
 /// What its answer leaves out, or didn't find, that may surprise. (none: it found nothing.) It's said
 /// of the query alone: nothing is read for it, or counted.
 pub fn notes(sql: &str, none: bool) -> Vec<String> {
