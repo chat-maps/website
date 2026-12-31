@@ -59,7 +59,11 @@ impl Live {
     pub fn open(budget: u64, keep: u64) -> Res<Live> {
         let mut l = Live { builds: Default::default(), cache: None, http: OnceLock::new(), budget: AtomicU64::new(budget), spent: AtomicU64::new(0), kept: AtomicU64::new(0), requests: AtomicU64::new(0), kept_reads: AtomicU64::new(0), had: Default::default(), begun: AtomicBool::new(false) };
         let dir = cache_dir().filter(|_| keep > 0);
-        let (live, sure) = l.live_now(dir.as_deref().map(|d| d.join("live.json")));
+        // (A build said, not the live one: not sure, so the cache keeps the others' files.)
+        let (live, sure) = match said_builds(std::env::var("FURFLE_BUILD").ok().as_deref())? {
+            Some(b) => (b, false),
+            None => l.live_now(dir.as_deref().map(|d| d.join("live.json"))),
+        };
         l.builds = live.clone();
         // (Nothing kept on disk, --cache 0 or no home: what a run reads still kept in memory for
         // it, and for a prompt's next queries, so a join's lookups don't read the same ranges
@@ -370,6 +374,26 @@ impl Host for Live {
     }
 }
 
+/// FURFLE_BUILD's builds (#1466), to read one that isn't live yet: a build ("planet-20261231a",
+/// its name index the one named as pipeline.sh names it, "planet-names-20261231a"), or both, a
+/// comma between ("planet-20261231a,planet-names-20261231a"). None: unset or empty, the live ones.
+pub fn said_builds(v: Option<&str>) -> Res<Option<[String; 2]>> {
+    let Some(v) = v.map(str::trim).filter(|v| !v.is_empty()) else { return Ok(None) };
+    let bad = || format!("FURFLE_BUILD={v}: a build, \"planet-20261231a\", or it and its names, \"planet-20261231a,planet-names-20261231a\"");
+    let ok = |n: &str| !n.is_empty() && n.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
+    let both = match v.split_once(',') {
+        Some((a, b)) => [a.trim().to_string(), b.trim().to_string()],
+        None => {
+            let (region, rest) = v.split_once('-').ok_or_else(bad)?;
+            [v.to_string(), format!("{region}-names-{rest}")]
+        }
+    };
+    if !both.iter().all(|n| ok(n)) {
+        return Err(bad());
+    }
+    Ok(Some(both))
+}
+
 pub fn cache_dir() -> Option<PathBuf> {
     let set = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
     let base = set("XDG_CACHE_HOME").or_else(|| set("HOME").or_else(|| set("USERPROFILE")).map(|h| h.join(".cache")))?;
@@ -671,6 +695,19 @@ fn shrink(db: &Connection) -> Sq<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// FURFLE_BUILD (#1466): a build and its names as pipeline.sh names them, or both said.
+    #[test]
+    fn a_build_said_not_the_live_one() {
+        let b = |v| said_builds(Some(v));
+        assert_eq!(b("planet-20261231a").unwrap(), Some(["planet-20261231a".into(), "planet-names-20261231a".into()]));
+        assert_eq!(b("ontario-20261230b").unwrap(), Some(["ontario-20261230b".into(), "ontario-names-20261230b".into()]));
+        assert_eq!(b(" planet-20261231a , planet-names-20261230a ").unwrap(), Some(["planet-20261231a".into(), "planet-names-20261230a".into()]));
+        assert_eq!((b("").unwrap(), said_builds(None).unwrap()), (None, None));
+        for v in ["planet", "../etc", "planet-2026,", "Planet-20261231a"] {
+            assert!(b(v).is_err(), "{v}");
+        }
+    }
 
     /// What the cache gives, of ranges kept: a piece of one, over several, or none if any's missing.
     #[test]
