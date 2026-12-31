@@ -31,7 +31,7 @@ order by r.name`,
     shows: "map",
     sql: `select * from pois
 where address match 'dekay kitchener'
-order by cast(tags->>'addr:housenumber' as real)`,
+order by cast(tags ->> 'addr:housenumber' as real)`,
   },
   {
     label: "every 10 King Street in Toronto",
