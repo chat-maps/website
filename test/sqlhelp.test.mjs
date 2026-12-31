@@ -4,12 +4,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EXAMPLES } from "../js/sqlpage/examples.js";
 import { PAGE_EXAMPLES, NEAREST, READS, readSpans } from "../js/sqlpage/help.js";
+import { STRIP } from "../js/sqlpage/strip.js";
 
 test("every example is on exactly one of the help's pages", () => {
   const pages = [...Object.values(PAGE_EXAMPLES).flat(), NEAREST.example];
   const twice = pages.filter((l, i) => pages.indexOf(l) !== i);
   assert.deepEqual([...new Set(twice)], []);
-  assert.deepEqual(EXAMPLES.map((e) => e.label).filter((l) => !pages.includes(l)), []);
+  // (Or on none, if it's in the strip instead: a showcase, sqlstrip.test.mjs.)
+  const strip = new Set(STRIP.map((e) => e.label));
+  assert.deepEqual(EXAMPLES.map((e) => e.label).filter((l) => !pages.includes(l) && !strip.has(l)), []);
 });
 
 test("every example the help names is one (renamed, it would drop out of the help unsaid)", () => {
@@ -65,8 +68,8 @@ test("readSpans: in a subquery or a union, the one table's", () => {
     ["h.tags ->> 'a' = 'b'", "s.tags ->> 'c' = 'd'", "within(s.geom, around(h.geom, 8))"]);
 });
 
-test("every example is on a help page (else no one sees it)", () => {
-  const shown = new Set([...Object.values(PAGE_EXAMPLES).flat(), NEAREST.example]);
+test("every example is on a help page or in the strip (else no one sees it)", () => {
+  const shown = new Set([...Object.values(PAGE_EXAMPLES).flat(), NEAREST.example, ...STRIP.map((e) => e.label)]);
   assert.deepEqual(EXAMPLES.map((e) => e.label).filter((l) => !shown.has(l)), []);
 });
 
