@@ -116,7 +116,7 @@ where c.tags ->> 'leisure' = 'playground' and within(c.geom, 'Kitchener')
   },
   {
     label: "dams and weirs on the Grand River",
-    caption: "The river is drawn too, as its CTE's name starts with `layer_`. It isn't a row of the results.",
+    caption: "CTEs whose name begin with `layer_` get their shapes drawn on the map as non-interactive features. This can be simpler than using `union all`.",
     shows: "map",
     sql: `with layer_river as (select shape from pois where osm = 'r6885946')
 select d.osm, d.name, d.geom
