@@ -443,10 +443,16 @@ impl Parts {
     }
 }
 pub fn join(old: &str, out: &str, of: &[String]) {
-    let p = crate::Phase::start("the layers read");
+    let g = Old::open(old, None).head();
+    let write = |parts: Parts, out: &str| { parts.save(&format!("{out}.parts")); parts.write(&g, out) };
+    // (One, then the other: a day's of the planet are 3 GB each.)
+    let p = crate::Phase::start("the layers joined");
     let mut all = Parts::default();
     for f in of { all.over(Parts::open(&format!("{f}.parts"))) }
+    write(all, out);
+    p.done();
     // (What they replace: as it was before the first that did.)
+    let p = crate::Phase::start("what they replace joined");
     let (mut was, mut done) = (Parts::default(), FxHashSet::default());
     for f in of {
         let b = Parts::open(&format!("{f}.was.parts"));
@@ -454,10 +460,7 @@ pub fn join(old: &str, out: &str, of: &[String]) {
         was.under(b.just(keep));
         done.extend(touched(f));
     }
-    p.done();
-    let p = crate::Phase::start("the GOB written");
-    let g = Old::open(old, None).head();
-    for (parts, out) in [(all, out.to_string()), (was, format!("{out}.was"))] { parts.save(&format!("{out}.parts")); parts.write(&g, &out) }
+    write(was, &format!("{out}.was"));
     p.done();
 }
 
