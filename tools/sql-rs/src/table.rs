@@ -220,6 +220,9 @@ pub fn id_of(osm: &str) -> Option<(u8, i64)> {
 
 pub struct Engine {
     host: Arc<dyn Host>,
+    /// The layer over it, if it's asked for the latest (latest.rs); and a layer's: what it's over.
+    pub late: OnceLock<crate::latest::Late>,
+    pub under: OnceLock<&'static Engine>,
     data: Once<Data>,
     places: Once<Places>,
     outlines: Mutex<HashMap<String, Arc<Place>>>,
@@ -277,7 +280,7 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, careful: AtomicBool::new(false), lists: Default::default(), by_names: Default::default(), no_names: AtomicBool::new(false), data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), bare: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), alike: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), dated: Default::default(), near: Default::default(), shares: Default::default(), words: Once::default() }
+        Engine { host, late: OnceLock::new(), under: OnceLock::new(), careful: AtomicBool::new(false), lists: Default::default(), by_names: Default::default(), no_names: AtomicBool::new(false), data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), bare: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), alike: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), dated: Default::default(), near: Default::default(), shares: Default::default(), words: Once::default() }
     }
 
     /// The name index, read at the first asking.
@@ -300,6 +303,9 @@ impl Engine {
         scanned.drain(..old);
         drop(scanned);
         *self.log.lock().unwrap() = Log::default();
+        if let Some(l) = self.late.get() {
+            l.new.starts(sql);
+        }
         self.held.lock().unwrap().clear();
         self.dated.lock().unwrap().clear();
         self.shares.lock().unwrap().starts(&s);
@@ -319,6 +325,9 @@ impl Engine {
     /// The keys that the next statement's _t columns are of.
     pub fn keys(&self, keys: Vec<String>) {
         *self.keys.lock().unwrap() = Arc::new(keys);
+    }
+    pub fn keys_now(&self) -> Arc<Vec<String>> {
+        self.keys.lock().unwrap().clone()
     }
 
     /// The features of a name (like: of names starting so), in a box and a place if asked, by
@@ -622,7 +631,13 @@ impl Engine {
 
     /// The map's data, its index read at the first asking.
     pub fn data(&self) -> Res<&Data> {
-        self.data.get(|| Data::open(self.host.clone()))
+        self.data.get(|| {
+            let d = Data::open(self.host.clone())?;
+            match self.late.get() {
+                Some(l) => l.over(d),
+                None => Ok(d),
+            }
+        })
     }
 
     /// The place a name finds: its OSM id.
@@ -662,6 +677,10 @@ impl Engine {
 
     /// within()'s place: an OSM id's outline, or a name's.
     pub fn outline(&self, place: &str) -> Res<Arc<Place>> {
+        // (A layer has no places: those of what it's over.)
+        if let Some(e) = self.under.get() {
+            return e.outline(place);
+        }
         if place.starts_with('{') {
             let mut given = self.given.lock().unwrap();
             if let Some(p) = given.0.get(place) {
@@ -699,12 +718,17 @@ impl Engine {
             (id, format!(" ({label})"), label)
         };
         let own = || if is_id && !id.starts_with('n') { self.own_outline(&id) } else { Ok(None) };
-        let o = match outline::by_id(&*self.host, &id) {
+        // (One that's changed since: its own shape now.)
+        let late = match self.late.get().filter(|_| !id.starts_with('n')) {
+            Some(l) => l.new.own_outline(&id)?,
+            None => None,
+        };
+        let o = if late.is_some() { late } else { match outline::by_id(&*self.host, &id) {
             Ok(Some(o)) => Some(o),
             Ok(None) => own()?,
             // (A cut hasn't every place's outline: maybe the feature itself.)
             Err(e) => Some(own()?.ok_or_else(|| format!("within: {e}"))?),
-        }.ok_or_else(|| format!("within: no outline for \"{place}\"{label}{}", if is_id { ": only relations' and ways' ids, and nodes' only if they're places" } else { "" }))?;
+        } }.ok_or_else(|| format!("within: no outline for \"{place}\"{label}{}", if is_id { ": only relations' and ways' ids, and nodes' only if they're places" } else { "" }))?;
         let mut o = Place::new(o).ok_or("within: an outline that isn't an area")?;
         o.label = if is_id { id } else { named };
         let o = Arc::new(o);
@@ -1401,6 +1425,13 @@ pub struct Cursor {
     by: Option<String>,
 }
 impl Cursor {
+    /// What its row has of the order it's read in.
+    pub fn most(&self, e: &Engine, by: By) -> Res<Option<f64>> {
+        match &self.few {
+            Some(f) => e.most_of(by, &f.lock().unwrap().rows[self.i].0),
+            None => e.most_of(by, &self.reads[self.read].0[self.i]),
+        }
+    }
     /// The count it's at, if its rows are counted.
     fn group(&self) -> Option<&Group> {
         self.groups.as_ref().or(self.scan.as_ref().map(|s| &s.0.groups))?.last()
@@ -1429,7 +1460,7 @@ impl Cursor {
 }
 
 #[derive(Clone, Copy)]
-struct Pois;
+pub struct Pois;
 impl crate::vtab::Table for Pois {
     type Cursor = Cursor;
     fn name(self) -> &'static CStr {
@@ -1662,6 +1693,14 @@ impl crate::vtab::Table for Pois {
         // (Not with what it doesn't test: intersects, another table's place, an id.)
         // (A start of too many words, name match 'air*': read by what else is asked, as if it
         // weren't there, and SQLite tests it of each. So all of them, whatever the limit.)
+        // (A layer has no name index yet: read by what else is asked, and SQLite tests each.)
+        if matching.is_some() && e.under.get().is_some() {
+            if counting {
+                return Err(EACH.into());
+            }
+            (matching, limit) = (None, None);
+            has_name |= !any_name;
+        }
         if let Some(q) = matching.as_deref().map(crate::wordsearch::Query::of) {
             if q.ws.is_empty() && q.prefix.is_some() && e.words()?.too_short(&q)? {
                 if counting && e.host.local() {
@@ -1677,6 +1716,10 @@ impl crate::vtab::Table for Pois {
         if matching.is_some() {
             c.asked = Asked::new(&asked.clone().each(), b.0.is_some() || place.is_some() || reach.is_some());
             c.asked.matched = true;
+        }
+        // (Its lists count what a layer replaces too: each row, then.)
+        if counting && e.late.get().is_some() {
+            return Err(EACH.into());
         }
         if let (true, Some(q)) = (counting, matching.as_deref()) {
             let n = e.matched_count(q, any_name).map_err(|err| c.advise(e, err))?;
@@ -1768,7 +1811,8 @@ impl crate::vtab::Table for Pois {
                 }
                 if let Some(mut rows) = all {
                     let mut seen = rustc_hash::FxHashSet::default();
-                    rows.retain(|r| seen.insert((r.1, r.2)));
+                    let d = e.data()?;
+                    rows.retain(|r| !d.hide.has(r.1, r.2) && seen.insert((r.1, r.2)));
                     e.asks("pois", "name and osm, by the name index alone".to_string(), false, None, None);
                     c.bare = Some(rows);
                     c.i = 0;
@@ -1833,7 +1877,7 @@ impl crate::vtab::Table for Pois {
         e.asks("pois", key_of(&each), !all && b.0.is_some(), place.as_deref(), reach.as_deref());
         c.asked = Asked::new(&each, !all && (b.0.is_some() || place.is_some() || reach.is_some())).of(&each, place.as_deref(), reach.as_deref());
         c.limit = limit;
-        let by = [None, Some(By::Popularity), Some(By::Area), Some(By::Length)][(order & !TESTED & !NEWEST) as usize].or((order & NEWEST != 0).then_some(By::Edited));
+        let by = order_of(order);
         read(e, c, each, by, limit, b.0, (place, reach), (id, name, has_name), near, dates).map_err(|err| c.advise(e, err))
     }
     fn next(self, e: &'static Engine, c: &mut Cursor) -> Res<()> {
@@ -1974,6 +2018,10 @@ impl crate::vtab::Table for Pois {
     }
 }
 
+/// The order a plan of pois' keeps, by its number.
+pub fn order_of(num: c_int) -> Option<By> {
+    [None, Some(By::Popularity), Some(By::Area), Some(By::Length)][(num & 3) as usize].or((num & NEWEST != 0).then_some(By::Edited))
+}
 /// The rows of pois asked for, in the cursor: held, gone through, or a few at a time.
 #[allow(clippy::too_many_arguments)]
 fn read(e: &'static Engine, c: &mut Cursor, each: Vec<(Vec<Tag>, Option<String>)>, by: Option<By>, limit: Option<usize>, bbox: Option<[f64; 4]>, (place, reach): (Option<String>, Option<String>), (id, name, has_name): (Option<Vec<String>>, Option<String>, bool), near: Option<String>, dates: Dates) -> Res<()> {
@@ -2557,7 +2605,7 @@ pub fn add(db: &rusqlite::Connection, e: &'static Engine) -> Res<()> {
     unsafe {
         let db = db.handle();
         let func = |name: &CStr, n: c_int, data: *mut c_void, f: Func| ffi::sqlite3_create_function_v2(db, name.as_ptr(), n, det, data, Some(f), None, None, None);
-        let mut rc = crate::vtab::add(db, e_, Pois);
+        let mut rc = if e_.late.get().is_some() { crate::vtab::add(db, e_, crate::latest::Latest) } else { crate::vtab::add(db, e_, Pois) };
         // (Not names' or addresses': pois has its names and addresses, #1331.)
         rc |= crate::vtab::add(db, e_, Which::Crossings);
         rc |= crate::vtab::add(db, e_, Nearest);

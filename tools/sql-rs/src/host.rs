@@ -108,6 +108,10 @@ impl Cut {
             files: HashMap<String, Vec<(u64, u64)>>,
         }
         let f = format!("{dir}/region.json");
+        // (A whole build's folder: it has all of each file.)
+        if !std::path::Path::new(&f).exists() && std::path::Path::new(&format!("{dir}/index.json")).exists() {
+            return Ok(Cut { dir: dir.into(), have: HashMap::new(), read: Default::default(), asked: Default::default() });
+        }
         let b = std::fs::read(&f).map_err(|e| format!("{dir}: not a region's cut (region.json: {e})"))?;
         let r: Region = serde_json::from_slice(&b).map_err(|e| format!("{f}: {e}"))?;
         Ok(Cut { dir: dir.into(), have: r.files, read: Default::default(), asked: Default::default() })

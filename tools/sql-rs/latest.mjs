@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// furfle-sql --latest (#640, src/latest.rs): a build with a layer over it answers as a build of all
+// that would, on a few made-up tiles. (goblin-rs: test/goblin.helper.mjs's; FURFLE_SQL, or target/release's.)
+//   node tools/sql-rs/latest.mjs
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { symlinkSync, writeFileSync } from "node:fs";
+import { boxOf } from "../../js/goblin/tilesbin.js";
+import { served } from "../../test/goblin.helper.mjs";
+
+const BIN = process.env.FURFLE_SQL || new URL("target/release/furfle-sql", import.meta.url).pathname;
+let seed = 11;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), pick = (l) => l[Math.floor(rnd() * l.length)];
+const boxes = [0, 1, 2, 3].map((k) => ({ tip: k + 1, zoom: 8, bbox: boxOf(8, 70 + (k % 2), 93 + (k >> 1)) }));
+const square = (x, y, d) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
+/** A feature, as it is after its v-th edit, in a tile. */
+function make(t, id, [w, s, e, n]) {
+  const x = w + (0.1 + 0.8 * rnd()) * (e - w), y = s + (0.1 + 0.8 * rnd()) * (n - s), name = `N${Math.floor(rnd() * 40)}`;
+  if (t === "n") return { t, id, tags: { amenity: pick(["bench", "cafe", "pub"]), name }, p: [x, y] };
+  return rnd() < 0.5 ? { t, id, tags: { natural: "water", name }, g: square(x, y, 0.001 + rnd() * 0.01) } : { t, id, tags: { highway: pick(["service", "track"]), surface: pick(["asphalt", "gravel"]), name }, g: { type: "LineString", coordinates: [[x, y], [x + 0.001 + rnd() * 0.01, y]] } };
+}
+const was = new Map(), now = new Map(); // ("n5": [tile, record])
+boxes.forEach((b, k) => { for (let i = 1; i <= 1200; i++) { const r = make(i % 3 ? "n" : "w", k * 10000 + i, b.bbox); was.set(r.t + r.id, [k, r]); } });
+// One value that only what goes has, and one only what comes.
+was.get("n1")[1].tags = { amenity: "gone", name: "Gone" };
+for (const [id, v] of was) if (id !== "n1") now.set(id, v);
+const ids = [...was.keys()], hide = new Set(["n1"]), layer = new Set();
+for (let i = 0; i < 300; i++) {
+  const id = pick(ids), r = rnd();
+  hide.add(id);
+  if (r < 0.25) { now.delete(id); layer.delete(id); continue; }
+  const k = r < 0.4 ? Math.floor(rnd() * 4) : was.get(id)[0]; // (Some to another tile.)
+  now.set(id, [k, make(id[0], +id.slice(1), boxes[k].bbox)]);
+  layer.add(id);
+}
+for (let i = 0; i < 100; i++) { const k = i % 4, r = make(i % 2 ? "n" : "w", 90000 + i, boxes[k].bbox); if (i === 1) r.tags.amenity = "new"; now.set(r.t + r.id, [k, r]); layer.add(r.t + r.id); }
+const big = make("w", 95000, boxes[0].bbox);
+now.set("w95000", [0, { ...big, tags: { natural: "water", name: "Big" }, g: square(boxes[0].bbox[0] + 0.3, boxes[0].bbox[1] + 0.3, 0.05) }]);
+layer.add("w95000");
+
+const tiles = (of, some = null) => boxes.map((b, k) => ({ ...b, records: [...of].filter(([id, [at]]) => at === k && (!some || some.has(id))).map(([, [, r]]) => r) }));
+const built = await Promise.all([tiles(was), tiles(now), tiles(now, layer), tiles(was, hide)].map((t) => served(t, { tagix: true })));
+const [old, full, over, gone] = built.map((b) => b.dir);
+symlinkSync(gone, `${over}/old`);
+const b = Buffer.alloc(8 * hide.size);
+[...hide].forEach((id, i) => b.writeBigUInt64LE((BigInt("nwr".indexOf(id[0])) << 60n) | BigInt(id.slice(1)), 8 * i));
+writeFileSync(`${over}/hide.bin`, b);
+
+const ask = (sql, ...args) => execFileSync(BIN, [...args, "--format", "json", sql], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+const [w, s] = boxes[0].bbox, moved = [...hide].filter((id) => layer.has(id)).slice(0, 3), dead = [...hide].find((id) => !now.has(id));
+let stale = 0;
+try {
+  const all = [
+    "select count(*) n from pois",
+    "select count(*) n from pois where tags ->> 'amenity' = 'cafe'",
+    "select count(*) n from pois where tags ->> 'surface' is not null",
+    "select tags ->> 'amenity' a, count(*) n from pois where tags ->> 'amenity' is not null group by 1 order by 1",
+    "select distinct tags ->> 'amenity' a from pois where tags ->> 'amenity' is not null order by 1",
+    "select tags ->> 'highway' a, tags ->> 'surface' b, count(*) n from pois where tags ->> 'highway' is not null group by 1, 2 order by 1, 2",
+    "select osm, name, tags, shape, lon, lat from pois where tags ->> 'highway' is not null order by osm",
+    `select osm, name from pois where tags ->> 'amenity' in ('pub', 'cafe') and lon < ${w + 0.7} and lat < ${s + 0.6} order by osm`,
+    "select osm, area(shape) a from pois where tags ->> 'natural' = 'water' order by 2 desc limit 60",
+    "select osm, line_length(shape) a from pois where tags ->> 'highway' = 'track' order by 2 desc limit 40 offset 7",
+    `select osm, name, tags from pois where osm in (${[...moved, dead, "w95000", "n2"].map((x) => `'${x}'`)}) order by osm`,
+    ...[...moved, dead].map((x) => `select tags, shape from pois where osm = '${x}'`),
+    "select osm from pois where name = 'N7' and tags ->> 'amenity' is not null order by osm",
+    `select osm from pois where intersects(shape, '${JSON.stringify(square(w + 0.2, s + 0.2, 0.4))}') and tags ->> 'natural' = 'water' order by osm`,
+    `select osm from pois where within(geom, '${JSON.stringify(square(w + 0.2, s + 0.2, 0.4))}') and tags ->> 'amenity' is not null order by osm`,
+    `select osm, distance from nearest('amenity=pub', '${JSON.stringify({ type: "Point", coordinates: [w + 0.7, s + 0.5] })}', 12, 90000) order by distance`,
+    "select a.osm x, b.osm y from pois a join pois b on dwithin(a.geom, b.geom, 900) where a.tags ->> 'amenity' = 'pub' and b.tags ->> 'highway' = 'track' order by 1, 2",
+    "select count(*) n from (select osm from pois where tags ->> 'amenity' = 'bench' limit 900)",
+  ];
+  for (const sql of all) {
+    const want = ask(sql, "--cut", full);
+    assert.equal(ask(sql, "--cut", old, "--latest", over), want, sql);
+    stale += ask(sql, "--cut", old) !== want;
+  }
+  // (Each says something of what's changed, but the last and one of a feature or two.)
+  assert.ok(stale >= all.length - 4, `${stale} of ${all.length} differ without the layer`);
+  assert.throws(() => ask("select shared_node_count('w3', 'w6') n", "--cut", old, "--latest", over), /not with --latest yet/);
+  console.log(`${all.length} answers with --latest are a full build's; ${stale} aren't without it`);
+} finally {
+  built.forEach((x) => x.close());
+}

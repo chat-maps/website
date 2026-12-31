@@ -86,6 +86,10 @@ jobs:
           restore-keys: sql-rs-
       - run: cargo build --release --locked
         working-directory: tools/sql-rs
+      - name: With a layer over it (--latest, #640), a build's answers are a full one's
+        run: |
+          tools/goblin/fetch-goblin-rs.sh
+          GOBLIN_RS=$PWD/tools/goblin-rs/target/release/goblin-rs node tools/sql-rs/latest.mjs
       # (The same cut while the live build and what cuts it are the same.)
       - uses: actions/cache@v4
         id: cut
