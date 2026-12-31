@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! The latest (#640): a full build, and over it a layer: a small build of what's changed since
-//! (goblin-rs layer). pois is then the rows of both, each read by an engine of its own, whose caches and
-//! places in files aren't the other's. What the layer replaces isn't a row of the full build's (Hide:
+//! (goblin-rs layer); and maybe more, each over those before. pois is then the rows of them all, each read by an engine of its own, whose
+//! caches and places in files aren't the others'. What a layer replaces isn't a row of those it's over (Hide:
 //! passed over where its blocks are decoded, so that a limit or a count is of what's left), and
 //! where an index counts it unread, the layer's old/ says how many of those to take away.
 //!
 //! A layer's folder: a build's files; hide.bin, what it replaces (Hide; goblin-rs layer's OUT.gob.hide.bin);
-//! and old/, a build of those as they were (of its OUT.gob.was).
+//! and old/, a build of those as they were (of its OUT.gob.was). One over another layer has that one's too, in old.1/.
 use crate::host::{Host, Want};
 use crate::table::{Cursor, Engine, Pois};
 use crate::tiles::{By, Data};
@@ -60,6 +60,16 @@ impl Hide {
     pub fn any(&self) -> bool {
         !self.ids.is_empty()
     }
+    /// And another's.
+    fn and(mut self, more: Hide) -> Hide {
+        if !self.any() || !more.any() {
+            return if self.any() { self } else { more };
+        }
+        self.ids.extend(more.ids);
+        self.ids.sort_unstable();
+        self.ids.dedup();
+        Hide::of(self.ids)
+    }
 }
 
 /// Two things that read, at once: neither waits for the other's. (Not on rayon's threads, host.rs. WASM
@@ -106,35 +116,69 @@ impl Pace {
         self.last.store(0, Relaxed);
     }
 }
-/// What a full build's engine has of the layer over it.
+/// What a full build's engine has of the layers over it: each over those before.
 pub struct Late {
-    pub new: &'static Engine,
-    /// What it replaces, as it was (old/).
-    pub was: &'static Engine,
-    pub pace: Pace,
+    /// The full build's own, then each layer's.
+    pub all: Vec<&'static Engine>,
+    /// Of each layer, how it's asked beside those before it.
+    pace: Vec<Pace>,
     /// Held while an outline's read.
     pub outline: Mutex<()>,
+    hosts: Vec<Arc<dyn Host>>,
+}
+/// What a layer replaces of something it's over.
+pub struct Gone {
     host: Arc<dyn Host>,
+    /// Those, as they were.
+    pub was: &'static Engine,
+}
+fn engine(host: Arc<dyn Host>) -> &'static Engine {
+    Box::leak(Box::new(Engine::new(host)))
 }
 impl Late {
-    pub fn new(new: &'static Engine, host: Arc<dyn Host>) -> Late {
-        Late { new, was: Box::leak(Box::new(Engine::new(Arc::new(In(host.clone(), "old/"))))), pace: Pace { local: host.local(), ..Pace::default() }, host, outline: Mutex::default() }
+    /// The layers, over a full build. (Each one's folder has what it replaces: old/, of the full build's; old.1/, of the first layer's; and so on.)
+    pub fn put(full: &'static Engine, layers: Vec<Arc<dyn Host>>) {
+        let all: Vec<&'static Engine> = std::iter::once(full).chain(layers.iter().map(|l| engine(l.clone()))).collect();
+        for (i, e) in all.iter().enumerate() {
+            if i > 0 {
+                let _ = e.under.set(full);
+            }
+            let old = if i == 0 { "old/".to_string() } else { format!("old.{i}/") };
+            let _ = e.gone.set(layers[i..].iter().map(|l| Gone { host: l.clone(), was: engine(Arc::new(In(l.clone(), old.clone()))) }).collect());
+        }
+        let _ = full.late.set(Late { all, pace: layers.iter().map(|l| Pace { local: l.local(), ..Pace::default() }).collect(), hosts: layers, outline: Mutex::default() });
     }
     pub fn begins(&self) {
-        self.host.begins();
+        self.hosts.iter().for_each(|h| h.begins());
     }
-    pub fn spent(&self) -> Option<crate::host::Spent> {
-        self.host.spent()
+    pub fn starts(&self, sql: &str) {
+        self.all[1..].iter().for_each(|e| e.starts(sql));
+        self.pace.iter().for_each(Pace::starts);
     }
-    /// The full build's data, without what's replaced.
-    pub fn over(&self, open: impl FnOnce() -> Res<Data>) -> Res<Data> {
-        let (mut d, (hide, _)) = both(open, || both(|| Hide::read(&*self.host), || self.was.data()))?;
-        (d.hide, d.old) = (hide, Some(self.was));
-        Ok(d)
+    pub fn spent(&self) -> Vec<crate::host::Spent> {
+        self.hosts.iter().filter_map(|h| h.spent()).collect()
+    }
+    /// The full build's part of a read, and each layer's, at once if that's worth it.
+    pub fn each(&self, full: impl FnOnce() -> Res<()>, layers: Vec<Part>) -> Res<()> {
+        fn rest(pace: &[Pace], mut parts: Vec<Part>) -> Res<()> {
+            let Some(first) = (!parts.is_empty()).then(|| parts.remove(0)) else { return Ok(()) };
+            if parts.is_empty() { first() } else { pace[0].both(first, || rest(&pace[1..], parts)) }
+        }
+        self.pace[0].both(full, || rest(&self.pace[1..], layers))
     }
 }
+/// A layer's part of a read.
+pub type Part<'a> = Box<dyn FnOnce() -> Res<()> + Send + 'a>;
+/// A build's data, or a layer's, without what the layers over it replace.
+pub fn over(gone: &[Gone], open: impl FnOnce() -> Res<Data>) -> Res<Data> {
+    let Some((g, more)) = gone.split_first() else { return open() };
+    let (mut d, (hide, _)) = both(|| over(more, open), || both(|| Hide::read(&*g.host), || g.was.data()))?;
+    d.hide = d.hide.and(hide);
+    d.old.insert(0, g.was);
+    Ok(d)
+}
 /// A folder of a host's.
-struct In(Arc<dyn Host>, &'static str);
+struct In(Arc<dyn Host>, String);
 impl Host for In {
     fn read_all(&self, want: &[Want]) -> Res<Vec<Vec<u8>>> {
         self.0.read_all(&want.iter().map(|w| Want { file: format!("{}{}", self.1, w.file), ..w.clone() }).collect::<Vec<_>>())
@@ -144,46 +188,51 @@ impl Host for In {
     }
 }
 
-/// pois, of both.
+/// pois, of all of them.
 #[derive(Clone, Copy)]
 pub struct Latest;
 #[derive(Default)]
-pub struct Two {
-    /// The full build's, and the layer's.
-    of: [Cursor; 2],
+pub struct Each {
+    /// The full build's, and each layer's.
+    of: Vec<Cursor>,
     /// Which one's row it's at.
     at: usize,
     /// The order they're each in, most first, if SQLite was told they are.
     by: Option<By>,
     /// What each one's row has of that, once asked.
-    most: [Option<Option<f64>>; 2],
+    most: Vec<Option<Option<f64>>>,
 }
-fn engines(e: &'static Engine) -> [&'static Engine; 2] {
-    [e, e.late.get().map_or(e, |l| l.new)]
+fn engines(e: &'static Engine) -> &'static [&'static Engine] {
+    e.late.get().map_or(&[], |l| &l.all)
 }
-impl Two {
+impl Each {
     /// To whichever's row is next.
     fn settle(&mut self, e: &'static Engine) -> Res<()> {
-        let left = [0, 1].map(|i| !Pois.eof(&self.of[i]));
-        self.at = match (left, self.by) {
-            ([false, _], _) => 1,
-            ([_, false], _) | (_, None) => 0,
-            (_, Some(by)) => {
-                for (i, e) in engines(e).into_iter().enumerate() {
-                    if self.most[i].is_none() {
-                        self.most[i] = Some(self.of[i].most(e, by)?);
-                    }
-                }
-                // (None: as a null, after them all.)
-                let [a, b] = self.most.map(|m| m.flatten().unwrap_or(f64::NEG_INFINITY));
-                (b > a) as usize
+        let left = |c: &Cursor| !Pois.eof(c);
+        let Some(by) = self.by else {
+            // (One's, then the next's.)
+            while self.at + 1 < self.of.len() && !left(&self.of[self.at]) {
+                self.at += 1;
             }
+            return Ok(());
         };
+        let mut best: Option<(usize, f64)> = None;
+        for (i, e) in engines(e).iter().enumerate().filter(|(i, _)| left(&self.of[*i])) {
+            if self.most[i].is_none() {
+                self.most[i] = Some(self.of[i].most(e, by)?);
+            }
+            // (None: as a null, after them all.)
+            let m = self.most[i].flatten().unwrap_or(f64::NEG_INFINITY);
+            if best.is_none_or(|b| m > b.1) {
+                best = Some((i, m));
+            }
+        }
+        self.at = best.map_or(self.at, |b| b.0);
         Ok(())
     }
 }
 impl Table for Latest {
-    type Cursor = Two;
+    type Cursor = Each;
     fn name(self) -> &'static CStr {
         Pois.name()
     }
@@ -200,31 +249,33 @@ impl Table for Latest {
     unsafe fn plan(self, e: &'static Engine, info: *mut ffi::sqlite3_index_info) -> String {
         Pois.plan(e, info)
     }
-    unsafe fn filter(self, e: &'static Engine, c: &mut Two, num: c_int, plan: &[u8], args: &[Value]) -> Res<()> {
-        *c = Two { by: crate::table::order_of(num), ..Two::default() };
-        let of = engines(e);
-        of[1].as_asked(e);
-        let sought = crate::table::sought(plan, args);
-        let [full, late] = &mut c.of;
-        let s = sought.clone();
-        e.late.get().map_or(&Pace::default(), |l| &l.pace).both(|| crate::table::seek(of[0], full, num, s), || crate::table::seek(of[1], late, num, sought))?;
+    unsafe fn filter(self, e: &'static Engine, c: &mut Each, num: c_int, plan: &[u8], args: &[Value]) -> Res<()> {
+        let (of, sought) = (engines(e), crate::table::sought(plan, args));
+        *c = Each { by: crate::table::order_of(num), of: of.iter().map(|_| Cursor::default()).collect(), most: vec![None; of.len()], at: 0 };
+        let (Some((full, layers)), Some(l)) = (c.of.split_first_mut(), e.late.get()) else { return Ok(()) };
+        let parts = layers.iter_mut().zip(&of[1..]).map(|(c, &of)| {
+            of.as_asked(e);
+            let s = sought.clone();
+            Box::new(move || crate::table::seek(of, c, num, s)) as Part
+        }).collect();
+        l.each(|| crate::table::seek(e, full, num, sought.clone()), parts)?;
         c.settle(e)
     }
-    fn next(self, e: &'static Engine, c: &mut Two) -> Res<()> {
+    fn next(self, e: &'static Engine, c: &mut Each) -> Res<()> {
         c.most[c.at] = None;
         Pois.next(engines(e)[c.at], &mut c.of[c.at])?;
         c.settle(e)
     }
-    fn eof(self, c: &Two) -> bool {
-        Pois.eof(&c.of[c.at])
+    fn eof(self, c: &Each) -> bool {
+        c.of.get(c.at).is_none_or(|c| Pois.eof(c))
     }
-    fn rowid(self, c: &Two) -> i64 {
+    fn rowid(self, c: &Each) -> i64 {
         Pois.rowid(&c.of[c.at])
     }
-    fn stands_for(self, c: &Two) -> u64 {
+    fn stands_for(self, c: &Each) -> u64 {
         Pois.stands_for(&c.of[c.at])
     }
-    unsafe fn column(self, e: &'static Engine, c: &mut Two, ctx: Ctx, col: c_int) -> Res<()> {
+    unsafe fn column(self, e: &'static Engine, c: &mut Each, ctx: Ctx, col: c_int) -> Res<()> {
         Pois.column(engines(e)[c.at], &mut c.of[c.at], ctx, col)
     }
 }

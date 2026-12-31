@@ -124,10 +124,10 @@ fn only_given(sql: &str) -> bool {
 
 impl Sql {
     pub fn open(host: std::sync::Arc<dyn host::Host>) -> Res<Sql> {
-        Sql::open_with(host, None)
+        Sql::open_with(host, Vec::new())
     }
-    /// With a layer over it, of what's changed since (latest.rs).
-    pub fn open_with(host: std::sync::Arc<dyn host::Host>, layer: Option<std::sync::Arc<dyn host::Host>>) -> Res<Sql> {
+    /// With layers over it, of what's changed since (latest.rs).
+    pub fn open_with(host: std::sync::Arc<dyn host::Host>, layers: Vec<std::sync::Arc<dyn host::Host>>) -> Res<Sql> {
         let db = match tempspace::vfs() {
             Some(v) => rusqlite::Connection::open_in_memory_with_flags_and_vfs(rusqlite::OpenFlags::default(), v),
             None => rusqlite::Connection::open_in_memory(),
@@ -137,10 +137,8 @@ impl Sql {
         db.query_row(&format!("pragma hard_heap_limit = {}", tempspace::MOST), [], |_| Ok(())).map_err(|e| e.to_string())?;
         // (For the process's life: SQLite holds it by its address.)
         let engine: &'static table::Engine = Box::leak(Box::new(table::Engine::new(host.clone())));
-        if let Some(l) = layer {
-            let new: &'static table::Engine = Box::leak(Box::new(table::Engine::new(l.clone())));
-            let _ = new.under.set(engine);
-            let _ = engine.late.set(latest::Late::new(new, l));
+        if !layers.is_empty() {
+            latest::Late::put(engine, layers);
         }
         table::add(&db, engine)?;
         Ok(Sql(db, host, engine, Default::default()))
@@ -156,9 +154,9 @@ impl Sql {
     }
     /// What's read from the network, and from the cache; None: from a disk.
     pub fn spent(&self) -> Option<crate::host::Spent> {
-        let late = self.2.late.get().and_then(|l| l.spent());
+        let late = self.2.late.get().map(|l| l.spent()).unwrap_or_default();
         let all = self.1.spent()?;
-        Some(late.map_or(all, |l| crate::host::Spent { bytes: all.bytes + l.bytes, requests: all.requests + l.requests, kept: all.kept + l.kept, kept_reads: all.kept_reads + l.kept_reads }))
+        Some(late.into_iter().fold(all, |all, l| crate::host::Spent { bytes: all.bytes + l.bytes, requests: all.requests + l.requests, kept: all.kept + l.kept, kept_reads: all.kept_reads + l.kept_reads }))
     }
     /// A query begins: nothing's spent.
     pub fn begins(&self) {

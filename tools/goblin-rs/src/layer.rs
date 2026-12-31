@@ -5,7 +5,7 @@
 // (Not routes, borders or groups of relations: fresh, below. A layer leaves those as the full build has them.)
 // SINCE: what the layers before this one were of (since.rs): this is of what these diffs change after those, goes over them,
 // and is added there.
-// OUT.gob.was, with SINCE: the features hidden, as they were in OLD: what furfle-sql counts to take away.
+// OUT.gob.was, with SINCE: the features hidden, as they were in OLD: what furfle-sql counts to take away. (Over another layer: over, below.)
 // OUT.gob: the changed features, and those the build needs to see beside them: a changed relation's
 // members, ways that share a node with a changed one (junctions), its parent relations. Each in the
 // smallest of the old GOB's tiles that holds it. OUT.gob.only: the changed ones (type << 60 | id, u64s:
@@ -318,6 +318,16 @@ impl Parts {
         self.ways.extend(b.ways); self.nodes.extend(b.nodes); self.rels.extend(b.rels);
         self.whole.extend(b.whole); self.only.extend(b.only); self.hide.extend(b.hide);
     }
+    /// These of what changed, and what those that are relations are of; nothing else beside them.
+    fn just(mut self, keep: FxHashSet<u64>) -> Parts {
+        let (mut has, mut next): (_, Vec<u64>) = (keep.clone(), keep.iter().copied().collect());
+        while let Some(k) = next.pop() {
+            if k >> T == 2 { if let Some(r) = self.rels.get(&(k & ((1 << T) - 1))) { next.extend(r.0.iter().map(|m| m.0).filter(|m| has.insert(*m))) } }
+        }
+        self.nodes.retain(|i, _| has.contains(i)); self.ways.retain(|i, _| has.contains(&(1 << T | i))); self.rels.retain(|i, _| has.contains(&(2 << T | i)));
+        self.whole.retain(|i| has.contains(&(2 << T | i)));
+        Parts { only: keep, hide: FxHashSet::default(), ..self }
+    }
     fn save(&self, path: &str) {
         let some = |ids: &FxHashSet<u64>| ids.iter().map(|i| (*i, Some(()))).collect::<FxHashMap<_, _>>();
         let mut o = vec![];
@@ -402,11 +412,53 @@ pub fn join(old: &str, out: &str, of: &[String]) {
     p.done();
 }
 
+/// What a layer replaces of the build, and of each of the layers it's over, as they were there: OUT.gob.old, OUT.gob.old.1, ….
+/// Not what a layer between has replaced already: furfle-sql takes each away once.
+///   goblin-rs layer over OLD OUT.gob A.gob [B.gob …]    (each over those before it, OUT.gob over them all)
+pub fn over(old: &str, out: &str, under: &[String]) {
+    let p = crate::Phase::start("what's under it read");
+    let hides = |f: &str| -> FxHashSet<u64> { let f = format!("{f}.hide"); std::fs::read(&f).unwrap_or_else(|e| panic!("{f}: {e}")).chunks_exact(8).map(|b| u64::from_le_bytes(b.try_into().unwrap())).collect() };
+    let g = Old::open(old, None).head();
+    let mut left = hides(out);
+    let mut made = vec![];
+    for (i, f) in under.iter().enumerate().rev() {
+        let parts = Parts::open(&format!("{f}.parts"));
+        made.push((format!("{out}.old.{}", i + 1), once(parts, &left)));
+        for k in hides(f) { left.remove(&k); }
+    }
+    made.push((format!("{out}.old"), once(Parts::open(&format!("{out}.was.parts")), &left)));
+    p.done();
+    for (out, parts) in made { parts.write(&g, &out) }
+}
+/// Of what a build or layer has, those hidden first by the layer asked of.
+fn once(parts: Parts, left: &FxHashSet<u64>) -> Parts {
+    let keep = parts.only.intersection(left).copied().collect();
+    parts.just(keep)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::replay::sorted;
     use crate::tile::{decode_tile, MemberRef};
+
+    /// What a layer takes from one under it: what it hides that's there, with a relation's members and not what was beside it.
+    #[test]
+    fn what_is_taken_once() {
+        let ids = |s: &mut dyn Iterator<Item = &u64>| { let mut v: Vec<u64> = s.copied().collect(); v.sort(); v };
+        let rel = |of: &[u64]| -> Rel { (of.iter().map(|m| (*m, Str::from(""))).collect(), vec![], true, None) };
+        let mut p = Parts::default();
+        for i in 1..=5 { p.nodes.insert(i, ((0, 0), vec![])); }
+        p.rels.insert(7, rel(&[2, 2 << T | 8])); p.rels.insert(8, rel(&[3])); p.rels.insert(9, rel(&[4]));
+        p.whole = [7, 8, 9].into_iter().collect();
+        p.only = [1, 5, 2 << T | 7].into_iter().collect();
+        // (4's hidden, but only beside: not this layer's own.)
+        let p = once(p, &[1, 4, 2 << T | 7].into_iter().collect());
+        assert_eq!(ids(&mut p.nodes.keys()), [1, 2, 3]);
+        assert_eq!(ids(&mut p.rels.keys()), [7, 8]);
+        assert_eq!(ids(&mut p.whole.iter()), [7, 8]);
+        assert_eq!(ids(&mut p.only.iter()), [1, 2 << T | 7]);
+    }
 
     /// What's kept fresh between builds, and what isn't.
     #[test]

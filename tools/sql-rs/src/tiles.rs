@@ -571,7 +571,7 @@ pub struct Data {
     pub edits: lastedit::Edits,
     /// What a layer over it replaces (latest.rs), and that as it was: for what's counted unread.
     pub hide: Hide,
-    pub old: Option<&'static crate::table::Engine>,
+    pub old: Vec<&'static crate::table::Engine>,
 }
 struct Asked {
     tags: Vec<Tag>,
@@ -659,7 +659,7 @@ impl Data {
         let edits = if i.region.as_ref().is_some_and(|r| !r.edits) { lastedit::Edits::new(None, None) } else { lastedit::Edits::new(i.meta, kmeta) };
         let n = |v: Option<u64>| v.map_or_else(|| "?".to_string(), |n| n.to_string());
         let packs = format!("{}/{}", n(i.tiles.count), n(i.tiles.pieces.bytes));
-        Ok(Data { hide: Hide::default(), old: None, packs, host, reach: i.reach.filter(|_| i.region.as_ref().is_none_or(|r| r.reach)), reach_had: Default::default(), placed: i.format != "goblin-14", format: i.format, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), said: Default::default(), ahead: Default::default(), runs: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), tagix: i.tagix, tagix_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), places: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], members: i.members, placed_at: Default::default(), all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
+        Ok(Data { hide: Hide::default(), old: Vec::new(), packs, host, reach: i.reach.filter(|_| i.region.as_ref().is_none_or(|r| r.reach)), reach_had: Default::default(), placed: i.format != "goblin-14", format: i.format, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), said: Default::default(), ahead: Default::default(), runs: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), tagix: i.tagix, tagix_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), places: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], members: i.members, placed_at: Default::default(), all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
     }
     /// What its index says of the data: its source, its build, and a region's cut's own, with its box.
     pub fn about(&self) -> (&meta::Source, &meta::Built, Option<&meta::Cut>, Option<[f64; 4]>) {
@@ -1644,7 +1644,7 @@ impl Data {
         // (The copy's index too, whose root's a megabyte, if there's as much to save.)
         let had = if by_heads { by_tiles } else { by_tiles.min(most) };
         let mut copy = None;
-        if let Some(ix) = self.tags.as_ref().filter(|ix| self.kinds.is_some() && had > if self.tags_root.has() { INDEX_WORTH / 4 } else { INDEX_WORTH }) {
+        if let Some(ix) = self.tags.as_ref().filter(|_| self.kinds.is_some() && had > if self.tags_root.has() { INDEX_WORTH / 4 } else { INDEX_WORTH }) {
             let root = self.index_root(ix)?;
             let held: Vec<&Tag> = of.iter().copied().filter(|t| root.has_all(t) && (root.folded || !matches!(t.want, Want::Folded(_)))).collect();
             let best = root.blocks(&held, false, |list| self.unpacked_of("tags", &ix.parts, list))?;
@@ -1696,12 +1696,13 @@ impl Data {
     /// how many of each. None: it can't say (a key of many values, whose hashes it has; a cut;
     /// or a build whose counts have some twice).
     pub fn counted(&self, tag: Option<&Tag>, key: Option<&str>, any: bool) -> Res<Option<Vec<(Option<String>, u64)>>> {
-        let Some(old) = &self.old else { return self.counted_all(tag, key, any) };
+        let (Some(mut all), Some(gone)) = crate::latest::both(|| self.counted_all(tag, key, any), || self.old.iter().map(|o| o.data()?.counted_all(tag, key, false)).collect::<Res<Option<Vec<_>>>>())? else { return Ok(None) };
         // (Without those a layer replaces, as they were.)
-        let (Some(mut all), Some(gone)) = crate::latest::both(|| self.counted_all(tag, key, any), || old.data()?.counted_all(tag, key, false))? else { return Ok(None) };
-        let gone: HashMap<_, _> = gone.into_iter().collect();
-        all.iter_mut().for_each(|(v, n)| *n = n.saturating_sub(gone.get(v).copied().unwrap_or(0)));
-        all.retain(|v| v.1 > 0);
+        for gone in gone {
+            let gone: HashMap<_, _> = gone.into_iter().collect();
+            all.iter_mut().for_each(|(v, n)| *n = n.saturating_sub(gone.get(v).copied().unwrap_or(0)));
+            all.retain(|v| v.1 > 0);
+        }
         Ok(Some(all))
     }
     fn counted_all(&self, tag: Option<&Tag>, key: Option<&str>, any: bool) -> Res<Option<Vec<(Option<String>, u64)>>> {
