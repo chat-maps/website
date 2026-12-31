@@ -1718,6 +1718,9 @@ impl crate::vtab::Table for Pois {
             let rows = e.matched_rows(q, all_names, b.0, place.as_deref(), limit, &keep, &by_tags).map_err(|err| c.advise(e, err))?;
             let how = if by_tagged.get() { "by the tags, not the name index's words: less" } else { "by the name index's words" };
             e.asks("pois", format!("{} {how}", key_of(&each)), b.0.is_some(), place.as_deref(), None);
+            if e.sharing() {
+                e.gave(&Arc::new(Found::new(rows.clone())));
+            }
             for (tags, by) in each {
                 let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
                 c.reads.push((Arc::new(rows.iter().filter(|r| has(r)).cloned().collect()), by));
@@ -1772,6 +1775,10 @@ impl crate::vtab::Table for Pois {
                 let mut seen = rustc_hash::FxHashSet::default();
                 rows.retain(|r| seen.insert((r.rec().t, r.rec().id)));
                 e.asks("pois", format!("{} by the name index", key_of(&each)), b.0.is_some(), place.as_deref(), None);
+                // (Kept for shared_node_count, as a box's are: not each looked up again by its id, #1487.)
+                if e.sharing() {
+                    e.gave(&Arc::new(Found::new(rows.clone())));
+                }
                 for (tags, by) in each {
                     let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
                     c.reads.push((Arc::new(rows.iter().filter(|r| has(r)).cloned().collect()), by));
