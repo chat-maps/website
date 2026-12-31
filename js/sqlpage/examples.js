@@ -191,12 +191,11 @@ where line.osm = 'r5936749' and route.osm = m.value ->> 'osm'`,
   },
   {
     label: "ION's stops, in order",
-    caption: "Members keep their order and their role. A member that isn't a relation needs its kind and a box, as any other.",
+    caption: "Members keep their order and can be queried by their role.",
     shows: "map",
     sql: `select row_number() over (order by m.key) as n, stop.name, stop.lon, stop.lat
 from pois ion, json_each(ion.members) m, pois stop
 where ion.osm = 'r6885375' and m.value ->> 'role' = 'stop'
-  and stop.tags ->> 'public_transport' = 'stop_position' and within(stop.geom, 'Region of Waterloo')
   and stop.osm = m.value ->> 'osm'
 order by m.key`,
   },
