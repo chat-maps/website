@@ -102,10 +102,10 @@ order by popularity desc limit 10`,
   {
     label: "grocery stores within 800 m of each ION station",
     // (Claude's rough draft of the caption, for Colin to rewrite.)
-    caption: "`around()` takes a point and a distance: each station's grocery stores are those `within()` its 800 m, and `outline()` draws the circle. A `left join` keeps the stations with none.",
+    caption: "`around()` takes a point and a distance: each station's grocery stores are those `within()` its 800 m. A `left join` keeps the stations with none.",
     shows: "map",
-    sql: `select s.name, count(g.osm) as groceries, outline(around(s.geom, 800)) as shape,
-  count(g.osm) as label, 0.3 as opacity
+    sql: `select s.name, count(g.osm) as groceries, s.geom, count(g.osm) as label,
+  6 + 3 * count(g.osm) as size, iif(count(g.osm) = 0, 'red', 'green') as color
 from pois s
 left join pois g on g.tags ->> 'shop' in ('supermarket', 'greengrocer')
   and within(g.geom, around(s.geom, 800))
