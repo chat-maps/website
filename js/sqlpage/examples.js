@@ -590,19 +590,6 @@ select name, cafes, round(km2, 1) as km2, round(cafes / km2, 1) as per_km2, shap
 from n order by per_km2 desc`,
   },
   {
-    label: "Kitchener's libraries, 1 km around each, and the schools inside",
-    caption: "`outline(around(geom, 1000))` draws the circle that `within()` reads.",
-    shows: "map",
-    sql: `with layer_libraries as (
-  select name, geom, 10 as size from pois where tags ->> 'amenity' = 'library' and within(geom, 'Kitchener')
-), layer_1_km_around as (
-  select name, outline(around(geom, 1000)) as shape from layer_libraries
-)
-select distinct 'schools' as layer, s.name, s.geom
-from layer_libraries l, pois s
-where s.tags ->> 'amenity' = 'school' and within(s.geom, around(l.geom, 1000))`,
-  },
-  {
     label: "Waterloo homes, coloured by how far they are from a bus stop",
     caption: "Each home is assigned to a layer based on the distance to its nearest bus stop.",
     shows: "map",
