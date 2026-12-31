@@ -93,14 +93,6 @@ from pois
 where name match 'tim hortons' and within(geom, 'Kitchener')`,
   },
   {
-    label: "any five Tim Hortons",
-    shows: "map",
-    sql: `select name, lon, lat
-from pois
-where name match 'tim hortons'
-limit 5`,
-  },
-  {
     label: "public libraries in the Region of Waterloo",
     shows: "map",
     sql: `select name, geom
