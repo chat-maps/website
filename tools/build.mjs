@@ -53,6 +53,8 @@ const SQL = [
   { entry: "js/sqlwasm/reads.js" },
   { entry: "js/sqlwasm/db.js" },
   { entry: "js/sqlpage/sql.js", starts: [["js/sqlpage/sql.js", 'new URL("../sqlwasm/reads.js", import.meta.url)', "js/sqlwasm/reads.js"], ["js/sqlpage/sql.js", 'new URL("../sqlwasm/db.js", import.meta.url)', "js/sqlwasm/db.js"]] },
+  // (Play, a prototype: play.html, the same engine under a program.)
+  { entry: "js/play/play.js", page: "play.html", starts: [["js/play/sql.js", 'new URL("../sqlwasm/reads.js", import.meta.url)', "js/sqlwasm/reads.js"], ["js/play/sql.js", 'new URL("../sqlwasm/db.js", import.meta.url)', "js/sqlwasm/db.js"]] },
 ];
 // Files it loads as they are, each copied to a name with its hash: the page or bundles name that.
 const SQL_CSS = "css/sql.css";
@@ -152,7 +154,7 @@ export async function buildSite({ root = ROOT, out = join(root, "dist") } = {}) 
     // The SQL page (sql.html), its scripts (js/sqlpage/) and its workers' (js/sqlwasm/):
     // cross-origin isolated, so its workers can share memory and one wait on another
     // (js/sqlwasm/db.js).
-    ...["/sql", "/sql.html", "/js/sqlwasm/*", "/js/sqlpage/*"].flatMap((p) => [p, "  Cross-Origin-Opener-Policy: same-origin", "  Cross-Origin-Embedder-Policy: require-corp"]),
+    ...["/sql", "/sql.html", "/js/sqlwasm/*", "/js/sqlpage/*", "/play", "/play.html", "/js/play/*"].flatMap((p) => [p, "  Cross-Origin-Opener-Policy: same-origin", "  Cross-Origin-Embedder-Policy: require-corp"]),
     "",
   ].join("\n"));
   return { main, worker, written };
@@ -169,7 +171,7 @@ async function buildSql(common, out, outputs) {
     return to;
   };
   const css = hashed(SQL_CSS), engine = existsSync(join(root, ENGINE)) ? hashed(ENGINE) : ENGINE, nameOf = (path) => path.split("/").pop();
-  for (const b of SQL) {
+  for (const b of SQL.filter((b) => !b.page || existsSync(join(root, b.page)))) {
     const dir = b.entry.slice(0, b.entry.lastIndexOf("/"));
     const starts = b.starts || [];
     const pointAtWorkers = {
@@ -195,6 +197,11 @@ async function buildSql(common, out, outputs) {
     const got = outputs(await esbuild({ ...common, outdir: join(out, dir), entryPoints: [b.entry], entryNames: "[name].[hash]", external: ["https://*"], plugins: [pointAtWorkers] }));
     made[b.entry] = got.find((f) => f.endsWith(".js"));
     files.push(...got);
+  }
+  for (const { page, entry } of SQL.filter((b) => b.page && made[b.entry])) {
+    const tag = `<script type="module" src="/${entry}"></script>`, html = readFileSync(join(out, page), "utf8");
+    if (html.split(tag).length !== 2) throw new Error(`build: ${page} should load ${entry} exactly once, as ${tag}`);
+    writeFileSync(join(out, page), html.replace(tag, scriptTag(`/${made[entry]}`, versionOf(root))));
   }
   const page = join(out, SQL_PAGE);
   const html = readFileSync(page, "utf8");

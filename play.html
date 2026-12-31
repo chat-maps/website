@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Furfle Play</title>
+<link rel="icon" href="/img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css">
+<link rel="stylesheet" href="/css/play.css">
+</head>
+<body>
+<header>
+  <h1><a href="/"><img src="/img/logo.svg" alt="" width="22" height="22">Furfle Play</a></h1>
+  <select id="programs" aria-label="Programs"></select>
+  <button id="run" type="button" disabled>Starting…</button>
+  <button id="flip" class="plain" type="button">Code</button>
+  <button id="copy" class="plain" type="button">Copy link</button>
+</header>
+<section id="code">
+  <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="The program"></textarea>
+  <details id="words"><summary>The words</summary><dl id="wordlist"></dl></details>
+</section>
+<main id="app">
+  <div id="map" hidden></div>
+  <div id="screen">
+    <div id="said" aria-live="polite"></div>
+    <div id="asked"></div>
+  </div>
+  <div id="status"></div>
+</main>
+<script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
+<script type="module" src="/js/play/play.js"></script>
+</body>
+</html>
