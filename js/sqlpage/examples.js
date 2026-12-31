@@ -174,7 +174,7 @@ order by cast(route as int)`,
   // (The relations page's: Claude's rough drafts of the labels and captions, for Colin to rewrite.)
   {
     label: "a TGV line by its OSM id, with no box",
-    caption: "`osm = 'r…'` finds a relation anywhere, with no tag or box.",
+    caption: "`osm = 'r…'` finds a relation anywhere, with no tag or box. (Also works for `'n...'` for nodes and `'w...'` for ways.)",
     shows: "map",
     sql: `select name, osm, round(line_length(shape) / 1000) as km, json_array_length(members) as members, shape
 from pois
