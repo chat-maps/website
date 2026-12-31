@@ -288,10 +288,11 @@ impl Reader {
         let judges: Vec<Judge> = tiles.par_iter().map(|t| Judge::new(&s.area, &s.points, &t.bbox)).collect();
         // (What tells whether their huge shapes reach it, read together.)
         if let Some(o) = s.area.outline.as_ref().filter(|_| s.area.ring) {
-            let huge: Vec<Row> = raws.par_iter().filter(|r| !r.1.is_empty()).flat_map_iter(|(_, bigs, raw, src, at)| rows_of(raw, (*src, *at), &s.tags, bigs, &s.area.bbox, &s.points, false, &d.hide).into_iter().filter(|r| r.huge.is_some())).collect();
+            let hides = raws.iter().map(|r| Ok((r.4, d.hide.at(r.4)?))).collect::<Res<std::collections::HashMap<_, _>>>()?;
+            let huge: Vec<Row> = raws.par_iter().filter(|r| !r.1.is_empty()).flat_map_iter(|(_, bigs, raw, src, at)| rows_of(raw, (*src, *at), &s.tags, bigs, &s.area.bbox, &s.points, false, &hides[at]).into_iter().filter(|r| r.huge.is_some())).collect();
             e.huge_ahead(huge.iter(), o)?;
         }
-        let mut parts: Vec<Part> = raws.into_par_iter().map(|(i, bigs, raw, src, at)| s.read(e, &judges[i], bigs, raw, (src, at), &d.hide)).collect::<Res<_>>()?;
+        let mut parts: Vec<Part> = raws.into_par_iter().map(|(i, bigs, raw, src, at)| s.read(e, &judges[i], bigs, raw, (src, at), &d.hide.at(at)?)).collect::<Res<_>>()?;
         s.once(&mut parts);
         self.next += tiles.len();
         self.most = (self.most * 2).min(4 * rayon::current_num_threads()).max(8);
@@ -301,7 +302,7 @@ impl Reader {
     }
 
     /// A part's ids, of those wanted; its rows too, if they'll be asked for.
-    fn read(&self, e: &Engine, judge: &Judge, bigs: Arc<Bigs>, raw: Vec<u8>, (src, at): (u64, u64), hide: &crate::latest::Hide) -> Res<Part> {
+    fn read(&self, e: &Engine, judge: &Judge, bigs: Arc<Bigs>, raw: Vec<u8>, (src, at): (u64, u64), hide: &crate::latest::Hidden) -> Res<Part> {
         let mut p = Part { raw, src, at, bigs, ids: Vec::new(), rows: Vec::new(), made: Made::Ids };
         let fits = |r: &Row| r.fits(&self.area.bbox, &self.points) && self.area.outline.as_ref().is_none_or(|o| o.has([r.x as f64 / 1e7, r.y as f64 / 1e7]));
         // (Those that reach it: by their shapes.)

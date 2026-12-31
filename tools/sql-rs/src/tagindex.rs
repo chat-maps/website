@@ -161,6 +161,10 @@ impl Root {
         Ok(out)
     }
 
+    /// No fewer than its blocks.
+    pub fn blocks_most(&self) -> u64 {
+        self.pages.len() as u64 * self.page
+    }
     /// The pages the blocks are on: their numbers, and where each is.
     pub fn pages(&self, blocks: &[u64]) -> Vec<(u64, Span)> {
         let mut p: Vec<u64> = blocks.iter().map(|b| b / self.page).collect();
