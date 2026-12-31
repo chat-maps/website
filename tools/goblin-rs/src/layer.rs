@@ -5,6 +5,7 @@
 // (Not routes, borders or groups of relations: fresh, below. A layer leaves those as the full build has them.)
 // SINCE: what the layers before this one were of (since.rs): this is of what these diffs change after those, goes over them,
 // and is added there.
+// OUT.gob.was, with SINCE: the features hidden, as they were in OLD: what furfle-sql counts to take away. (Over another layer: over, below.)
 // OUT.gob: the changed features, and those the build needs to see beside them: a changed relation's
 // members, ways that share a node with a changed one (junctions), its parent relations. Each in the
 // smallest of the old GOB's tiles that holds it. OUT.gob.only: the changed ones (type << 60 | id, u64s:
@@ -232,8 +233,14 @@ pub fn run(old: &str, osc: &str, out: &str, since: Option<&str>) {
     // (And the tagged ones of the changed ways: junctions, #768.)
     ask.extend(touch.iter().filter(|n| !dn.contains_key(n)));
     ask.extend(node_keys.iter().chain(need.iter().filter(|k| *k >> T == 0)).filter(|n| !dn.contains_key(n)));
+    // (Asked while its tiles are held.)
+    let mut hide = FxHashSet::default();
+    if since.is_some() {
+        hide.extend(only.iter().chain(&node_keys)); hide.extend(dn.keys()); hide.extend(dw.keys().map(|i| 1 << T | i)); hide.extend(dr.keys().map(|i| 2 << T | i));
+    }
     let (more, pos, tags) = old.both(&touch, &ask, |i| now.contains_key(&i) || dw.contains_key(&i));
     now.extend(more);
+    let replaced = since.map(|_| old.built(&hide));
     old.rest();
     p.done();
 
@@ -266,10 +273,15 @@ pub fn run(old: &str, osc: &str, out: &str, since: Option<&str>) {
     }
     // (Its parents: of the changed ones, and of untagged ways.)
     rs.above(only.iter().copied().chain(ways.iter().filter(|(_, w)| bare(w)).map(|(i, _)| 1 << T | i)).collect());
-    let mut hide: FxHashSet<u64> = only.clone();
+    hide = only.clone();
     hide.extend(dn.keys().filter(|i| old_tags.contains_key(i))); hide.extend(dw.keys().filter(|i| was.contains_key(i)).map(|i| 1 << T | i)); hide.extend(dr.keys().filter(|i| rs.was.contains_key(i)).map(|i| 2 << T | i));
     let parts = Parts { ways, nodes, rels: rs.now, whole: seen, only, hide };
-    if since.is_some() { parts.save(&format!("{out}.parts")) }
+    if let Some(mut w) = replaced {
+        parts.save(&format!("{out}.parts"));
+        w.only.retain(|k| parts.hide.contains(k));
+        w.save(&format!("{out}.was.parts"));
+        w.write(&g, &format!("{out}.was"));
+    }
     parts.write(&g, out);
     p.done();
     old.said();
@@ -288,12 +300,12 @@ fn homes(g: &crate::archive::Archive) -> impl Fn(&[i64; 4]) -> u32 {
 /// What a layer's GOB is written of, kept (OUT.gob.parts) so that several can be made one:
 ///   goblin-rs layer join OLD OUT.gob A.gob B.gob …    (in order, each made with SINCE over those before)
 #[derive(Default)]
-struct Parts {
+pub struct Parts {
     /// The features, those that changed and those beside them, as they are now; a relation's members all, here or not.
-    ways: FxHashMap<u64, Way>, nodes: FxHashMap<u64, ((i32, i32), Tags)>, rels: FxHashMap<u64, Rel>,
+    pub ways: FxHashMap<u64, Way>, pub nodes: FxHashMap<u64, ((i32, i32), Tags)>, pub rels: FxHashMap<u64, Rel>,
     /// The relations written whole. (Another: as a line, of the members that are here.)
-    whole: FxHashSet<u64>,
-    only: FxHashSet<u64>, hide: FxHashSet<u64>,
+    pub whole: FxHashSet<u64>,
+    pub only: FxHashSet<u64>, pub hide: FxHashSet<u64>,
 }
 impl Parts {
     /// A later layer's over it: what that one hides is gone, and what it has is as it has it.
@@ -305,6 +317,16 @@ impl Parts {
         }
         self.ways.extend(b.ways); self.nodes.extend(b.nodes); self.rels.extend(b.rels);
         self.whole.extend(b.whole); self.only.extend(b.only); self.hide.extend(b.hide);
+    }
+    /// These of what changed, and what those that are relations are of; nothing else beside them.
+    fn just(mut self, keep: FxHashSet<u64>) -> Parts {
+        let (mut has, mut next): (_, Vec<u64>) = (keep.clone(), keep.iter().copied().collect());
+        while let Some(k) = next.pop() {
+            if k >> T == 2 { if let Some(r) = self.rels.get(&(k & ((1 << T) - 1))) { next.extend(r.0.iter().map(|m| m.0).filter(|m| has.insert(*m))) } }
+        }
+        self.nodes.retain(|i, _| has.contains(i)); self.ways.retain(|i, _| has.contains(&(1 << T | i))); self.rels.retain(|i, _| has.contains(&(2 << T | i)));
+        self.whole.retain(|i| has.contains(&(2 << T | i)));
+        Parts { only: keep, hide: FxHashSet::default(), ..self }
     }
     fn save(&self, path: &str) {
         let some = |ids: &FxHashSet<u64>| ids.iter().map(|i| (*i, Some(()))).collect::<FxHashMap<_, _>>();
@@ -369,7 +391,10 @@ impl Parts {
         for t in &g.order { if let Some(b) = made.get(t) { f.write_all(b).unwrap() } }
         f.flush().unwrap();
         let lost: usize = made.keys().filter(|t| !g.tiles.contains_key(t)).count(); assert_eq!(lost, 0, "tiles not in the catalog");
-        for (name, set) in [("only", &only), ("hide", &hide)] { let mut v: Vec<u64> = set.iter().copied().collect(); v.sort_unstable(); std::fs::write(format!("{out}.{name}"), v.iter().flat_map(|k| k.to_le_bytes()).collect::<Vec<u8>>()).unwrap(); }
+        for (name, set) in [("only", &only), ("hide", &hide)] { let mut v: Vec<u64> = set.iter().copied().collect(); v.sort_unstable(); std::fs::write(format!("{out}.{name}"), v.iter().flat_map(|k| k.to_le_bytes()).collect::<Vec<u8>>()).unwrap();
+            // (As furfle-sql reads it, latest.rs's Hide.)
+            if name == "hide" { let (mut o, mut last) = (vec![], 0); for k in v { put(&mut o, k - last); last = k } std::fs::write(format!("{out}.hide.bin"), zstd::bulk::compress(&o, 19).unwrap()).unwrap() }
+        }
         println!("{} features, {} of them changed, in {} tiles: {} bytes", fs.len(), only.len(), made.len(), std::fs::metadata(out).unwrap().len());
     }
 }
@@ -377,11 +402,38 @@ pub fn join(old: &str, out: &str, of: &[String]) {
     let p = crate::Phase::start("the layers read");
     let mut all = Parts::default();
     for f in of { all.over(Parts::open(&format!("{f}.parts"))) }
+    // (What they replace is of the same build: one that several do is the same in each.)
+    let mut was = Parts::default();
+    for f in of { was.over(Parts::open(&format!("{f}.was.parts"))) }
     p.done();
     let p = crate::Phase::start("the GOB written");
-    all.save(&format!("{out}.parts"));
-    all.write(&Old::open(old, None).head(), out);
+    let g = Old::open(old, None).head();
+    for (parts, out) in [(all, out.to_string()), (was, format!("{out}.was"))] { parts.save(&format!("{out}.parts")); parts.write(&g, &out) }
     p.done();
+}
+
+/// What a layer replaces of the build, and of each of the layers it's over, as they were there: OUT.gob.old, OUT.gob.old.1, ….
+/// Not what a layer between has replaced already: furfle-sql takes each away once.
+///   goblin-rs layer over OLD OUT.gob A.gob [B.gob …]    (each over those before it, OUT.gob over them all)
+pub fn over(old: &str, out: &str, under: &[String]) {
+    let p = crate::Phase::start("what's under it read");
+    let hides = |f: &str| -> FxHashSet<u64> { let f = format!("{f}.hide"); std::fs::read(&f).unwrap_or_else(|e| panic!("{f}: {e}")).chunks_exact(8).map(|b| u64::from_le_bytes(b.try_into().unwrap())).collect() };
+    let g = Old::open(old, None).head();
+    let mut left = hides(out);
+    let mut made = vec![];
+    for (i, f) in under.iter().enumerate().rev() {
+        let parts = Parts::open(&format!("{f}.parts"));
+        made.push((format!("{out}.old.{}", i + 1), once(parts, &left)));
+        for k in hides(f) { left.remove(&k); }
+    }
+    made.push((format!("{out}.old"), once(Parts::open(&format!("{out}.was.parts")), &left)));
+    p.done();
+    for (out, parts) in made { parts.write(&g, &out) }
+}
+/// Of what a build or layer has, those hidden first by the layer asked of.
+fn once(parts: Parts, left: &FxHashSet<u64>) -> Parts {
+    let keep = parts.only.intersection(left).copied().collect();
+    parts.just(keep)
 }
 
 #[cfg(test)]
@@ -389,6 +441,24 @@ mod tests {
     use super::*;
     use crate::replay::sorted;
     use crate::tile::{decode_tile, MemberRef};
+
+    /// What a layer takes from one under it: what it hides that's there, with a relation's members and not what was beside it.
+    #[test]
+    fn what_is_taken_once() {
+        let ids = |s: &mut dyn Iterator<Item = &u64>| { let mut v: Vec<u64> = s.copied().collect(); v.sort(); v };
+        let rel = |of: &[u64]| -> Rel { (of.iter().map(|m| (*m, Str::from(""))).collect(), vec![], true, None) };
+        let mut p = Parts::default();
+        for i in 1..=5 { p.nodes.insert(i, ((0, 0), vec![])); }
+        p.rels.insert(7, rel(&[2, 2 << T | 8])); p.rels.insert(8, rel(&[3])); p.rels.insert(9, rel(&[4]));
+        p.whole = [7, 8, 9].into_iter().collect();
+        p.only = [1, 5, 2 << T | 7].into_iter().collect();
+        // (4's hidden, but only beside: not this layer's own.)
+        let p = once(p, &[1, 4, 2 << T | 7].into_iter().collect());
+        assert_eq!(ids(&mut p.nodes.keys()), [1, 2, 3]);
+        assert_eq!(ids(&mut p.rels.keys()), [7, 8]);
+        assert_eq!(ids(&mut p.whole.iter()), [7, 8]);
+        assert_eq!(ids(&mut p.only.iter()), [1, 2 << T | 7]);
+    }
 
     /// What's kept fresh between builds, and what isn't.
     #[test]

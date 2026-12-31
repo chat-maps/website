@@ -1,156 +1,74 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! The latest (#640): a full build, and over it a layer: a small build of what's changed since
-//! (goblin-rs layer). pois is then the rows of both, each read by an engine of its own, whose caches and
-//! places in files aren't the other's. What the layer replaces isn't a row of the full build's (Hide:
+//! (goblin-rs layer); and maybe more, each over those before. pois is then the rows of them all, each read by an engine of its own, whose
+//! caches and places in files aren't the others'. What a layer replaces isn't a row of those it's over (Hide:
 //! passed over where its blocks are decoded, so that a limit or a count is of what's left), and
 //! where an index counts it unread, the layer's old/ says how many of those to take away.
 //!
-//! A layer's folder: a build's files; hide.bin and hide.top.bin, what it replaces (Hide; made by
-//! examples/hide.rs); and old/, a build of those as they were.
+//! A layer's folder: a build's files; hide.bin, what it replaces (Hide; goblin-rs layer's OUT.gob.hide.bin);
+//! and old/, a build of those as they were (of its OUT.gob.was). One over another layer has that one's too, in old.1/.
 use crate::host::{Host, Want};
 use crate::table::{Cursor, Engine, Pois};
 use crate::tiles::{By, Data};
 use crate::vtab::{Ctx, Table, Value};
 use crate::Res;
 use rusqlite::ffi;
-use std::collections::HashMap;
 use std::ffi::{c_int, CStr};
 use std::sync::{atomic::{AtomicU64, Ordering::Relaxed}, Arc, Mutex};
 
-/// What of a build isn't to be seen, by where it is: each of its blocks (the tiles' by where it starts
-/// in the pack, the by-kind copy's as lastedit::of_copy) that has any, and which. In pages, read as the
-/// blocks they're of are, so a query reads what its own blocks need, not all there is.
-///   hide.bin: pages, each zstd'd: blocks, in order, each: its place (its gap from the one before's; the
-///   page's first from 0), how many it hides, and those (type << 60 | id, in order, each its gap from the one before).
-///   hide.top.bin, zstd'd: of each page: its first block (its gap from the page before's last), its last
-///   (its gap from the first), its bytes.
-/// Every number a varint.
+/// What of a build isn't to be seen: a layer's hide.bin, read whole (a day of the planet's edits is under 1 MB).
+/// zstd'd: each feature's key, in order, as its gap from the one before; varints.
 #[derive(Default)]
-pub struct Hide(Option<Pages>);
-type Of = Arc<HashMap<u64, Arc<Vec<u64>>>>;
-struct Pages {
-    host: Arc<dyn Host>,
-    /// First, last, where, bytes.
-    top: Vec<(u64, u64, u64, u64)>,
-    had: Mutex<HashMap<usize, Of>>,
-}
-/// A block's.
-#[derive(Clone, Default)]
-pub struct Hidden(Option<Arc<Vec<u64>>>);
-impl Hidden {
-    #[inline]
-    pub fn has(&self, t: u8, id: i64) -> bool {
-        self.0.as_ref().is_some_and(|h| h.binary_search(&key(t, id)).is_ok())
-    }
+pub struct Hide {
+    ids: Vec<u64>,
+    /// A bit for each by its hash, 8 or more for each there is: most aren't there, which this mostly tells.
+    bits: Vec<u64>,
 }
 pub fn key(t: u8, id: i64) -> u64 {
     (t as u64) << 60 | id as u64
 }
-/// (A page, before it's packed, at about this many bytes.)
-const PAGE: usize = 8 << 10;
-
-fn page_of(raw: &[u8]) -> Option<HashMap<u64, Arc<Vec<u64>>>> {
-    let v = crate::edited::varints(raw)?;
-    let (mut out, mut i, mut at) = (HashMap::new(), 0, 0u64);
-    while i < v.len() {
-        at = at.checked_add(v[i])?;
-        let n = usize::try_from(*v.get(i + 1)?).ok()?;
-        let ids = v.get(i + 2..(i + 2).checked_add(n)?)?;
-        out.insert(at, Arc::new(ids.iter().scan(0u64, |a, g| { *a = a.wrapping_add(*g); Some(*a) }).collect()));
-        i += 2 + n;
-    }
-    Some(out)
-}
-/// hide.bin and hide.top.bin, of these blocks' (each once, in order; its ids in order).
-pub fn hide_files(blocks: &[(u64, Vec<u64>)]) -> Res<(Vec<u8>, Vec<u8>)> {
-    let put = |o: &mut Vec<u8>, mut v: u64| { while v > 127 { o.push(v as u8 | 128); v >>= 7 } o.push(v as u8) };
-    let pack = |b: &[u8]| zstd::bulk::compress(b, 19).map_err(|e| e.to_string());
-    let (mut bin, mut top, mut page, mut first, mut last, mut before) = (Vec::new(), Vec::new(), Vec::new(), 0, 0, 0);
-    for (i, (at, ids)) in blocks.iter().enumerate() {
-        if page.is_empty() {
-            (first, last) = (*at, 0);
-        }
-        put(&mut page, at - last);
-        last = *at;
-        put(&mut page, ids.len() as u64);
-        let mut was = 0;
-        for id in ids {
-            put(&mut page, id - was);
-            was = *id;
-        }
-        if page.len() >= PAGE || i + 1 == blocks.len() {
-            let b = pack(&page)?;
-            for v in [first - before, last - first, b.len() as u64] {
-                put(&mut top, v);
-            }
-            before = last;
-            bin.extend(b);
-            page.clear();
-        }
-    }
-    Ok((bin, pack(&top)?))
-}
 impl Hide {
-    pub fn read(host: Arc<dyn Host>) -> Res<Hide> {
-        let bad = || "hide.top.bin: not as it should be".to_string();
-        let raw = zstd::decode_all(&host.read("hide.top.bin", 0, None)?[..]).map_err(|_| bad())?;
-        let v = crate::edited::varints(&raw).filter(|v| v.len() % 3 == 0).ok_or_else(bad)?;
-        let (mut last, mut at) = (0, 0);
-        let top = v.chunks_exact(3).map(|p| {
-            let first = last + p[0];
-            last = first + p[1];
-            at += p[2];
-            (first, last, at - p[2], p[2])
-        }).collect();
-        Ok(Hide(Some(Pages { host, top, had: Default::default() })))
+    pub fn read(host: &dyn Host) -> Res<Hide> {
+        let bad = || "hide.bin: not as it should be".to_string();
+        let raw = zstd::decode_all(&host.read("hide.bin", 0, None)?[..]).map_err(|_| bad())?;
+        let mut at = 0u64;
+        Ok(Hide::of(crate::edited::varints(&raw).ok_or_else(bad)?.into_iter().map(|g| { at = at.wrapping_add(g); at }).collect()))
+    }
+    /// (In order.)
+    fn of(ids: Vec<u64>) -> Hide {
+        let mut h = Hide { bits: if ids.is_empty() { Vec::new() } else { vec![0; (ids.len() / 8 + 1).next_power_of_two()] }, ids };
+        for i in 0..h.ids.len() {
+            let (w, b) = h.bit(h.ids[i]);
+            h.bits[w] |= b;
+        }
+        h
+    }
+    #[inline]
+    fn bit(&self, k: u64) -> (usize, u64) {
+        let h = k.wrapping_mul(0x9e37_79b9_7f4a_7c15);
+        ((h >> 32) as usize & (self.bits.len() - 1), 1 << (h >> 26 & 63))
+    }
+    #[inline]
+    pub fn has(&self, t: u8, id: i64) -> bool {
+        if self.bits.is_empty() {
+            return false;
+        }
+        let k = key(t, id);
+        let (w, b) = self.bit(k);
+        self.bits[w] & b != 0 && self.ids.binary_search(&k).is_ok()
     }
     pub fn any(&self) -> bool {
-        self.0.is_some()
+        !self.ids.is_empty()
     }
-    /// What these blocks hide, read together, so that at() has it.
-    pub fn ready(&self, blocks: impl Iterator<Item = u64>) -> Res<()> {
-        let Some(p) = &self.0 else { return Ok(()) };
-        let mut had = p.had.lock().unwrap();
-        let mut want: Vec<usize> = blocks.filter_map(|b| p.page(b)).filter(|i| !had.contains_key(i)).collect();
-        want.sort_unstable();
-        want.dedup();
-        if want.is_empty() {
-            return Ok(());
+    /// And another's.
+    fn and(mut self, more: Hide) -> Hide {
+        if !self.any() || !more.any() {
+            return if self.any() { self } else { more };
         }
-        let got = p.host.read_all(&want.iter().map(|&i| Want { file: "hide.bin".into(), at: p.top[i].2, n: Some(p.top[i].3 as usize) }).collect::<Vec<_>>())?;
-        for (i, b) in want.into_iter().zip(got) {
-            let page = zstd::decode_all(&b[..]).ok().and_then(|b| page_of(&b)).ok_or("hide.bin: a page, not as it should be")?;
-            had.insert(i, Arc::new(page));
-        }
-        Ok(())
-    }
-    /// A read of these blocks, and what they hide read beside it.
-    pub fn with<A>(&self, blocks: impl Iterator<Item = u64>, read: impl FnOnce() -> Res<A>) -> Res<A> {
-        let Some(p) = &self.0 else { return read() };
-        let mut want: Vec<u64> = blocks.collect();
-        {
-            let had = p.had.lock().unwrap();
-            want.retain(|&b| p.page(b).is_some_and(|i| !had.contains_key(&i)));
-        }
-        if p.host.local() {
-            self.ready(want.into_iter())?;
-            return read();
-        }
-        if want.is_empty() { read() } else { Ok(both(read, || self.ready(want.into_iter()))?.0) }
-    }
-    /// A block's. (Read now, if it wasn't: never taken for none.)
-    pub fn at(&self, block: u64) -> Res<Hidden> {
-        let Some(p) = &self.0 else { return Ok(Hidden::default()) };
-        let Some(i) = p.page(block) else { return Ok(Hidden::default()) };
-        self.ready(std::iter::once(block))?;
-        let page = p.had.lock().unwrap()[&i].clone();
-        Ok(Hidden(page.get(&block).cloned()))
-    }
-}
-impl Pages {
-    fn page(&self, block: u64) -> Option<usize> {
-        let i = self.top.partition_point(|p| p.0 <= block).checked_sub(1)?;
-        (block <= self.top[i].1).then_some(i)
+        self.ids.extend(more.ids);
+        self.ids.sort_unstable();
+        self.ids.dedup();
+        Hide::of(self.ids)
     }
 }
 
@@ -198,35 +116,69 @@ impl Pace {
         self.last.store(0, Relaxed);
     }
 }
-/// What a full build's engine has of the layer over it.
+/// What a full build's engine has of the layers over it: each over those before.
 pub struct Late {
-    pub new: &'static Engine,
-    /// What it replaces, as it was (old/).
-    pub was: &'static Engine,
-    pub pace: Pace,
+    /// The full build's own, then each layer's.
+    pub all: Vec<&'static Engine>,
+    /// Of each layer, how it's asked beside those before it.
+    pace: Vec<Pace>,
     /// Held while an outline's read.
     pub outline: Mutex<()>,
+    hosts: Vec<Arc<dyn Host>>,
+}
+/// What a layer replaces of something it's over.
+pub struct Gone {
     host: Arc<dyn Host>,
+    /// Those, as they were.
+    pub was: &'static Engine,
+}
+fn engine(host: Arc<dyn Host>) -> &'static Engine {
+    Box::leak(Box::new(Engine::new(host)))
 }
 impl Late {
-    pub fn new(new: &'static Engine, host: Arc<dyn Host>) -> Late {
-        Late { new, was: Box::leak(Box::new(Engine::new(Arc::new(In(host.clone(), "old/"))))), pace: Pace { local: host.local(), ..Pace::default() }, host, outline: Mutex::default() }
+    /// The layers, over a full build. (Each one's folder has what it replaces: old/, of the full build's; old.1/, of the first layer's; and so on.)
+    pub fn put(full: &'static Engine, layers: Vec<Arc<dyn Host>>) {
+        let all: Vec<&'static Engine> = std::iter::once(full).chain(layers.iter().map(|l| engine(l.clone()))).collect();
+        for (i, e) in all.iter().enumerate() {
+            if i > 0 {
+                let _ = e.under.set(full);
+            }
+            let old = if i == 0 { "old/".to_string() } else { format!("old.{i}/") };
+            let _ = e.gone.set(layers[i..].iter().map(|l| Gone { host: l.clone(), was: engine(Arc::new(In(l.clone(), old.clone()))) }).collect());
+        }
+        let _ = full.late.set(Late { all, pace: layers.iter().map(|l| Pace { local: l.local(), ..Pace::default() }).collect(), hosts: layers, outline: Mutex::default() });
     }
     pub fn begins(&self) {
-        self.host.begins();
+        self.hosts.iter().for_each(|h| h.begins());
     }
-    pub fn spent(&self) -> Option<crate::host::Spent> {
-        self.host.spent()
+    pub fn starts(&self, sql: &str) {
+        self.all[1..].iter().for_each(|e| e.starts(sql));
+        self.pace.iter().for_each(Pace::starts);
     }
-    /// The full build's data, without what's replaced.
-    pub fn over(&self, open: impl FnOnce() -> Res<Data>) -> Res<Data> {
-        let (mut d, (hide, _)) = both(open, || both(|| Hide::read(self.host.clone()), || self.was.data()))?;
-        (d.hide, d.old) = (hide, Some(self.was));
-        Ok(d)
+    pub fn spent(&self) -> Vec<crate::host::Spent> {
+        self.hosts.iter().filter_map(|h| h.spent()).collect()
+    }
+    /// The full build's part of a read, and each layer's, at once if that's worth it.
+    pub fn each(&self, full: impl FnOnce() -> Res<()>, layers: Vec<Part>) -> Res<()> {
+        fn rest(pace: &[Pace], mut parts: Vec<Part>) -> Res<()> {
+            let Some(first) = (!parts.is_empty()).then(|| parts.remove(0)) else { return Ok(()) };
+            if parts.is_empty() { first() } else { pace[0].both(first, || rest(&pace[1..], parts)) }
+        }
+        self.pace[0].both(full, || rest(&self.pace[1..], layers))
     }
 }
+/// A layer's part of a read.
+pub type Part<'a> = Box<dyn FnOnce() -> Res<()> + Send + 'a>;
+/// A build's data, or a layer's, without what the layers over it replace.
+pub fn over(gone: &[Gone], open: impl FnOnce() -> Res<Data>) -> Res<Data> {
+    let Some((g, more)) = gone.split_first() else { return open() };
+    let (mut d, (hide, _)) = both(|| over(more, open), || both(|| Hide::read(&*g.host), || g.was.data()))?;
+    d.hide = d.hide.and(hide);
+    d.old.insert(0, g.was);
+    Ok(d)
+}
 /// A folder of a host's.
-struct In(Arc<dyn Host>, &'static str);
+struct In(Arc<dyn Host>, String);
 impl Host for In {
     fn read_all(&self, want: &[Want]) -> Res<Vec<Vec<u8>>> {
         self.0.read_all(&want.iter().map(|w| Want { file: format!("{}{}", self.1, w.file), ..w.clone() }).collect::<Vec<_>>())
@@ -236,46 +188,51 @@ impl Host for In {
     }
 }
 
-/// pois, of both.
+/// pois, of all of them.
 #[derive(Clone, Copy)]
 pub struct Latest;
 #[derive(Default)]
-pub struct Two {
-    /// The full build's, and the layer's.
-    of: [Cursor; 2],
+pub struct Each {
+    /// The full build's, and each layer's.
+    of: Vec<Cursor>,
     /// Which one's row it's at.
     at: usize,
     /// The order they're each in, most first, if SQLite was told they are.
     by: Option<By>,
     /// What each one's row has of that, once asked.
-    most: [Option<Option<f64>>; 2],
+    most: Vec<Option<Option<f64>>>,
 }
-fn engines(e: &'static Engine) -> [&'static Engine; 2] {
-    [e, e.late.get().map_or(e, |l| l.new)]
+fn engines(e: &'static Engine) -> &'static [&'static Engine] {
+    e.late.get().map_or(&[], |l| &l.all)
 }
-impl Two {
+impl Each {
     /// To whichever's row is next.
     fn settle(&mut self, e: &'static Engine) -> Res<()> {
-        let left = [0, 1].map(|i| !Pois.eof(&self.of[i]));
-        self.at = match (left, self.by) {
-            ([false, _], _) => 1,
-            ([_, false], _) | (_, None) => 0,
-            (_, Some(by)) => {
-                for (i, e) in engines(e).into_iter().enumerate() {
-                    if self.most[i].is_none() {
-                        self.most[i] = Some(self.of[i].most(e, by)?);
-                    }
-                }
-                // (None: as a null, after them all.)
-                let [a, b] = self.most.map(|m| m.flatten().unwrap_or(f64::NEG_INFINITY));
-                (b > a) as usize
+        let left = |c: &Cursor| !Pois.eof(c);
+        let Some(by) = self.by else {
+            // (One's, then the next's.)
+            while self.at + 1 < self.of.len() && !left(&self.of[self.at]) {
+                self.at += 1;
             }
+            return Ok(());
         };
+        let mut best: Option<(usize, f64)> = None;
+        for (i, e) in engines(e).iter().enumerate().filter(|(i, _)| left(&self.of[*i])) {
+            if self.most[i].is_none() {
+                self.most[i] = Some(self.of[i].most(e, by)?);
+            }
+            // (None: as a null, after them all.)
+            let m = self.most[i].flatten().unwrap_or(f64::NEG_INFINITY);
+            if best.is_none_or(|b| m > b.1) {
+                best = Some((i, m));
+            }
+        }
+        self.at = best.map_or(self.at, |b| b.0);
         Ok(())
     }
 }
 impl Table for Latest {
-    type Cursor = Two;
+    type Cursor = Each;
     fn name(self) -> &'static CStr {
         Pois.name()
     }
@@ -292,31 +249,33 @@ impl Table for Latest {
     unsafe fn plan(self, e: &'static Engine, info: *mut ffi::sqlite3_index_info) -> String {
         Pois.plan(e, info)
     }
-    unsafe fn filter(self, e: &'static Engine, c: &mut Two, num: c_int, plan: &[u8], args: &[Value]) -> Res<()> {
-        *c = Two { by: crate::table::order_of(num), ..Two::default() };
-        let of = engines(e);
-        of[1].as_asked(e);
-        let sought = crate::table::sought(plan, args);
-        let [full, late] = &mut c.of;
-        let s = sought.clone();
-        e.late.get().map_or(&Pace::default(), |l| &l.pace).both(|| crate::table::seek(of[0], full, num, s), || crate::table::seek(of[1], late, num, sought))?;
+    unsafe fn filter(self, e: &'static Engine, c: &mut Each, num: c_int, plan: &[u8], args: &[Value]) -> Res<()> {
+        let (of, sought) = (engines(e), crate::table::sought(plan, args));
+        *c = Each { by: crate::table::order_of(num), of: of.iter().map(|_| Cursor::default()).collect(), most: vec![None; of.len()], at: 0 };
+        let (Some((full, layers)), Some(l)) = (c.of.split_first_mut(), e.late.get()) else { return Ok(()) };
+        let parts = layers.iter_mut().zip(&of[1..]).map(|(c, &of)| {
+            of.as_asked(e);
+            let s = sought.clone();
+            Box::new(move || crate::table::seek(of, c, num, s)) as Part
+        }).collect();
+        l.each(|| crate::table::seek(e, full, num, sought.clone()), parts)?;
         c.settle(e)
     }
-    fn next(self, e: &'static Engine, c: &mut Two) -> Res<()> {
+    fn next(self, e: &'static Engine, c: &mut Each) -> Res<()> {
         c.most[c.at] = None;
         Pois.next(engines(e)[c.at], &mut c.of[c.at])?;
         c.settle(e)
     }
-    fn eof(self, c: &Two) -> bool {
-        Pois.eof(&c.of[c.at])
+    fn eof(self, c: &Each) -> bool {
+        c.of.get(c.at).is_none_or(|c| Pois.eof(c))
     }
-    fn rowid(self, c: &Two) -> i64 {
+    fn rowid(self, c: &Each) -> i64 {
         Pois.rowid(&c.of[c.at])
     }
-    fn stands_for(self, c: &Two) -> u64 {
+    fn stands_for(self, c: &Each) -> u64 {
         Pois.stands_for(&c.of[c.at])
     }
-    unsafe fn column(self, e: &'static Engine, c: &mut Two, ctx: Ctx, col: c_int) -> Res<()> {
+    unsafe fn column(self, e: &'static Engine, c: &mut Each, ctx: Ctx, col: c_int) -> Res<()> {
         Pois.column(engines(e)[c.at], &mut c.of[c.at], ctx, col)
     }
 }
@@ -346,26 +305,22 @@ mod tests {
         }
     }
     #[test]
-    fn what_a_layer_replaces_is_read_by_block() {
-        let copy = crate::lastedit::of_copy;
-        let mut blocks: Vec<(u64, Vec<u64>)> = (0..3000u64).map(|i| (i * 1000, vec![i * 7, key(1, 5 + i as i64), key(2, 9)])).collect();
-        blocks.push((copy(0), vec![1]));
-        blocks.push((copy(4000), vec![2, key(1, 2)]));
-        let (bin, top) = hide_files(&blocks).unwrap();
-        let host = Arc::new(Files(vec![("hide.bin", bin), ("hide.top.bin", top)], Default::default()));
-        let h = Hide::read(host.clone()).unwrap();
-        assert!(h.at(2000).unwrap().has(1, 7) && host.1.load(Relaxed) == 2);
-        assert!(!h.at(2000).unwrap().has(0, 7) && !h.at(2001).unwrap().has(1, 7) && host.1.load(Relaxed) == 2);
-        for (at, ids) in &blocks {
-            let got = h.at(*at).unwrap();
-            assert!(ids.iter().all(|&k| got.has((k >> 60) as u8, (k & ((1 << 60) - 1)) as i64)) && !got.has(1, 1));
+    fn what_a_layer_replaces() {
+        let ids: Vec<u64> = (0..3000u64).map(|i| i * 7).chain((0..3000).map(|i| key(1, 5 + i * 3))).chain([key(2, 9), key(2, 1 << 40)]).collect();
+        let (mut raw, mut last) = (Vec::new(), 0);
+        for k in &ids {
+            let mut g = k - last;
+            last = *k;
+            while g > 127 { raw.push(g as u8 | 128); g >>= 7 }
+            raw.push(g as u8);
         }
-        assert!(!h.at(copy(1)).unwrap().has(0, 1) && !h.at(copy(9999)).unwrap().has(0, 2));
-        assert!(!Hide::default().any() && !Hide::default().at(5).unwrap().has(0, 5));
+        let read = |b: Vec<u8>| Hide::read(&Files(vec![("hide.bin", b)], Default::default()));
+        let h = read(zstd::bulk::compress(&raw, 3).unwrap()).unwrap();
+        assert!(h.any() && ids.iter().all(|k| h.has((k >> 60) as u8, (k & ((1 << 60) - 1)) as i64)));
+        assert!((0..20_000).all(|i| h.has(0, i) == (i % 7 == 0 && i < 21_000) && h.has(1, i) == (i >= 5 && i < 9005 && (i - 5) % 3 == 0) && h.has(2, i) == (i == 9)));
         // (None at all; and one that can't be read is an error, not none.)
-        let (bin, top) = hide_files(&[]).unwrap();
-        assert!(!Hide::read(Arc::new(Files(vec![("hide.bin", bin), ("hide.top.bin", top)], Default::default()))).unwrap().at(0).unwrap().has(0, 0));
-        let (_, top) = hide_files(&blocks).unwrap();
-        assert!(Hide::read(Arc::new(Files(vec![("hide.top.bin", top)], Default::default()))).unwrap().at(2000).is_err());
+        let none = read(zstd::bulk::compress(&[], 3).unwrap()).unwrap();
+        assert!(!none.any() && !none.has(0, 0) && !Hide::default().has(0, 5));
+        assert!(read(vec![1, 2, 3]).is_err());
     }
 }

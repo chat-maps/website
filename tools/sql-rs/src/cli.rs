@@ -9,7 +9,7 @@ use std::io::{IsTerminal, Read, Write};
 
 const USAGE: &str = "[options] \"select …\"     (or - : the query from stdin; or none: a prompt)
   --cut DIR             a region's cut on disk, not the live planet
-  --latest DIR          what's changed since that data, over it: a layer on disk (experimental)
+  --latest DIR          what's changed since that data, over it: a layer on disk; again, for one over that (experimental)
   --format table|extended|csv|tsv|json|geojson
                         (table on a terminal, else csv; extended: a line a column; json: an object a line)
   --param name=value    a value for :name (again for each)
@@ -71,7 +71,7 @@ fn a_thread_a_core() {
 pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
     let usage = || format!("usage: {name} {USAGE}");
     let (mut budget, mut keep) = (5.0, 1024.0);
-    let (mut cut, mut latest, mut format, mut params, mut sql) = (None, None, None, Vec::new(), None);
+    let (mut cut, mut latest, mut format, mut params, mut sql) = (None, Vec::new(), None, Vec::new(), None);
     let mut args = args;
     while let Some(a) = args.next() {
         let (flag, had) = match a.split_once('=') {
@@ -84,7 +84,7 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
                 return print(&format!("{}\n{}", usage(), about::help()));
             }
             "--cut" => cut = Some(value()?),
-            "--latest" => latest = Some(value()?),
+            "--latest" => latest.push(value()?),
             "--format" => format = Some(value()?),
             "--budget" => budget = value()?.parse().ok().filter(|n: &f64| *n > 0.0).ok_or("--budget: a number of MB")?,
             "--cache" => keep = value()?.parse().ok().filter(|n: &f64| *n >= 0.0).ok_or("--cache: a number of MB")?,
@@ -117,8 +117,8 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
         Some(dir) => Arc::new(Cut::open(&dir)?),
         None => Arc::new(Live::open((budget * 1048576.0) as u64, (keep * 1048576.0) as u64)?),
     };
-    let layer = latest.map(|dir| Ok::<Arc<dyn Host>, String>(Arc::new(Cut::open(&dir)?))).transpose()?;
-    let mut s = Session { engine: Sql::open_with(host.clone(), layer)?, host, params, format, was: None };
+    let layers = latest.iter().map(|dir| Ok(Arc::new(Cut::open(dir)?) as Arc<dyn Host>)).collect::<Res<Vec<_>>>()?;
+    let mut s = Session { engine: Sql::open_with(host.clone(), layers)?, host, params, format, was: None };
     if prompt {
         // (Kept whatever --cache says: it's the person's, not the map data's.)
         return prompt::run(s, crate::live::state_dir().map(|d| d.join("history")));

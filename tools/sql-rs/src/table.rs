@@ -235,8 +235,9 @@ pub fn id_of(osm: &str) -> Option<(u8, i64)> {
 
 pub struct Engine {
     host: Arc<dyn Host>,
-    /// The layer over it, if it's asked for the latest (latest.rs); and a layer's: what it's over.
+    /// The layers over it, if it's asked for the latest (latest.rs); what they replace of it; and a layer's: the full build it's over.
     pub late: OnceLock<crate::latest::Late>,
+    pub gone: OnceLock<Vec<crate::latest::Gone>>,
     pub under: OnceLock<&'static Engine>,
     data: Once<Data>,
     places: Once<Places>,
@@ -295,7 +296,7 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, late: OnceLock::new(), under: OnceLock::new(), careful: AtomicBool::new(false), lists: Default::default(), by_names: Default::default(), no_names: AtomicBool::new(false), data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), bare: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), alike: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), dated: Default::default(), near: Default::default(), shares: Default::default(), words: Once::default() }
+        Engine { host, late: OnceLock::new(), gone: OnceLock::new(), under: OnceLock::new(), careful: AtomicBool::new(false), lists: Default::default(), by_names: Default::default(), no_names: AtomicBool::new(false), data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), bare: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), alike: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), dated: Default::default(), near: Default::default(), shares: Default::default(), words: Once::default() }
     }
 
     /// The name index, read at the first asking.
@@ -319,8 +320,7 @@ impl Engine {
         drop(scanned);
         *self.log.lock().unwrap() = Log::default();
         if let Some(l) = self.late.get() {
-            l.new.starts(sql);
-            l.pace.starts();
+            l.starts(sql);
         }
         self.held.lock().unwrap().clear();
         self.dated.lock().unwrap().clear();
@@ -391,12 +391,33 @@ impl Engine {
         }
         let w = crate::named::STANDS_WITHIN;
         let near = (!whole).then(|| [b[0] - w, b[1] - w, b[2] + w, b[3] + w]);
-        let Some(refs) = crate::named::refs_named(n, name, like, near, MOST)? else { return Ok(None) };
+        let Some(refs) = crate::named::refs_named(n, name, like, near, MOST, false)? else { return Ok(None) };
         if popular {
             return self.popular_by_refs(refs, by_box, whole, b, o, limit, keep);
         }
         let refs: Vec<crate::named::Ref> = refs.into_iter().map(|f| f.0).collect();
         self.rows_by_refs(refs, by_box, whole, b, o, limit, keep)
+    }
+    /// The features of any of these names (each: whether it's a like's start) that a match is asked
+    /// of too, by where the name index says their blocks are, if that's no more than `most` to
+    /// read. None: it's more, or the index can't say all of them. (`few`: a name of more than a
+    /// few blocks isn't looked up to its end.)
+    pub fn named_for_match(&self, names: &[(String, bool)], bbox: Option<[f64; 4]>, place: Option<&str>, most: u64, few: bool, keep: &dyn Fn(&Row) -> bool) -> Res<Option<Vec<Row>>> {
+        let blocks = if few { 32 } else { 4096 };
+        let (n, d) = (self.names()?, self.data()?);
+        if n.packs.as_deref() != Some(d.packs.as_str()) || !d.about().0.same(&n.source) {
+            return Ok(None);
+        }
+        let whole = bbox.is_none() && place.is_none();
+        let (b, o) = self.within(bbox, place)?;
+        let w = crate::named::STANDS_WITHIN;
+        let near = (!whole).then(|| [b[0] - w, b[1] - w, b[2] + w, b[3] + w]);
+        let mut refs = Vec::new();
+        for (name, like) in names {
+            let Some(found) = crate::named::refs_named(n, name, *like, near, blocks, few)? else { return Ok(None) };
+            refs.extend(found.into_iter().map(|f| f.0));
+        }
+        self.rows_by_refs(refs, most, whole, b, o, None, keep)
     }
     /// rows_by_refs's, the most popular first (#1483): their refs by the index's popularity, a
     /// batch at a time (more each time), till `limit` are kept and the next is less popular than
@@ -514,9 +535,10 @@ impl Engine {
     /// those of their blocks with q's words in a name. Else every row's, as matched_rows.
     pub fn matched_count(&self, q: &str, any: bool) -> Res<i64> {
         // (All there are, then without those a layer replaces, as they were.)
-        let Some(l) = self.late.get() else { return self.matched_count_all(q, any) };
-        let (all, was) = crate::latest::both(|| self.matched_count_all(q, any), || l.was.matched_count_all(q, any))?;
-        Ok(all - was)
+        self.gone().iter().try_fold(self.matched_count_all(q, any)?, |n, g| Ok(n - g.was.matched_count_all(q, any)?))
+    }
+    fn gone(&self) -> &[crate::latest::Gone] {
+        self.gone.get().map_or(&[], |g| g)
     }
     fn matched_count_all(&self, q: &str, any: bool) -> Res<i64> {
         let d = self.data()?;
@@ -524,7 +546,7 @@ impl Engine {
         if n.packs.as_deref() != Some(d.packs.as_str()) || !d.about().0.same(&n.source) {
             return Err("name match: this name index isn't of these packs".into());
         }
-        let late = self.late.get().is_some();
+        let late = !self.gone().is_empty();
         let Some((sure, ids, blocks)) = self.words()?.counted(q, any)? else {
             if late {
                 return Err(EACH.into());
@@ -663,12 +685,9 @@ impl Engine {
             }
             if x >= h[0] && x <= h[2] && y >= h[1] && y <= h[3] { Some(true) } else if t == 0 { Some(false) } else { None }
         });
-        let Some(mut found) = crate::named::refs_named(n, name, like, near, usize::MAX)? else { return Ok(None) };
+        let Some(mut found) = crate::named::refs_named(n, name, like, near, usize::MAX, false)? else { return Ok(None) };
         if d.hide.any() {
-            d.hide.ready(found.iter().map(|f| f.0.2[0]))?;
-            let hidden = found.iter().map(|f| Ok(d.hide.at(f.0.2[0])?.has(f.0.0, f.0.1))).collect::<Res<Vec<bool>>>()?;
-            let mut each = hidden.into_iter();
-            found.retain(|_| !each.next().unwrap());
+            found.retain(|f| !d.hide.has(f.0.0, f.0.1));
         }
         // (An index that doesn't say whose names are as written: read, as it's written.)
         if found.iter().any(|f| f.1 == crate::named::UNSAID) {
@@ -712,10 +731,7 @@ impl Engine {
     /// The map's data, its index read at the first asking.
     pub fn data(&self) -> Res<&Data> {
         self.data.get(|| {
-            match self.late.get() {
-                Some(l) => l.over(|| Data::open(self.host.clone())),
-                None => Data::open(self.host.clone()),
-            }
+            crate::latest::over(self.gone(), || Data::open(self.host.clone()))
         })
     }
 
@@ -804,7 +820,7 @@ impl Engine {
         let own = || if is_id && !id.starts_with('n') { self.own_outline(&id) } else { Ok(None) };
         // (One that's changed since: its own shape now.)
         let (said, late) = match self.late.get().filter(|_| !id.starts_with('n')) {
-            Some(l) => crate::latest::both(|| Ok(outline::by_id(&*self.host, &id)), || l.new.own_outline(&id))?,
+            Some(l) => crate::latest::both(|| Ok(outline::by_id(&*self.host, &id)), || l.all[1..].iter().rev().find_map(|e| e.own_outline(&id).transpose()).transpose())?,
             None => (outline::by_id(&*self.host, &id), None),
         };
         let o = if late.is_some() { late } else { match said {
@@ -2046,8 +2062,32 @@ pub fn seek(e: &'static Engine, c: &mut Cursor, order: c_int, sought: Option<Sou
             by_tagged.set(true);
             Ok(Some(found.into_iter().flatten().flatten().filter(|r| seen.insert((r.rec().t, r.rec().id)) && o.as_ref().is_none_or(|o| o.has(pt(r))) && keep(r)).collect()))
         };
-        let rows = e.matched_rows(q, any_name, b.0, place.as_deref(), limit, &keep, &by_tags).map_err(|err| c.advise(e, err))?;
-        let how = if by_tagged.get() { "by the tags, not the name index's words: less" } else { "by the name index's words" };
+        // (By a name asked for as well, if it's less: straight away if it's little, before the
+        // words' lists are read; else as the words' blocks are priced. 'toronto' is in 200,000
+        // addresses, and five features are named 'CN Tower'.)
+        let names: Vec<(String, bool)> = match &names_in {
+            Some(ns) => ns.iter().filter(|n| !n.is_empty()).map(|n| (n.clone(), false)).collect(),
+            None => name.clone().map(|n| (n, false)).or(like.clone().map(|l| (l, true))).into_iter().collect(),
+        };
+        let ws = crate::wordsearch::Query::of(q);
+        let matches = |r: &Row| keep(r) && name_fits(&ws, any_name, r);
+        let by_name = |most: u64, few: bool| if names.is_empty() { Ok(None) } else { e.named_for_match(&names, b.0, place.as_deref(), most, few, &matches) };
+        let by_named = std::cell::Cell::new(false);
+        let less = |most: u64| -> Res<Option<Vec<Row>>> {
+            // (A common name's list is itself a few MB: only for words with far more to read.)
+            if most > 8 * WORTH {
+                if let Some(rows) = by_name(most, false)? {
+                    by_named.set(true);
+                    return Ok(Some(rows));
+                }
+            }
+            by_tags(most)
+        };
+        let rows = match by_name(WORTH, true).map_err(|err| c.advise(e, err))? {
+            Some(rows) => { by_named.set(true); rows }
+            None => e.matched_rows(q, any_name, b.0, place.as_deref(), limit, &keep, &less).map_err(|err| c.advise(e, err))?,
+        };
+        let how = if by_named.get() { "by its name, not the name index's words: less" } else if by_tagged.get() { "by the tags, not the name index's words: less" } else { "by the name index's words" };
         e.asks("pois", format!("{} {how}", key_of(&each)), b.0.is_some(), place.as_deref(), None);
         if e.sharing() {
             e.gave(&Arc::new(Found::new(rows.clone())));

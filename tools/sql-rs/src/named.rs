@@ -312,8 +312,9 @@ pub fn has_start(like: &str) -> bool {
 /// those of the features it stands for (goblin-rs names REF_MARK). Of rows whose points are in
 /// `bbox` (what it stands for: within STANDS_WITHIN of it, so a box that much bigger). A list,
 /// "A;B", by its first value's rows (goblin-rs names has_refs). None: not a name it can say all
-/// of (no letters, a like it can't look up), or more than `most` blocks.
-pub fn refs_named(n: &Names, name: &str, like: bool, bbox: Option<[f64; 4]>, most: usize) -> Res<Option<Vec<Found>>> {
+/// of (no letters, a like it can't look up), or more than `most` blocks. (`some`: its rows read a
+/// few at a time, so that a name with more is given up on soon.)
+pub fn refs_named(n: &Names, name: &str, like: bool, bbox: Option<[f64; 4]>, most: usize, some: bool) -> Res<Option<Vec<Found>>> {
     // (A like with no wildcard: an equals but for case, as the index's keys are.)
     let like = like && name.contains(['%', '_']);
     let start = if like { name.strip_suffix('%').unwrap_or(name) } else { name };
@@ -330,7 +331,7 @@ pub fn refs_named(n: &Names, name: &str, like: bool, bbox: Option<[f64; 4]>, mos
     let Some(mut scan) = plan(n, Names, Asked { first: Some((key, key_like)), bbox, aliases: true, ..Default::default() })? else { return Ok(Some(Vec::new())) };
     let (mut out, mut blocks) = (Vec::new(), HashSet::new());
     while !scan.done() {
-        for (c, i) in scan.next(n, Names, false)? {
+        for (c, i) in scan.next(n, Names, some)? {
             let r = &c.rows[i as usize];
             let (got, at) = (norm(c.get(r, names::NAME)), c.get(r, names::REFS));
             if if like { !got.starts_with(&want) } else { got != want } {
