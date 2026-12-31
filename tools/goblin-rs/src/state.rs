@@ -40,26 +40,25 @@ const GAP: usize = 64;
 const HELD: usize = 3 << 30;
 
 pub fn put(o: &mut Vec<u8>, mut v: u64) { while v > 127 { o.push(v as u8 | 128); v >>= 7 } o.push(v as u8) }
-fn get(b: &[u8], p: &mut usize) -> u64 { let (mut v, mut s) = (0, 0); loop { let c = b[*p]; *p += 1; v |= ((c & 127) as u64) << s; if c < 128 { return v } s += 7 } }
-fn zz(v: i64) -> u64 { ((v << 1) ^ (v >> 63)) as u64 }
-fn uz(v: u64) -> i64 { (v >> 1) as i64 ^ -((v & 1) as i64) }
+pub fn get(b: &[u8], p: &mut usize) -> u64 { let (mut v, mut s) = (0, 0); loop { let c = b[*p]; *p += 1; v |= ((c & 127) as u64) << s; if c < 128 { return v } s += 7 } }
+pub fn zz(v: i64) -> u64 { ((v << 1) ^ (v >> 63)) as u64 }
+pub fn uz(v: u64) -> i64 { (v >> 1) as i64 ^ -((v & 1) as i64) }
 fn puts(o: &mut Vec<u8>, s: &str) { put(o, s.len() as u64); o.extend(s.as_bytes()) }
 fn gets(b: &[u8], p: &mut usize) -> Str { let n = get(b, p) as usize; *p += n; Str::from(std::str::from_utf8(&b[*p - n..*p]).unwrap()) }
 
-fn put_tags(o: &mut Vec<u8>, t: &Tags) { put(o, t.len() as u64); for (k, v) in t { puts(o, k); puts(o, v) } }
-fn get_tags(b: &[u8], p: &mut usize) -> Tags { (0..get(b, p)).map(|_| (gets(b, p), gets(b, p))).collect() }
-fn put_rel(o: &mut Vec<u8>, (ms, tags, area, bx): &Rel) {
+pub fn put_tags(o: &mut Vec<u8>, t: &Tags) { put(o, t.len() as u64); for (k, v) in t { puts(o, k); puts(o, v) } }
+pub fn get_tags(b: &[u8], p: &mut usize) -> Tags { (0..get(b, p)).map(|_| (gets(b, p), gets(b, p))).collect() }
+pub fn put_rel(o: &mut Vec<u8>, (ms, tags, area, bx): &Rel) {
     put(o, (ms.len() as u64) << 2 | (bx.is_some() as u64) << 1 | *area as u64);
     if let Some(b) = bx { for v in b { put(o, zz(*v)) } }
     for (k, r) in ms { put(o, (k & LOW) << 2 | k >> T); puts(o, r) }
     put_tags(o, tags);
 }
-fn get_rel(b: &[u8]) -> Rel {
-    let mut p = 0;
-    let h = get(b, &mut p);
-    let bx = (h & 2 != 0).then(|| [0; 4].map(|_: i64| uz(get(b, &mut p))));
-    let ms = (0..h >> 2).map(|_| { let k = get(b, &mut p); ((k & 3) << T | k >> 2, gets(b, &mut p)) }).collect();
-    (ms, get_tags(b, &mut p), h & 1 == 1, bx)
+pub fn get_rel(b: &[u8], p: &mut usize) -> Rel {
+    let h = get(b, p);
+    let bx = (h & 2 != 0).then(|| [0; 4].map(|_: i64| uz(get(b, p))));
+    let ms = (0..h >> 2).map(|_| { let k = get(b, p); ((k & 3) << T | k >> 2, gets(b, p)) }).collect();
+    (ms, get_tags(b, p), h & 1 == 1, bx)
 }
 
 fn get_ups(b: &[u8]) -> Vec<u64> { let (mut p, mut id, mut out) = (0, 0, vec![]); while p < b.len() { id += get(b, &mut p); out.push(id) } out }
@@ -290,20 +289,20 @@ fn nodes_in(t: &Tile, strings: &[Str], want: &FxHashSet<u64>) -> (Vec<(u64, (i32
     (p, g)
 }
 
-/// What a layer is of: a GOB, all of it read at each asking; or its state.
-pub enum Old { Gob { path: String, rels: OnceLock<FxHashMap<u64, Rel>> }, State(Box<State>) }
-impl Old {
-    pub fn open(path: &str) -> Old {
-        if std::path::Path::new(path).is_dir() { Old::State(Box::new(State::open(path))) } else { Old::Gob { path: path.into(), rels: OnceLock::new() } }
+/// A GOB: all of it read at each asking; or its state.
+pub enum Base { Gob { path: String, rels: OnceLock<FxHashMap<u64, Rel>> }, State(Box<State>) }
+impl Base {
+    pub fn open(path: &str) -> Base {
+        if std::path::Path::new(path).is_dir() { Base::State(Box::new(State::open(path))) } else { Base::Gob { path: path.into(), rels: OnceLock::new() } }
     }
     /// Its header, tiles' places and strings.
-    pub fn head(&self) -> Archive { Archive::open(&match self { Old::Gob { path, .. } => path.clone(), Old::State(s) => s.path.clone() }).unwrap() }
+    pub fn head(&self) -> Archive { Archive::open(&match self { Base::Gob { path, .. } => path.clone(), Base::State(s) => s.path.clone() }).unwrap() }
     /// The ways of these ids, and those with any of these nodes; but `skip`'s.
     pub fn ways(&self, ids: &FxHashSet<u64>, nodes: &FxHashSet<u64>, skip: impl Fn(u64) -> bool + Sync) -> FxHashMap<u64, Way> {
         let of = |t: &Tile, strings: &[Str], nodes: &FxHashSet<u64>| ways_in(t, strings, ids, nodes, &skip);
         match self {
-            Old::Gob { path, .. } => each_tile(path, |_, strings, _, t| of(t, strings, nodes)).into_iter().flatten().collect(),
-            Old::State(s) => {
+            Base::Gob { path, .. } => each_tile(path, |_, strings, _, t| of(t, strings, nodes)).into_iter().flatten().collect(),
+            Base::State(s) => {
                 let by = s.by_tile(nodes);
                 let tips = s.tiles(&s.ways, ids.iter().copied().filter(|i| !skip(*i))).into_iter().map(|t| t.1).chain(by.keys().copied()).collect();
                 let none = FxHashSet::default();
@@ -314,8 +313,8 @@ impl Old {
     /// Where these nodes are; and of those that are features, their tags.
     pub fn nodes(&self, want: &FxHashSet<u64>) -> (Pos, FxHashMap<u64, Tags>) {
         let got = match self {
-            Old::Gob { path, .. } => each_tile(path, |_, strings, _, t| nodes_in(t, strings, want)),
-            Old::State(s) => { let by = s.by_tile(want); s.each(by.keys().copied().collect(), |tip, t| nodes_in(t, &s.strings, &by[&tip])) }
+            Base::Gob { path, .. } => each_tile(path, |_, strings, _, t| nodes_in(t, strings, want)),
+            Base::State(s) => { let by = s.by_tile(want); s.each(by.keys().copied().collect(), |tip, t| nodes_in(t, &s.strings, &by[&tip])) }
         };
         let (mut pos, mut tags) = (Pos::default(), FxHashMap::default());
         for (p, g) in got { pos.extend(p); tags.extend(g) }
@@ -323,7 +322,7 @@ impl Old {
     }
     /// The ways with any of `on` but `skip`'s, and `want` as nodes has them: in one read, which of a planet's may be half of it.
     pub fn both(&self, on: &FxHashSet<u64>, want: &FxHashSet<u64>, skip: impl Fn(u64) -> bool + Sync) -> (FxHashMap<u64, Way>, Pos, FxHashMap<u64, Tags>) {
-        let Old::State(s) = self else { let (pos, tags) = self.nodes(want); return (self.ways(&Default::default(), on, skip), pos, tags) };
+        let Base::State(s) = self else { let (pos, tags) = self.nodes(want); return (self.ways(&Default::default(), on, skip), pos, tags) };
         let none = FxHashSet::default();
         let by = s.by_tile(&on.union(want).copied().collect());
         let (mut ways, mut pos, mut tags) = (FxHashMap::default(), Pos::default(), FxHashMap::default());
@@ -337,22 +336,26 @@ impl Old {
     fn all_rels<'a>(path: &str, rels: &'a OnceLock<FxHashMap<u64, Rel>>) -> &'a FxHashMap<u64, Rel> { rels.get_or_init(|| resolved(each_tile(path, |_, strings, tip, t| rels_of(t, tip, strings)))) }
     pub fn rels(&self, ids: &FxHashSet<u64>) -> Vec<(u64, Rel)> {
         match self {
-            Old::Gob { path, rels } => { let all = Self::all_rels(path, rels); ids.iter().filter_map(|i| Some((*i, all.get(i)?.clone()))).collect() }
-            Old::State(s) => s.rels.get(ids.iter().copied(), get_rel),
+            Base::Gob { path, rels } => { let all = Self::all_rels(path, rels); ids.iter().filter_map(|i| Some((*i, all.get(i)?.clone()))).collect() }
+            Base::State(s) => s.rels.get(ids.iter().copied(), |b| get_rel(b, &mut 0)),
         }
     }
-    /// The relations with any of these (type << 60 | id) as a member.
-    pub fn parents(&self, of: &FxHashSet<u64>) -> FxHashSet<u64> {
+    /// Of each of these (type << 60 | id) that's a member of any: the relations it's in.
+    pub fn parents(&self, of: &FxHashSet<u64>) -> Vec<(u64, Vec<u64>)> {
         match self {
-            Old::Gob { path, rels } => Self::all_rels(path, rels).iter().filter(|(_, r)| r.0.iter().any(|m| of.contains(&m.0))).map(|(i, _)| *i).collect(),
-            Old::State(s) => s.ups.get(of.iter().copied(), get_ups).into_iter().flat_map(|u| u.1).collect(),
+            Base::Gob { path, rels } => {
+                let mut by: FxHashMap<u64, Vec<u64>> = FxHashMap::default();
+                for (i, r) in Self::all_rels(path, rels) { for m in &r.0 { if of.contains(&m.0) { by.entry(m.0).or_default().push(*i) } } }
+                by.into_iter().collect()
+            }
+            Base::State(s) => s.ups.get(of.iter().copied(), get_ups),
         }
     }
     /// Nothing more will be asked of its tiles: those held are let go.
-    pub fn rest(&self) { if let Old::State(s) = self { let mut h = s.held.lock().unwrap(); h.tiles = Default::default(); h.bytes = 0 } }
+    pub fn rest(&self) { if let Base::State(s) = self { let mut h = s.held.lock().unwrap(); h.tiles = Default::default(); h.bytes = 0 } }
     /// What was read: tiles, and blocks of each store.
     pub fn said(&self) {
-        if let Old::State(s) = self {
+        if let Base::State(s) = self {
             let h = s.held.lock().unwrap();
             println!("read: {} tiles of {}, {} MB ({} times), {}", h.read.len(), s.gob.tiles.values().filter(|t| t.size > 0).count(), h.sum / 1_000_000, h.reads, [&s.nodes, &s.far, &s.ways, &s.rels, &s.ups].map(|s| format!("{} {} ({:.1} MB)", s.name, s.reads.load(Relaxed), s.bytes.load(Relaxed) as f64 / 1e6)).join(", "));
         }
@@ -492,7 +495,7 @@ pub fn run(gob: &str, dir: &str) {
         while p < b.len() { let id = get(&b, &mut p); let n = get(&b, &mut p) as usize; all.push((id, &b[p..p + n])); p += n }
         // (Its members in other tiles, now that all tiles are read.)
         let mut all: Vec<(u64, Vec<u8>, Vec<u64>)> = all.into_par_iter().map(|(id, b)| {
-            let mut r = get_rel(b);
+            let mut r = get_rel(b, &mut 0);
             for m in &mut r.0 { m.0 = real(m.0, &ex) }
             let mut b = vec![];
             put_rel(&mut b, &r);
@@ -516,7 +519,7 @@ pub fn run(gob: &str, dir: &str) {
 
 /// Every way, node and relation of the GOB, looked up in its state.
 pub fn check(gob: &str, dir: &str) {
-    let (g, s) = (Old::open(gob), Old::open(dir));
+    let (g, s) = (Base::open(gob), Base::open(dir));
     let p = crate::Phase::start("checked");
     let none = FxHashSet::default();
     let ids = each_tile(gob, |_, _, _, t| (0..t.count()).filter(|&i| t.type_of(i) < 2).map(|i| (t.type_of(i), t.ids[i], if t.type_of(i) == 1 { t.way_node_ids(i).unwrap_or_default() } else { vec![] })).collect::<Vec<_>>());
@@ -542,14 +545,14 @@ pub fn check(gob: &str, dir: &str) {
     let some: FxHashSet<u64> = nodes.iter().copied().filter(|n| n % 64 == 0).collect();
     let (x, y) = (g.ways(&none, &some, |_| false), s.ways(&none, &some, |_| false));
     say("ways of nodes", some.len(), x.keys().chain(y.keys()).filter(|i| x.contains_key(i) != y.contains_key(i)).map(|i| format!("way {i}")).collect());
-    let Old::Gob { path, rels } = &g else { unreachable!() };
-    let all = Old::all_rels(path, rels);
+    let Base::Gob { path, rels } = &g else { unreachable!() };
+    let all = Base::all_rels(path, rels);
     let y: FxHashMap<u64, Rel> = s.rels(&all.keys().copied().collect()).into_iter().collect();
     say("relations", all.len(), all.iter().filter(|(i, r)| y.get(i) != Some(r)).map(|(i, _)| format!("relation {i}")).collect());
     let ms: FxHashSet<u64> = all.values().flat_map(|r| r.0.iter().map(|m| m.0)).collect();
     let mut up: FxHashMap<u64, FxHashSet<u64>> = FxHashMap::default();
     for (i, r) in all { for m in &r.0 { up.entry(m.0).or_default().insert(*i); } }
-    let Old::State(st) = &s else { panic!("{dir} is no state") };
+    let Base::State(st) = &s else { panic!("{dir} is no state") };
     let y: FxHashMap<u64, FxHashSet<u64>> = st.ups.get(ms.iter().copied(), get_ups).into_iter().map(|(i, v)| (i, v.into_iter().collect())).collect();
     say("members' relations", ms.len(), ms.iter().filter(|m| up.get(m) != y.get(m)).map(|m| format!("{} {}", m >> T, m & LOW)).collect());
     p.done();
@@ -585,7 +588,7 @@ mod tests {
         o.done();
         let r = Store::open(dir, "rels");
         assert!(r.idx.len() > 40);
-        let got = r.get((0..n * 3 + 100).filter(|i| i % 7 < 3), get_rel);
+        let got = r.get((0..n * 3 + 100).filter(|i| i % 7 < 3), |b| get_rel(b, &mut 0));
         assert_eq!(got.iter().map(|g| g.0).collect::<Vec<_>>(), (0..n).map(|i| 3 + i * 3).filter(|i| i % 7 < 3).collect::<Vec<_>>());
         for (id, g) in got { assert!(g == rel((id - 3) / 3), "{id}") }
         // (Tiles of ids, in two files: a block goes from one into the next.)

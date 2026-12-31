@@ -66,19 +66,22 @@ pub fn run(a: &str, b: &str, new_gob: &str, old_gob: &str, osc: &str) {
 }
 
 /// The old build, without what a layer hides, and the layer's: is it the new build?
-///   goblin-rs recdiff merged OLD_SIDECAR LAYER_SIDECAR LAYER.gob.hide NEW_SIDECAR
+///   goblin-rs recdiff merged OLD_SIDECAR LAYER_SIDECAR LAYER.gob.hide NEW_SIDECAR    (of more layers: LAYER,…, each over those before)
 pub fn merged(old: &str, layer: &str, hide: &str, new: &str) {
     let mut x = records(old);
     let n = x.len();
     // (A layer leaves these to the full build: they're as they were.)
     let (was, will) = (relations(old), relations(new));
     let later = |k: &u64| (was.contains_key(k) || will.contains_key(k)) && was.get(k) != Some(&true) && will.get(k) != Some(&true);
-    for b in std::fs::read(hide).unwrap().chunks_exact(8) { x.remove(&u64::from_le_bytes(b.try_into().unwrap())); }
+    let mut l: FxHashMap<u64, (u32, [u32; 8], bool)> = FxHashMap::default();
+    let ids = |f: &str| -> FxHashSet<u64> { std::fs::read(f).unwrap().chunks_exact(8).map(|b| u64::from_le_bytes(b.try_into().unwrap())).collect() };
+    for (layer, hide) in layer.split(',').zip(hide.split(',')) {
+        for k in ids(hide) { x.remove(&k); l.remove(&k); }
+        // (Its sidecar has those beside the changed ones too: LAYER.gob.only says which are.)
+        let only = ids(&hide.replace(".hide", ".only"));
+        l.extend(records(layer).into_iter().filter(|(k, _)| only.contains(k)));
+    }
     println!("{} hidden", n - x.len());
-    // (Its sidecar has those beside the changed ones too: LAYER.gob.only says which are.)
-    let only: FxHashSet<u64> = std::fs::read(hide.replace(".hide", ".only")).unwrap().chunks_exact(8).map(|b| u64::from_le_bytes(b.try_into().unwrap())).collect();
-    let mut l = records(layer);
-    l.retain(|k, _| only.contains(k));
     let (mut t, mut good) = (std::collections::BTreeMap::<String, (u64, Vec<String>)>::new(), 0);
     let y = records(new);
     for (k, v) in &y {
