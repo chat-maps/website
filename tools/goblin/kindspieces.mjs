@@ -4,11 +4,8 @@
 // rest is the root, with each top ref's first and last kind names (which keys a query
 // reads, js/goblin/kinds.js kindKeysFor, says which pieces): kinds.root.bin, packed
 // too (js/goblin/kindsroot.js, #584).
-// And for readers that can (tools/sql-rs kinds.rs, #1512), the same split two ways, as a query
-// with one tag doesn't need a summary, nor any but its own kinds' names: the kinds' names, in
-// order, NAMES_EVERY a piece (newline-joined, packed) in kinds.names.bin, the root saying
-// each piece's first name and length; and each top ref's summary alone, packed, in
-// kinds.sums.bin, the root saying each's length (its `split`).
+// And for readers that can (tools/sql-rs kinds.rs, #1512), the same split: the kinds' names
+// apart, and the summaries by key (kindssplit.mjs), the root saying where (`split`).
 // kinds.json stays, for older readers. In place, its index.json's `kinds` given `root`.
 // A copy without kind names (before version 3) is left as it is.
 //   node tools/goblin/kindspieces.mjs GOBLIN_DIR
@@ -16,8 +13,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { readIndex, writeIndex } from "./indexfile.mjs";
 import { packSync } from "./pack.mjs";
 import { encodeRoot } from "../../js/goblin/kindsroot.js";
-
-const NAMES_EVERY = 512;
+import { splitOf } from "./kindssplit.mjs";
 
 /** A by-kind copy's kinds.json (in `dir`, version 3) in pieces: kinds.pieces.bin and
  *  kinds.root.bin written beside it. { root, pieces, bytes, rootBytes, whole }. */
@@ -32,15 +28,9 @@ export function writePieces(dir, indexFile = "kinds.json") {
   const file = "kinds.pieces.bin";
   writeFileSync(`${dir}/${file}`, Buffer.concat(bufs));
   // (The split, #1512.)
-  const nameBufs = [], heads = [];
-  for (let i = 0; i < kinds.length; i += NAMES_EVERY) {
-    heads.push(kinds[i]);
-    nameBufs.push(packSync(kinds.slice(i, i + NAMES_EVERY).join("\n")));
-  }
-  const sumBufs = refs.map((r) => packSync(JSON.stringify(r[3])));
-  writeFileSync(`${dir}/kinds.names.bin`, Buffer.concat(nameBufs));
-  writeFileSync(`${dir}/kinds.sums.bin`, Buffer.concat(sumBufs));
-  const split = { names: "kinds.names.bin", every: NAMES_EVERY, heads, nameLengths: nameBufs.map((b) => b.length), sums: "kinds.sums.bin", sumLengths: sumBufs.map((b) => b.length) };
+  const { names, sums, split } = splitOf(kinds, refs.map((r) => r[3]));
+  writeFileSync(`${dir}/${split.names}`, names);
+  writeFileSync(`${dir}/${split.sums}`, sums);
   const rootJson = {
     version: whole.version,
     parts: whole.parts,
