@@ -95,9 +95,9 @@ order by popularity desc limit 10`,
   },
   {
     label: "Drawing the shape of Canada",
-    caption: "`outline()` returns GeoJSON of the shape of a place, which can be rendered on the map as the special column `shape`.",
+    caption: "`outline()` returns GeoJSON of the shape of a place, which can be rendered on the map.",
     shows: "map",
-    sql: `select outline('Canada') as shape`,
+    sql: `select outline('Canada')`,
   },
   {
     label: "how many homes are within 500 m of each ION station",
