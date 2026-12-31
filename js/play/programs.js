@@ -74,32 +74,6 @@ while (true) {
   await map(parks)
 }
 ` },
-  { name: "Which is there more of?", code: `// Two things on the map of your town: which is there more of?
-const town = await ask("Which town?", "Kitchener")
-const KEY = "amenity"   // or "shop", "leisure", "natural", …
-
-const counts = (await sql\`
-  select tags->>\${KEY} as what, count(*) as n
-  from pois
-  where has_tag(tags, \${KEY}) and within(geom, \${town})
-  group by 1\`).filter(c => c.n >= 3)
-
-let streak = 0
-while (true) {
-  const a = random(counts)
-  const b = random(counts.filter(c => c.n !== a.n))
-  const name = c => c.what.replaceAll("_", " ")
-
-  say(\`In \${town}, are there more…\`)
-  const guess = await ask("", [name(a), name(b)])
-  const more = a.n > b.n ? a : b
-  say(\`\${name(a)}: \${a.n}. \${name(b)}: \${b.n}.\`)
-  if (guess !== name(more)) break
-  streak++
-  say(\`Yes! That's \${streak} in a row.\`)
-}
-say(\`Nope. You got \${streak} in a row.\`)
-` },
   { name: "Mappers: shops not edited in years", code: `// Shops by when they were last edited: red is longest ago.
 // (Old isn't wrong. It's a reason to walk past and look.)
 const town = await ask("Which town?", "Kitchener")
