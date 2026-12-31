@@ -525,10 +525,9 @@ from pois p, json_each(p.tags) t
 where p.name = 'Kitchener City Hall' and within(p.geom, 'Kitchener')`,
   },
   {
-    label: "Kitchener in a grid: which spots have a supermarket, a pharmacy and a school within 800 m",
-    caption: "A 15-minute neighbourhood map: a 400 m grid (`with recursive`), and each cell's `nearest()` of each kind. Green has all three within a walk; red, none. It takes ten seconds or so.",
+    label: "Kitchener in a grid: which spots have a school, a grocery store, a café, a pub and a park within 800 m",
+    caption: "A 15-minute neighbourhood map: a 400 m grid (`with recursive`), and each cell's `nearest()` of each kind. Green has all five within a walk; red, none. It takes ten seconds or so.",
     shows: "map",
-    budget: 20,
     sql: `with recursive
   -- The place, the grid's cell and the walk, in metres.
   p(place, metres, walk) as (select 'Kitchener', 400, 800),
@@ -547,18 +546,21 @@ where p.name = 'Kitchener City Hall' and within(p.geom, 'Kitchener')`,
   ),
   near as (
     select x, y, dx, dy,
-      coalesce(a.distance < walk, 0) + coalesce(b.distance < walk, 0) + coalesce(c.distance < walk, 0) as has
+      coalesce(a.distance < walk, 0) + coalesce(b.distance < walk, 0) + coalesce(c.distance < walk, 0)
+        + coalesce(d.distance < walk, 0) + coalesce(e.distance < walk, 0) as has
     from grid g
-    left join nearest('shop=supermarket', g.geom) a
-    left join nearest('amenity=pharmacy', g.geom) b
-    left join nearest('amenity=school', g.geom) c
+    left join nearest('amenity=school', g.geom) a
+    left join nearest('shop=supermarket', g.geom) b
+    left join nearest('amenity=cafe', g.geom) c
+    left join nearest('amenity=pub', g.geom) d
+    left join nearest('leisure=park', g.geom) e
   )
-select has as of_3,
+select has as of_5,
   json_object('type', 'Polygon', 'coordinates', json_array(json_array(
     json_array(x - dx / 2, y - dy / 2), json_array(x + dx / 2, y - dy / 2), json_array(x + dx / 2, y + dy / 2),
     json_array(x - dx / 2, y + dy / 2), json_array(x - dx / 2, y - dy / 2)))) as shape,
-  case has when 3 then 'all three' when 2 then 'two' when 1 then 'one' else 'none' end as layer,
-  case has when 3 then '#15803d' when 2 then '#86efac' when 1 then '#fbbf24' else '#dc2626' end as color,
+  case when has = 5 then 'all five' when has >= 3 then 'three or four' when has >= 1 then 'one or two' else 'none' end as layer,
+  case when has = 5 then '#15803d' when has >= 3 then '#86efac' when has >= 1 then '#fbbf24' else '#dc2626' end as color,
   0.5 as opacity
 from near`,
   },
