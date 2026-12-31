@@ -131,6 +131,10 @@ try {
   }
   // (Each says something of what's changed, but the last and one of a feature or two.)
   assert.ok(stale >= all.length - 4, `${stale} of ${all.length} differ without the layer`);
+  // (How recent it is: as latest.json says; not said of a layer by itself.)
+  const when = (...args) => JSON.parse(ask("select osm_timestamp t, osm_revision r from meta", "--cut", old, ...args));
+  assert.deepEqual(when("--latest", pub), { t: "2026-12-31T19:00:00.000Z", r: null });
+  assert.ok(!when("--latest", over).t);
   assert.throws(() => ask("select shared_node_count('w3', 'w6') n", "--cut", old, "--latest", over), /not with --latest yet/);
   console.log(`${all.length} answers with --latest are a full build's, of one layer and of two; ${stale} aren't without it`);
 } finally {

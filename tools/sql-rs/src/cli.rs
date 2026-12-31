@@ -115,23 +115,24 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
     a_thread_a_core();
     let t = Instant::now();
     // (latest.json: which build they're over, and them. Else each is a layer.)
-    let (mut layers, mut over) = (Vec::new(), None);
+    let (mut layers, mut over, mut to) = (Vec::new(), None, None);
     for dir in &latest {
         let Ok(b) = std::fs::read(format!("{dir}/latest.json")) else {
             layers.push(Layer { host: Arc::new(Cut::open(dir)?), has: true, old: None });
+            to = None;
             continue;
         };
         let said: Said = serde_json::from_slice(&b).map_err(|e| format!("{dir}/latest.json: {e}"))?;
         for l in said.layers {
             layers.push(Layer { host: Arc::new(Cut::layer(&format!("{dir}/{}", l.name))), has: l.has, old: Some(l.old) });
         }
-        over = Some([said.build, said.names]);
+        (over, to) = (Some([said.build, said.names]), Some(said.to));
     }
     let host: Arc<dyn Host> = match cut {
         Some(dir) => Arc::new(Cut::open(&dir)?),
         None => Arc::new(Live::open((budget * 1048576.0) as u64, (keep * 1048576.0) as u64, over)?),
     };
-    let mut s = Session { engine: Sql::open_with(host.clone(), layers)?, host, params, format, was: None };
+    let mut s = Session { engine: Sql::open_with(host.clone(), layers, to)?, host, params, format, was: None };
     if prompt {
         // (Kept whatever --cache says: it's the person's, not the map data's.)
         return prompt::run(s, crate::live::state_dir().map(|d| d.join("history")));

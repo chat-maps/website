@@ -50,7 +50,8 @@ enum Said {
     Text(Option<String>),
     Int(Option<i64>),
 }
-fn row(d: &Data) -> [Said; 9] {
+fn row(e: &'static Engine) -> Res<[Said; 9]> {
+    let d: &Data = e.data()?;
     let (source, built, cut, bbox) = d.about();
     let place = |f: fn(&Place) -> &String| cut.and_then(|c| c.place.as_ref()).map(|p| f(p).clone());
     // (A cut's build is the one it's of, by its URL.)
@@ -58,9 +59,14 @@ fn row(d: &Data) -> [Said; 9] {
         Some(c) => c.of.as_ref().map(|u| u.trim_end_matches('/').rsplit('/').next().unwrap_or(u).to_string()),
         None => d.host.build(),
     };
-    [
-        Said::Text(source.timestamp.clone()),
-        Said::Int(source.revision),
+    // (With layers over it: as recent as they are, which no day's revision is. A build's time has thousandths.)
+    let (time, revision) = match e.late.get() {
+        Some(l) => (l.to.as_ref().map(|t| if t.contains('.') { t.clone() } else { t.replace('Z', ".000Z") }), None),
+        None => (source.timestamp.clone(), source.revision),
+    };
+    Ok([
+        Said::Text(time),
+        Said::Int(revision),
         Said::Text(build),
         Said::Text(built.commit.clone()),
         Said::Text(Some(d.format.clone())),
@@ -68,7 +74,7 @@ fn row(d: &Data) -> [Said; 9] {
         Said::Text(place(|p| &p.osm)),
         Said::Text(bbox.map(|b| b.map(|v| v.to_string()).join(","))),
         Said::Text(cut.and_then(|c| c.made.clone())),
-    ]
+    ])
 }
 
 #[derive(Clone, Copy)]
@@ -104,7 +110,7 @@ impl crate::vtab::Table for Meta {
         1
     }
     unsafe fn column(self, e: &'static Engine, _: &mut bool, ctx: Ctx, col: c_int) -> Res<()> {
-        match &row(e.data()?)[col as usize] {
+        match &row(e)?[col as usize] {
             Said::Text(s) => result_said(ctx, s.as_deref().unwrap_or("")),
             Said::Int(Some(n)) => ffi::sqlite3_result_int64(ctx, *n),
             Said::Int(None) => ffi::sqlite3_result_null(ctx),

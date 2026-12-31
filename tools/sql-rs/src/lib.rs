@@ -124,10 +124,10 @@ fn only_given(sql: &str) -> bool {
 
 impl Sql {
     pub fn open(host: std::sync::Arc<dyn host::Host>) -> Res<Sql> {
-        Sql::open_with(host, Vec::new())
+        Sql::open_with(host, Vec::new(), None)
     }
-    /// With layers over it, of what's changed since (latest.rs).
-    pub fn open_with(host: std::sync::Arc<dyn host::Host>, layers: Vec<latest::Layer>) -> Res<Sql> {
+    /// With layers over it, of what's changed since (latest.rs), up to a time if that's known.
+    pub fn open_with(host: std::sync::Arc<dyn host::Host>, layers: Vec<latest::Layer>, to: Option<String>) -> Res<Sql> {
         let db = match tempspace::vfs() {
             Some(v) => rusqlite::Connection::open_in_memory_with_flags_and_vfs(rusqlite::OpenFlags::default(), v),
             None => rusqlite::Connection::open_in_memory(),
@@ -138,7 +138,7 @@ impl Sql {
         // (For the process's life: SQLite holds it by its address.)
         let engine: &'static table::Engine = Box::leak(Box::new(table::Engine::new(host.clone())));
         if !layers.is_empty() {
-            latest::Late::put(engine, layers);
+            latest::Late::put(engine, layers, to);
         }
         table::add(&db, engine)?;
         Ok(Sql(db, host, engine, Default::default()))
