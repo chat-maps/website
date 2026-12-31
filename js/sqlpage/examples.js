@@ -227,7 +227,7 @@ where tags ->> 'amenity' = 'cafe' and tags ->> 'outdoor_seating' = 'yes'
   },
   {
     label: "dead ends in Waterloo",
-    caption: "Roads that meet have the same point in their shapes. A point that's on only one road is a dead end.",
+    caption: "Roads that meet have the same point in their shapes. A road end that's on only one road is a dead end.",
     shows: "map",
     budget: 20,
     params: { ":city": "Waterloo, Ontario" },
