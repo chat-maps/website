@@ -4,6 +4,8 @@
 // rest is the root, with each top ref's first and last kind names (which keys a query
 // reads, js/goblin/kinds.js kindKeysFor, says which pieces): kinds.root.bin, packed
 // too (js/goblin/kindsroot.js, #584).
+// And for readers that can (tools/sql-rs kinds.rs, #1512), the same split: the kinds' names
+// apart, and the summaries by key (kindssplit.mjs), the root saying where (`split`).
 // kinds.json stays, for older readers. In place, its index.json's `kinds` given `root`.
 // A copy without kind names (before version 3) is left as it is.
 //   node tools/goblin/kindspieces.mjs GOBLIN_DIR
@@ -11,6 +13,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { readIndex, writeIndex } from "./indexfile.mjs";
 import { packSync } from "./pack.mjs";
 import { encodeRoot } from "../../js/goblin/kindsroot.js";
+import { splitOf } from "./kindssplit.mjs";
 
 /** A by-kind copy's kinds.json (in `dir`, version 3) in pieces: kinds.pieces.bin and
  *  kinds.root.bin written beside it. { root, pieces, bytes, rootBytes, whole }. */
@@ -24,12 +27,17 @@ export function writePieces(dir, indexFile = "kinds.json") {
   });
   const file = "kinds.pieces.bin";
   writeFileSync(`${dir}/${file}`, Buffer.concat(bufs));
+  // (The split, #1512.)
+  const { names, sums, split } = splitOf(kinds, refs.map((r) => r[3]));
+  writeFileSync(`${dir}/${split.names}`, names);
+  writeFileSync(`${dir}/${split.sums}`, sums);
   const rootJson = {
     version: whole.version,
     parts: whole.parts,
     ...(whole.keys && { keys: whole.keys }),
     ...(whole.covers && { covers: whole.covers }),
     file,
+    split,
     count: kinds.length,
     refs: refs.map((r) => [...r.slice(0, 3), null, ...r.slice(4)]),
     ends: refs.map((r) => [kinds[r[8][0]], kinds[r[8][1]]]),

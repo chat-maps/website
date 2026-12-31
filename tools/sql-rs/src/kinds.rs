@@ -32,7 +32,31 @@ struct Said {
     /// The huge shapes of the refs that are blocks themselves (a small cut's), by the ref's place.
     #[serde(default)]
     big: HashMap<usize, Value>,
+    /// The pieces split (tools/goblin/kindssplit.mjs, #1512): the kinds' names, `every` a
+    /// piece, and the summaries by key. (Where each piece is: after the root's own.)
+    split: Option<SplitSaid>,
+    #[serde(default)]
+    count: u64,
 }
+#[derive(Deserialize)]
+struct SplitSaid {
+    names: String,
+    sums: String,
+    every: u64,
+}
+/// The split's pieces: where each is, and which names are where.
+struct Split {
+    names: String,
+    sums: String,
+    every: u64,
+    name_at: Vec<(u64, u64)>,
+    bucket_at: Vec<(u64, u64)>,
+    rest_at: (u64, u64),
+    /// The top refs' first and last names and their places among the names, in order.
+    anchors: Vec<(String, u64)>,
+}
+/// What the top refs have of a key, by their place: their values (None: some value not named).
+type Has = HashMap<u32, Vec<Option<String>>>;
 pub struct Root {
     said: Said,
     pub starts: Vec<u64>,
@@ -41,6 +65,10 @@ pub struct Root {
     pieces: Vec<(u64, u64)>,
     /// Pieces read already, parsed: each nearest() of a grid's cells asks again.
     parsed: std::sync::Mutex<HashMap<usize, Piece>>,
+    /// And the split (#1512), and its pieces parsed: names', buckets' (usize::MAX: the rest's).
+    split: Option<Split>,
+    names: std::sync::Mutex<HashMap<usize, std::sync::Arc<Vec<String>>>>,
+    sums: std::sync::Mutex<HashMap<usize, std::sync::Arc<HashMap<String, Has>>>>,
 }
 /// A root ref's piece, parsed: its rows' summary, and its kinds' names.
 type Piece = std::sync::Arc<(Value, Vec<String>)>;
@@ -114,7 +142,20 @@ impl Root {
         }).collect::<Res<Vec<_>>>()?;
         let mut at = 0;
         let pieces = (0..r.u()?).map(|_| { let n = r.u()?; at += n; Ok((at - n, n)) }).collect::<Res<_>>()?;
-        Ok(Root { said, starts, refs, pieces, parsed: Default::default() })
+        let split = match &said.split {
+            None => None,
+            Some(s) => {
+                let mut list = |at: &mut u64| -> Res<Vec<(u64, u64)>> { (0..r.u()?).map(|_| { let n = r.u()?; *at += n; Ok((*at - n, n)) }).collect() };
+                let (mut a, mut b) = (0, 0);
+                let (name_at, bucket_at) = (list(&mut a)?, list(&mut b)?);
+                let n = r.u()?;
+                let mut anchors: Vec<(String, u64)> = said.ends.iter().zip(&refs).flat_map(|((x, y), r)| { let (lo, hi) = r.names.unwrap_or_default(); [(x.clone(), lo), (y.clone(), hi)] }).collect();
+                anchors.sort_unstable_by_key(|a| a.1);
+                anchors.dedup();
+                Some(Split { names: s.names.clone(), sums: s.sums.clone(), every: s.every.max(1), name_at, bucket_at, rest_at: (b, n), anchors })
+            }
+        };
+        Ok(Root { said, starts, refs, pieces, parsed: Default::default(), split, names: Default::default(), sums: Default::default() })
     }
 
     /// Whether it has every record with a tag, whatever its theme (js/goblin/kinds.js coveredBy).
@@ -133,13 +174,37 @@ impl Root {
         let (from, to) = (format!("{}=", t.key), format!("{}>", t.key));
         (0..self.refs.len()).filter(|&i| area.meets(&self.refs[i].bbox) && self.said.ends.get(i).is_none_or(|(a, b)| *a < to && *b >= from)).collect()
     }
-    /// The pieces `refs` reads: where each starts, and its length.
+    /// The pieces `refs` reads: where each starts, and its length. (Split: of its names'.)
     pub fn picked(&self, t: &Tag, area: &Area) -> Vec<(u64, u64)> {
-        self.pick(t, area).into_iter().map(|i| self.pieces[i]).collect()
+        match &self.split {
+            Some(s) => self.name_pieces(t).into_iter().map(|i| s.name_at[i]).collect(),
+            None => self.pick(t, area).into_iter().map(|i| self.pieces[i]).collect(),
+        }
+    }
+    /// How many of the root's refs may have a tag in the area.
+    pub fn picks(&self, t: &Tag, area: &Area) -> usize {
+        self.pick(t, area).len()
+    }
+    /// Split: the pieces of names a tag's are in: its own value's, or every one of its key's.
+    /// (From the top refs' names whose places are known: the last at or before, to the first after.)
+    fn name_pieces(&self, t: &Tag) -> Vec<usize> {
+        let Some(s) = &self.split else { return Vec::new() };
+        let (from, to) = match &t.want {
+            Want::Is(v) => { let n = format!("{}={v}", t.key); (n.clone(), n) }
+            _ => (format!("{}=", t.key), format!("{}>", t.key)),
+        };
+        let a = s.anchors.partition_point(|x| x.0 <= from);
+        let lo = if a == 0 { 0 } else { s.anchors[a - 1].1 };
+        let b = s.anchors.partition_point(|x| x.0 <= to);
+        let hi = s.anchors.get(b).map_or(self.said.count.max(1) - 1, |x| x.1.saturating_sub(1)).max(lo);
+        ((lo / s.every) as usize..=((hi / s.every) as usize).min(s.name_at.len().saturating_sub(1))).collect()
     }
     /// Of each (a tag, and it with the others asked for), the root's refs in the area with its
     /// kinds, and those kinds' places among the root's names.
     pub fn refs(&self, each: &[(&Tag, &[Tag])], area: &Area, read: impl Fn(&[host::Want]) -> Res<Vec<Vec<u8>>>) -> Res<Vec<(Vec<Ref>, Vec<u64>)>> {
+        if let Some(s) = &self.split {
+            return self.refs_split(s, each, area, read);
+        }
         let picks: Vec<Vec<usize>> = each.iter().map(|e| self.pick(e.0, area)).collect();
         let mut all = picks.concat();
         all.sort_unstable();
@@ -167,6 +232,74 @@ impl Root {
             (of.into_iter().filter(|(r, (s, _))| r.here(&kinds, area) && summed(s, tags)).map(|(r, _)| r.clone()).collect(), kinds)
         }).collect())
     }
+    /// refs, split (#1512): the names of a tag's own pieces, and of the summaries only the
+    /// other tags' keys' (tags: it among them), read together, each once.
+    fn refs_split(&self, s: &Split, each: &[(&Tag, &[Tag])], area: &Area, read: impl Fn(&[host::Want]) -> Res<Vec<Vec<u8>>>) -> Res<Vec<(Vec<Ref>, Vec<u64>)>> {
+        const REST: usize = usize::MAX;
+        let picks: Vec<Vec<usize>> = each.iter().map(|e| self.pick(e.0, area)).collect();
+        let others = |(t, tags): &(&Tag, &[Tag])| tags.iter().filter(|x| x != t).cloned().collect::<Vec<Tag>>();
+        let mut names: Vec<usize> = each.iter().flat_map(|e| self.name_pieces(e.0)).collect();
+        let mut sums: Vec<usize> = each.iter().flat_map(|e| others(e).into_iter().map(|x| bucket_of(&x.key, s.bucket_at.len())).collect::<Vec<_>>()).collect();
+        if !sums.is_empty() {
+            sums.push(REST);
+        }
+        for l in [&mut names, &mut sums] {
+            l.sort_unstable();
+            l.dedup();
+        }
+        {
+            let (n, m) = (self.names.lock().unwrap(), self.sums.lock().unwrap());
+            names.retain(|i| !n.contains_key(i));
+            sums.retain(|i| !m.contains_key(i));
+        }
+        let at = |i: usize| if i == REST { s.rest_at } else { s.bucket_at[i] };
+        let want: Vec<_> = names.iter().map(|&i| host::Want { file: s.names.clone(), at: s.name_at[i].0, n: Some(s.name_at[i].1 as usize) })
+            .chain(sums.iter().map(|&i| host::Want { file: s.sums.clone(), at: at(i).0, n: Some(at(i).1 as usize) })).collect();
+        // (Asked even with none to read: it may read the edits' top with them, tiles.rs refs.)
+        let got = read(&want)?;
+        let text = |b: &[u8], f: &str| String::from_utf8(b.to_vec()).map_err(|e| format!("{f}: {e}"));
+        let parsed_names = names.iter().zip(&got).map(|(&i, b)| Ok((i, std::sync::Arc::new(text(b, &s.names)?.split('\n').map(String::from).collect::<Vec<_>>())))).collect::<Res<Vec<_>>>()?;
+        let parsed_sums = sums.iter().zip(&got[names.len()..]).map(|(&i, b)| Ok((i, std::sync::Arc::new(sums_of(b, i == REST).map_err(|e| format!("{}: {e}", s.sums))?)))).collect::<Res<Vec<_>>>()?;
+        let (mut n, mut m) = (self.names.lock().unwrap(), self.sums.lock().unwrap());
+        n.extend(parsed_names);
+        m.extend(parsed_sums);
+        Ok(each.iter().zip(picks).map(|(e, pick)| {
+            let (t, others) = (e.0, others(e));
+            let from = format!("{}=", t.key);
+            let mut kinds: Vec<u64> = self.name_pieces(t).into_iter().flat_map(|p| (p as u64 * s.every..).zip(n[&p].iter())).filter(|(_, k)| k.strip_prefix(&from).is_some_and(|v| t.fits(v))).map(|(i, _)| i).collect();
+            kinds.sort_unstable();
+            kinds.dedup();
+            // (Each other tag: a value of it that fits, in what the ref has of its key, else of the rest.)
+            let has = |i: usize, x: &Tag| {
+                let of = m.get(&bucket_of(&x.key, s.bucket_at.len())).and_then(|b| b.get(&x.key)).and_then(|h| h.get(&(i as u32)));
+                of.or_else(|| m.get(&REST).and_then(|b| b.get("")).and_then(|h| h.get(&(i as u32)))).is_some_and(|vs| vs.iter().any(|v| v.as_ref().is_none_or(|v| x.fits(v))))
+            };
+            (pick.into_iter().filter(|&i| self.refs[i].here(&kinds, area) && others.iter().all(|x| has(i, x))).map(|i| self.refs[i].clone()).collect(), kinds)
+        }).collect())
+    }
+}
+/// A key's bucket of n (tools/goblin/kindssplit.mjs bucketOf): its FNV-1a hash mod n.
+fn bucket_of(key: &str, n: usize) -> usize {
+    let h = key.bytes().fold(0x811c9dc5u32, |h, b| (h ^ b as u32).wrapping_mul(0x01000193));
+    (h as usize) % n.max(1)
+}
+/// A piece of the split's summaries (kindssplit.mjs): a bucket's, by key, or the rest's (its key "").
+fn sums_of(raw: &[u8], rest: bool) -> Res<HashMap<String, Has>> {
+    let mut r = Bin(raw);
+    let list = |r: &mut Bin| -> Res<Has> {
+        let values = (0..r.u()?).map(|_| r.str().map(String::from)).collect::<Res<Vec<_>>>()?;
+        let (mut out, mut last) = (Has::new(), 0u64);
+        for _ in 0..r.u()? {
+            last += r.u()?;
+            let vs = (0..r.u()?).map(|_| Ok(match r.u()? { 0 => None, k => Some(values.get(k as usize - 1).ok_or("a value past the piece's")?.clone()) })).collect::<Res<Vec<_>>>()?;
+            out.insert(last as u32, vs);
+        }
+        Ok(out)
+    };
+    if rest {
+        return Ok(HashMap::from([(String::new(), list(&mut r)?)]));
+    }
+    (0..r.u()?).map(|_| { let k = r.str()?.to_string(); Ok((k, list(&mut r)?)) }).collect()
 }
 #[derive(Deserialize)]
 pub struct Keys {
@@ -398,6 +531,12 @@ fn summed(summary: &Value, tags: &[Tag]) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_keys_bucket_as_kindssplit_has_it() {
+        // (tools/goblin/kindssplit.mjs bucketOf's, for the same.)
+        assert_eq!((super::bucket_of("cuisine", 307), super::bucket_of("addr:city", 307), super::bucket_of("é", 7)), (116, 208, 2));
+    }
+
     use super::*;
 
     /// A list's refs, by their place, kinds and tags; what a ref needn't say, said or not.
