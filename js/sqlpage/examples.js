@@ -108,11 +108,11 @@ from pois
 where name match 'public library' and within(geom, 'Region of Waterloo')`,
   },
   {
-    label: "the best-known Waterloos",
+    label: "the best-known Perths",
     shows: "map",
     sql: `select name, osm_summary(tags) as kind, popularity, area(shape) as size_m2, lon, lat
 from pois
-where name = 'Waterloo'
+where name = 'Perth' and tags ->> 'place' is not null
 order by popularity desc limit 10`,
   },
   {

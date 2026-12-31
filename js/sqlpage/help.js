@@ -223,7 +223,7 @@ const GUIDES = {
   names: {
     title: "By name",
     lede: "Features can be efficiently queried by name using <code>match</code> or <code>=</code>.",
-    examples: ["a name", "the best-known Waterloos", "any five Tim Hortons", "Kitchener's Tim Hortons, the slow way", "Kitchener's Tim Hortons, the quick way", "Canadian Tire in Ontario, by kind"],
+    examples: ["a name", "the best-known Perths", "any five Tim Hortons", "Kitchener's Tim Hortons, the slow way", "Kitchener's Tim Hortons, the quick way", "Canadian Tire in Ontario, by kind"],
   },
   addresses: {
     title: "By address",
