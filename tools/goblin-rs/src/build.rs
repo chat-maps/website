@@ -45,6 +45,8 @@ pub struct Ctx<'a> {
     pub points: PointCache,
     tag: fn(&str) -> bool,
     pub ours: HashSet<u32>,
+    /// ONLY=file (goblin-rs layer's OUT.gob.only, #640): the only features to write; the others are there to be seen beside them.
+    pub only: Option<HashSet<u64>>,
     pub extra: Mutex<HashSet<u32>>,
     pub extra_max: usize,
     /// Decoded tiles, shared by the threads.
@@ -105,6 +107,7 @@ impl<'a> Ctx<'a> {
             points,
             tag,
             ours: tips.iter().copied().collect(),
+            only: std::env::var("ONLY").ok().filter(|p| !p.is_empty()).map(|p| std::fs::read(&p).unwrap_or_else(|e| panic!("ONLY={p}: {e}")).chunks_exact(8).map(|b| u64::from_le_bytes(b.try_into().unwrap())).collect()),
             extra: Mutex::new(HashSet::new()),
             extra_max,
             tiles,
@@ -1607,6 +1610,9 @@ pub fn tile_records(ctx: &Ctx, stats: &Stats, tip: u32, clean: &dyn Fn(&crate::t
         let Some(tags) = clean(&raw) else { continue };
         let ty = tile.type_of(i);
         let id = tile.ids[i];
+        if ctx.only.as_ref().is_some_and(|o| !o.contains(&((ty as u64) << 60 | id))) {
+            continue;
+        }
         let mut rec = Rec::new(TYPES[ty as usize], id, tags);
         if ty == NODE {
             let Some((x, y)) = tile.node_xy(i) else { continue };
