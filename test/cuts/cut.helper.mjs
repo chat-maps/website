@@ -54,8 +54,8 @@ function outlineFiles({ osm, name, geometry }) {
   [0, 1].forEach((i) => { node.writeDoubleLE(Math.min(...pts.map((p) => p[i])), 8 * i); node.writeDoubleLE(Math.max(...pts.map((p) => p[i])), 16 + 8 * i); });
   const fgb = Buffer.concat([flat.subarray(0, header), node, flat.subarray(header)]);
   const idx = Buffer.from([osm, header + 44, fgb.length - header - 44].join("\t") + "\n");
-  const said = { version: "1", fgb: "boundaries-1.fgb", idx: "boundaries-1.idx", headerBytes: header, featuresStart: header + 40, count: 1, idxBytes: idx.length, pages: [[osm, 0]] };
-  return { "boundaries.json": Buffer.from(JSON.stringify(said)), "boundaries-1.fgb": fgb, "boundaries-1.idx": idx };
+  const said = { version: "1", fgb: "boundaries-1.fgb", idx: "boundaries-1.idx", headerBytes: header, featuresStart: header + 40, count: 1, idxBytes: idx.length, pages: [[osm, 0]], pieces: [header + 44] };
+  return { "boundaries.json": Buffer.from(JSON.stringify(said)), "boundaries-1.fgb": fgb, "boundaries-1.idx": idx, "boundaries-1.0.bin": fgb.subarray(header + 44) };
 }
 
 /** The build in `out`, served, and furfle to cut it: { cut(where, folder, …options), asked, close }.

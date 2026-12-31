@@ -128,6 +128,9 @@ pub fn whole(h: &dyn Host, osm: &str) -> Res<Option<(Shape, String, String, Vec<
         idx: String,
         idx_bytes: u64,
         pages: Vec<(String, u64)>,
+        /// Where each piece of the file starts: small enough for Cloudflare to cache, as the file isn't.
+        #[serde(default)]
+        pieces: Vec<u64>,
     }
     let b: Pointer = serde_json::from_slice(&h.read("boundaries/boundaries.json", 0, None)?).map_err(|e| format!("boundaries.json: {e}"))?;
     let Some(i) = b.pages.partition_point(|p| p.0.as_str() <= osm).checked_sub(1) else { return Ok(None) };
@@ -136,8 +139,11 @@ pub fn whole(h: &dyn Host, osm: &str) -> Res<Option<(Shape, String, String, Vec<
     let page = h.read(&format!("boundaries/{}", b.idx), from, Some((to - from) as usize)).map_err(|e| absent(e, osm))?;
     let page = String::from_utf8_lossy(&page);
     let Some(line) = page.lines().map(|l| l.split('\t').collect::<Vec<_>>()).find(|l| l[0] == osm && l.len() > 2) else { return Ok(None) };
-    let (at, n) = (line[1].parse().map_err(|_| "boundary index")?, line[2].parse().map_err(|_| "boundary index")?);
-    let f = h.read(&format!("boundaries/{}", b.fgb), at, Some(n)).map_err(|e| absent(e, osm))?;
+    let (at, n): (u64, usize) = (line[1].parse().map_err(|_| "boundary index")?, line[2].parse().map_err(|_| "boundary index")?);
+    // (A cut has the file itself. No outline is split between pieces.)
+    let piece = b.pieces.partition_point(|&p| p <= at).checked_sub(1).filter(|_| !h.local());
+    let (file, at) = piece.map_or((b.fgb.clone(), at), |k| (format!("{}.{k}.bin", b.fgb.trim_end_matches(".fgb")), at - b.pieces[k]));
+    let f = h.read(&format!("boundaries/{file}"), at, Some(n)).map_err(|e| absent(e, osm))?;
     Table::feature(&f).map(Some).ok_or_else(|| format!("the boundary file: {osm} doesn't read"))
 }
 
@@ -310,5 +316,57 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// An outline from its piece, the same as from the file; a cut's, from the file it has.
+    #[test]
+    fn an_outline_is_read_from_its_piece() {
+        struct Files(bool, std::sync::Mutex<Vec<String>>);
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../test/fixtures/boundaries-sample.");
+        let file = |ext: &str| std::fs::read(format!("{dir}{ext}")).unwrap();
+        let mut said: serde_json::Value = serde_json::from_slice(&file("json")).unwrap();
+        let name = said["fgb"].as_str().unwrap().trim_end_matches(".fgb").to_string();
+        let mut starts: Vec<u64> = String::from_utf8(file("idx")).unwrap().lines().filter_map(|l| l.split('\t').nth(1)?.parse().ok()).collect();
+        starts.sort_unstable();
+        starts.dedup();
+        // (Two to a piece.)
+        let pieces: Vec<u64> = starts.iter().copied().step_by(2).collect();
+        assert!(pieces.len() > 2);
+        impl Host for Files {
+            fn read_all(&self, want: &[crate::host::Want]) -> Res<Vec<Vec<u8>>> {
+                let dir = std::env::temp_dir().join(format!("furfle-pieces-test-{}", std::process::id()));
+                want.iter().map(|w| {
+                    self.1.lock().unwrap().push(w.file.clone());
+                    let b = std::fs::read(dir.join(w.file.trim_start_matches("boundaries/"))).map_err(|e| format!("{}: {e}", w.file))?;
+                    Ok(w.n.map_or(b.clone(), |n| b[w.at as usize..w.at as usize + n].to_vec()))
+                }).collect()
+            }
+            fn local(&self) -> bool {
+                self.0
+            }
+        }
+        let out = std::env::temp_dir().join(format!("furfle-pieces-test-{}", std::process::id()));
+        std::fs::create_dir_all(&out).unwrap();
+        let fgb = file("fgb");
+        for (k, &p) in pieces.iter().enumerate() {
+            let end = pieces.get(k + 1).map_or(fgb.len(), |&e| e as usize);
+            std::fs::write(out.join(format!("{name}.{k}.bin")), &fgb[p as usize..end]).unwrap();
+        }
+        std::fs::write(out.join(format!("{name}.fgb")), &fgb).unwrap();
+        std::fs::write(out.join(said["idx"].as_str().unwrap()), file("idx")).unwrap();
+        said["pieces"] = serde_json::json!(pieces);
+        std::fs::write(out.join("boundaries.json"), said.to_string()).unwrap();
+        let (live, cut) = (Files(false, Default::default()), Files(true, Default::default()));
+        let mut n = 0;
+        for l in String::from_utf8(file("idx")).unwrap().lines() {
+            let id = l.split('\t').next().unwrap();
+            let (a, b) = (whole(&live, id).unwrap().unwrap(), whole(&cut, id).unwrap().unwrap());
+            assert_eq!((format!("{:?}", a.0), &a.1, &a.2, &a.3), (format!("{:?}", b.0), &b.1, &b.2, &b.3));
+            n += 1;
+        }
+        std::fs::remove_dir_all(out).unwrap();
+        assert!(n > 4);
+        assert!(!live.1.lock().unwrap().iter().any(|f| f.ends_with(".fgb")));
+        assert!(!cut.1.lock().unwrap().iter().any(|f| f.ends_with(".bin")));
     }
 }

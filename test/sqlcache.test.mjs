@@ -112,6 +112,23 @@ test("sql cache: the pointers asked for by their ETag; what they no longer name,
   db.close();
 }));
 
+test("sql cache: the boundary file's pieces kept, until the pointer names another build", inTemp(async (file) => {
+  const V = "boundaries/boundaries-0123456789abcdef", W = "boundaries/boundaries-fedcba9876543210", B = "boundaries/boundaries.json";
+  const said = (v, etag) => ({ bytes: new TextEncoder().encode(JSON.stringify({ fgb: `${v.slice(11)}.fgb`, pieces: [0] })), etag });
+  const files = { [B]: said(V, '"1"'), [`${V}.0.bin`]: body, [`${V}.12.bin`]: body, [`${W}.0.bin`]: body };
+  const s = served(files), f = open(s, file);
+  for (const n of [0, 12]) { await get(f, `${V}.${n}.bin`, 10, 99); assert.equal((await get(f, `${V}.${n}.bin`, 10, 99)).kept, true); }
+  await get(f, B); // (asked for the first time: the pieces are its build's)
+  for (const n of [0, 12]) assert.equal((await get(f, `${V}.${n}.bin`, 10, 99)).kept, true);
+  const db = new DatabaseSync(file);
+  db.exec("update files set checked = checked - 4000 where path like '%.json'");
+  db.close();
+  files[B] = said(W, '"2"');
+  const g = open(s, file);
+  await get(g, B);
+  for (const n of [0, 12]) assert.equal(g.kept(`${SITE}/${V}.${n}.bin`, { headers: { Range: "bytes=10-99" } }), false);
+}));
+
 test("sql cache: builds that aren't live deleted (b1, not b10); none when it isn't said", inTemp(async (file) => {
   const s = served({ [P]: body, "goblin/b10/x": body, "places/places-aaaaaaaaaaaa.bin": body });
   const f = open(s, file);
