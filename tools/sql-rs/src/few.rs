@@ -146,7 +146,7 @@ impl Few {
                     let Some(Left::Tile(t)) = w.left.pop_front() else { unreachable!() };
                     tiles.push(*t);
                 }
-                d.parts_of(&tiles, &w.tags, &self.area)?.into_par_iter().map(|(_, bigs, raw, src, at)| rows_of(&raw, (src, at), &w.tags, &bigs, &self.area.bbox, &self.points, false, &d.hide)).collect()
+                d.parts_of(&tiles, &w.tags, &self.area)?.into_par_iter().map(|(_, bigs, raw, src, at)| Ok(rows_of(&raw, (src, at), &w.tags, &bigs, &self.area.bbox, &self.points, false, &d.hide.at(at)?))).collect::<Res<_>>()?
             }
             Left::Pieces(mut list) => {
                 // (A few pieces' tiles, ahead of the rest of the pieces.)

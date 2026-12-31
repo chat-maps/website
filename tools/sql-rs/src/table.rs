@@ -1800,8 +1800,9 @@ impl crate::vtab::Table for Pois {
         // (Or by popularity, of one name: the index says each one's, #1483.)
         let popular = order & !TESTED == 1 && by_name.as_ref().is_some_and(|ns| ns.len() == 1) && asked.clone().each().len() == 1;
         if let Some(ns) = by_name.filter(|_| id.is_none() && reach.is_none() && near.is_none() && (order & !TESTED == 0 || popular)) {
-            // (Its name and osm only, and of every one: the index's rows say them.)
-            if bare && !popular && asked.none() && b.0.is_none() && place.is_none() {
+            // (Its name and osm only, and of every one: the index's rows say them. Not with a layer over
+            // it: what that replaces is known by its block.)
+            if e.late.get().is_none() && bare && !popular && asked.none() && b.0.is_none() && place.is_none() {
                 let mut all: Option<Vec<(Arc<str>, u8, i64)>> = Some(Vec::new());
                 for (n, is_like) in &ns {
                     match e.named_bare(n, *is_like).map_err(|err| c.advise(e, err))? {
@@ -1811,8 +1812,7 @@ impl crate::vtab::Table for Pois {
                 }
                 if let Some(mut rows) = all {
                     let mut seen = rustc_hash::FxHashSet::default();
-                    let d = e.data()?;
-                    rows.retain(|r| !d.hide.has(r.1, r.2) && seen.insert((r.1, r.2)));
+                    rows.retain(|r| seen.insert((r.1, r.2)));
                     e.asks("pois", "name and osm, by the name index alone".to_string(), false, None, None);
                     c.bare = Some(rows);
                     c.i = 0;
