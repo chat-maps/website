@@ -26,7 +26,7 @@ where address match '327 northlake dr waterloo'`,
   where tags ->> 'highway' is not null and name like 'weber street%'
     and within(geom, 'Region of Waterloo')
 )
-select distinct r.name, json_object('type', 'Point', 'coordinates', json(a.value)) as geom
+select distinct r.name, a.value ->> 0 as lon, a.value ->> 1 as lat
 from weber w
 join pois r on shared_node_count(w.osm, r.osm) > 0
 join json_each(w.shared_nodes) a
