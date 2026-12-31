@@ -14,7 +14,8 @@ const USAGE: &str = "[options] \"select …\"     (or - : the query from stdin; 
                         (table on a terminal, else csv; extended: a line a column; json: an object a line)
   --param name=value    a value for :name (again for each)
   --budget MB           the most to read from the network (5)
-  --cache MB            the most to keep on disk between runs (1024; 0: nothing kept)";
+  --cache MB            the most to keep on disk between runs (1024; 0: nothing kept)
+FURFLE_BUILD=planet-20261231a reads that build, and its names, not the live ones (#1466).";
 
 /// A parameter's value (js/sqlpage/params.js valueOf): none, null; 12 or -1.5, a number; else text.
 fn value_of(s: &str) -> Value {
