@@ -191,20 +191,12 @@ order by m.key`,
   },
   {
     label: "the routes that serve Kitchener's Central Station, by its parents",
-    caption: "`parents` goes the other way: the relations a feature is in. Each is found by its id, with no box.",
+    caption: "`parents` lets you navigate from a feature to the relations that it is in.",
     sql: `select distinct json_extract(r.tags, '$.ref') as route, r.name
 from pois s, json_each(s.parents) p, pois r
 where s.tags ->> 'highway' = 'bus_stop' and s.name = 'Central Station' and within(s.geom, 'Kitchener')
   and r.osm = p.value
 order by cast(route as int)`,
-  },
-  {
-    label: "Switzerland, from its boundary",
-    caption: "A boundary is a relation too: its shape is put together from its members.",
-    shows: "map",
-    sql: `select name, osm, round(area(shape) / 1e6) as km2, json_array_length(members) as members, shape
-from pois
-where osm = 'r51701'`,
   },
   {
     label: "Paris cafés with outdoor seating",
