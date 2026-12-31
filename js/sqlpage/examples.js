@@ -4,14 +4,6 @@
 // BUDGET, and its parameters' values.
 export const EXAMPLES = [
   {
-    label: "Kitchener's parks, on the map",
-    caption: "Rows with a shape, or a lon and lat, are drawn on the map. Click one to see its row.",
-    shows: "map",
-    sql: `select name, shape
-from pois
-where tags ->> 'leisure' = 'park' and within(geom, 'Kitchener')`,
-  },
-  {
     label: "an address",
     shows: "map",
     sql: `select address, lon, lat
