@@ -85,7 +85,8 @@ fn tag_of(what: &str) -> Res<(Tag, String)> {
 
 #[derive(Default)]
 pub struct Cursor {
-    rows: Vec<(f64, Row)>,
+    /// How far, and whether it's a layer's (latest.rs).
+    rows: Vec<(f64, Row, bool)>,
     i: usize,
     args: [Option<String>; 2],
     k: i64,
@@ -163,17 +164,19 @@ impl crate::vtab::Table for Nearest {
         crate::shapes::num(&mut far, most);
         e.log.lock().unwrap().asked("nearest", what.clone(), vec![far + " m of a point"], Vec::new());
         let mut r = most.min(250.0);
-        let mut found: Vec<(f64, Row)> = Vec::new();
+        let mut found: Vec<(f64, Row, bool)> = Vec::new();
         loop {
             found.clear();
             let dy = r / (R * RAD);
             let dx = dy / (p[1] * RAD).cos().max(0.01);
+            for (e, late) in [Some((e, false)), e.late.get().map(|l| (l.new, true))].into_iter().flatten() {
             read(e, &tag, what, [p[0] - dx, p[1] - dy, p[0] + dx, p[1] + dy], &mut |row, q| {
                 let d = metres(&p, &q);
                 if d <= r && (start.is_empty() || row.tile.get(row.rec(), &tag.key).is_some_and(|v| v.to_lowercase().starts_with(&start))) {
-                    found.push((d, row.clone()));
+                    found.push((d, row.clone(), late));
                 }
             })?;
+            }
             if found.len() as f64 >= k || r >= most {
                 break;
             }
@@ -195,7 +198,8 @@ impl crate::vtab::Table for Nearest {
         c.i as i64
     }
     unsafe fn column(self, e: &'static Engine, c: &mut Cursor, ctx: Ctx, col: c_int) -> Res<()> {
-        let (d, r) = &c.rows[c.i];
+        let (d, r, late) = &c.rows[c.i];
+        let e = e.late.get().filter(|_| *late).map_or(e, |l| l.new);
         match col - DISTANCE {
             0 => ffi::sqlite3_result_double(ctx, *d),
             a @ (1 | 2) => result_said(ctx, c.args[a as usize - 1].as_deref().unwrap_or("")),
