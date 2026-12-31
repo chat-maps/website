@@ -1529,6 +1529,10 @@ pub struct Cursor {
 impl Cursor {
     /// What its row has of the order it's read in.
     pub fn most(&self, e: &Engine, by: By) -> Res<Option<f64>> {
+        // (Of the name index's rows: their popularity, the one order they're in, #1507.)
+        if let Some(b) = &self.bare {
+            return Ok((by == By::Popularity && self.points).then(|| b[self.i].pop as f64));
+        }
         match &self.few {
             Some(f) => e.most_of(by, &f.lock().unwrap().rows[self.i].0),
             None => e.most_of(by, &self.reads[self.read].0[self.i]),
