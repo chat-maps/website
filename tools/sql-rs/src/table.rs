@@ -376,12 +376,33 @@ impl Engine {
         }
         let w = crate::named::STANDS_WITHIN;
         let near = (!whole).then(|| [b[0] - w, b[1] - w, b[2] + w, b[3] + w]);
-        let Some(refs) = crate::named::refs_named(n, name, like, near, MOST)? else { return Ok(None) };
+        let Some(refs) = crate::named::refs_named(n, name, like, near, MOST, false)? else { return Ok(None) };
         if popular {
             return self.popular_by_refs(refs, by_box, whole, b, o, limit, keep);
         }
         let refs: Vec<crate::named::Ref> = refs.into_iter().map(|f| f.0).collect();
         self.rows_by_refs(refs, by_box, whole, b, o, limit, keep)
+    }
+    /// The features of any of these names (each: whether it's a like's start) that a match is asked
+    /// of too, by where the name index says their blocks are, if that's no more than `most` to
+    /// read. None: it's more, or the index can't say all of them. (`few`: a name of more than a
+    /// few blocks isn't looked up to its end.)
+    pub fn named_for_match(&self, names: &[(String, bool)], bbox: Option<[f64; 4]>, place: Option<&str>, most: u64, few: bool, keep: &dyn Fn(&Row) -> bool) -> Res<Option<Vec<Row>>> {
+        let blocks = if few { 32 } else { 4096 };
+        let (n, d) = (self.names()?, self.data()?);
+        if n.packs.as_deref() != Some(d.packs.as_str()) || !d.about().0.same(&n.source) {
+            return Ok(None);
+        }
+        let whole = bbox.is_none() && place.is_none();
+        let (b, o) = self.within(bbox, place)?;
+        let w = crate::named::STANDS_WITHIN;
+        let near = (!whole).then(|| [b[0] - w, b[1] - w, b[2] + w, b[3] + w]);
+        let mut refs = Vec::new();
+        for (name, like) in names {
+            let Some(found) = crate::named::refs_named(n, name, *like, near, blocks, few)? else { return Ok(None) };
+            refs.extend(found.into_iter().map(|f| f.0));
+        }
+        self.rows_by_refs(refs, most, whole, b, o, None, keep)
     }
     /// rows_by_refs's, the most popular first (#1483): their refs by the index's popularity, a
     /// batch at a time (more each time), till `limit` are kept and the next is less popular than
@@ -616,7 +637,7 @@ impl Engine {
         if n.packs.as_deref() != Some(d.packs.as_str()) || !d.about().0.same(&n.source) {
             return Ok(None);
         }
-        let Some(mut found) = crate::named::refs_named(n, name, like, None, usize::MAX)? else { return Ok(None) };
+        let Some(mut found) = crate::named::refs_named(n, name, like, None, usize::MAX, false)? else { return Ok(None) };
         if d.hide.any() {
             found.retain(|f| !d.hide.has(f.0.0, f.0.1));
         }
@@ -1964,8 +1985,32 @@ pub fn seek(e: &'static Engine, c: &mut Cursor, order: c_int, sought: Option<Sou
             by_tagged.set(true);
             Ok(Some(found.into_iter().flatten().flatten().filter(|r| seen.insert((r.rec().t, r.rec().id)) && o.as_ref().is_none_or(|o| o.has(pt(r))) && keep(r)).collect()))
         };
-        let rows = e.matched_rows(q, any_name, b.0, place.as_deref(), limit, &keep, &by_tags).map_err(|err| c.advise(e, err))?;
-        let how = if by_tagged.get() { "by the tags, not the name index's words: less" } else { "by the name index's words" };
+        // (By a name asked for as well, if it's less: straight away if it's little, before the
+        // words' lists are read; else as the words' blocks are priced. 'toronto' is in 200,000
+        // addresses, and five features are named 'CN Tower'.)
+        let names: Vec<(String, bool)> = match &names_in {
+            Some(ns) => ns.iter().filter(|n| !n.is_empty()).map(|n| (n.clone(), false)).collect(),
+            None => name.clone().map(|n| (n, false)).or(like.clone().map(|l| (l, true))).into_iter().collect(),
+        };
+        let ws = crate::wordsearch::Query::of(q);
+        let matches = |r: &Row| keep(r) && name_fits(&ws, any_name, r);
+        let by_name = |most: u64, few: bool| if names.is_empty() { Ok(None) } else { e.named_for_match(&names, b.0, place.as_deref(), most, few, &matches) };
+        let by_named = std::cell::Cell::new(false);
+        let less = |most: u64| -> Res<Option<Vec<Row>>> {
+            // (A common name's list is itself a few MB: only for words with far more to read.)
+            if most > 8 * WORTH {
+                if let Some(rows) = by_name(most, false)? {
+                    by_named.set(true);
+                    return Ok(Some(rows));
+                }
+            }
+            by_tags(most)
+        };
+        let rows = match by_name(WORTH, true).map_err(|err| c.advise(e, err))? {
+            Some(rows) => { by_named.set(true); rows }
+            None => e.matched_rows(q, any_name, b.0, place.as_deref(), limit, &keep, &less).map_err(|err| c.advise(e, err))?,
+        };
+        let how = if by_named.get() { "by its name, not the name index's words: less" } else if by_tagged.get() { "by the tags, not the name index's words: less" } else { "by the name index's words" };
         e.asks("pois", format!("{} {how}", key_of(&each)), b.0.is_some(), place.as_deref(), None);
         if e.sharing() {
             e.gave(&Arc::new(Found::new(rows.clone())));

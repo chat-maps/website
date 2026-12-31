@@ -511,6 +511,34 @@ test("name match: a word after an apostrophe", async () => {
   } finally { await e.close(); b.close(); }
 });
 
+// A name and a match: read by the name, where that's less than all that have the match's words.
+test("a match beside a name: by the name, not every row with the words", async () => {
+  const at = (i) => ({ "addr:housenumber": String(i), "addr:street": "King Street", "addr:city": "Kitchener" });
+  const town = [...Array.from({ length: 700 }, (_, i) => node(i + 1, { shop: "books", name: `Shop ${i % 50}`, ...at(i + 1) }, -80.5 + i / 1e4, 43.45)),
+    node(801, { tourism: "attraction", name: "CN Tower", ...at(9) }, -80.5, 43.46), node(802, { tourism: "hotel", name: "CN Tower" }, -80.49, 43.46), node(803, { shop: "gift", name: "CN Tower Shop", alt_name: "Casa", ...at(10) }, -80.48, 43.46)];
+  const b = await served([{ tip: 1, zoom: 8, bbox: TILE, records: town }], { names: { bbox: [-80.6, 43.3, -80.3, 43.6], crossings: [] } });
+  // (Each its own: what one read, the next would have.)
+  const ask = async (where) => {
+    const e = await openSql({ goblin: b.url, names: `${b.url}/names`, cache: 0 });
+    try { return await e.query(`select osm, address from pois where ${where}`); } finally { await e.close(); }
+  };
+  const ids = async (where) => (await ask(`${where} order by osm`)).rows.map((r) => r[0]);
+  try {
+    for (const [where, want] of [
+      ["name = 'CN Tower' and address match 'kitchener'", ["n801"]], ["address match 'king st' and name = 'CN Tower'", ["n801"]], ["name = 'CN Tower' and address match 'waterloo'", []],
+      ["name = 'CN Tower' and name match 'tower'", ["n801", "n802"]], ["name = 'CN Tower' and any_name match 'casa'", []], ["name like 'CN Tower%' and any_name match 'casa'", ["n803"]],
+      ["name like 'cn tower%' and address match 'kitchener'", ["n801", "n803"]], ["name in ('CN Tower', 'CN Tower Shop', 'Nowhere') and address match 'kitchener'", ["n801", "n803"]],
+      ["name = 'CN Tower' and tags ->> 'tourism' = 'hotel' and name match 'tower'", ["n802"]], ["name = 'CN Tower' and lon > -80.495 and lon < -80.4 and lat > 43 and lat < 44 and name match 'cn'", ["n802"]],
+      ["name = 'Nowhere' and address match 'kitchener'", []], ["(name = 'CN Tower' or name = 'CN Tower Shop') and address match 'kitchener'", ["n801", "n803"]],
+    ]) assert.deepEqual(await ids(where), want, where);
+    assert.equal((await ids("name = 'Shop 7' and address match 'kitchener'")).length, 14);
+    assert.equal((await ask("name = 'Shop 7' and address match 'kitchener' limit 5")).rows.length, 5);
+    // (No more read than for the name alone.)
+    const [name, both] = [await ask("name = 'CN Tower'"), await ask("name = 'CN Tower' and address match 'kitchener'")];
+    assert.ok(both.bytes <= name.bytes, `${both.bytes} bytes, the name's alone ${name.bytes}`);
+  } finally { b.close(); }
+});
+
 // A start of more words than are looked up: what else is asked says what to read, and SQLite
 // tests each; with nothing else, it's refused.
 test("name match: a start of too many words, by a tag or a place", async () => {
