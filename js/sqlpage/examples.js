@@ -161,16 +161,6 @@ where n.tags ->> 'boundary' = 'administrative' and n.tags ->> 'admin_level' = '1
   and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
 group by n.osm having playgrounds = 0 order by n.name`,
   },
-  {
-    label: "the bus routes that stop at Kitchener's Central Station",
-    caption: "A route's members are its stops (and the roads it runs along): `json_each` lists them.",
-    sql: `select distinct json_extract(r.tags, '$.ref') as route, r.name
-from pois s, pois r, json_each(r.members) m
-where s.tags ->> 'highway' = 'bus_stop' and s.name = 'Central Station' and within(s.geom, 'Kitchener')
-  and r.tags ->> 'route' = 'bus' and within(r.geom, 'Region of Waterloo')
-  and m.value ->> 'osm' = s.osm
-order by cast(route as int)`,
-  },
   // (The relations page's: Claude's rough drafts of the labels and captions, for Colin to rewrite.)
   {
     label: "a TGV line by its OSM id",
