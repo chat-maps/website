@@ -459,14 +459,14 @@ where tags ->> 'amenity' = 'place_of_worship' and within(geom, 'Kitchener')
 order by religion nulls last`,
   },
   {
-    label: "Kitchener's parks and bus stops",
-    caption: "Two queries joined with `union all`, one per layer. Each part needs the same number of columns: `null` fills the gaps. A `size` of 3 draws the stops smaller.",
+    label: "parks and bus stops in the Region of Waterloo",
+    caption: "You can show multiple layers by using `union all` to join queries.",
     shows: "map",
     sql: `select name, 'parks' as layer, 'green' as color, null as size, shape
-from pois where tags ->> 'leisure' = 'park' and within(geom, 'Kitchener')
+from pois where tags ->> 'leisure' = 'park' and within(geom, 'Region of Waterloo')
 union all
 select name, 'bus stops', 'blue', 3, geom
-from pois where tags ->> 'highway' = 'bus_stop' and within(geom, 'Kitchener')`,
+from pois where tags ->> 'highway' = 'bus_stop' and within(geom, 'Region of Waterloo')`,
   },
   {
     label: "the London Underground",
