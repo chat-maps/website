@@ -110,7 +110,7 @@ where name match 'public library' and within(geom, 'Region of Waterloo')`,
   {
     label: "the best-known Perths",
     shows: "map",
-    sql: `select name, osm_summary(tags) as kind, popularity, area(shape) as size_m2, lon, lat
+    sql: `select name, osm, osm_summary(tags) as kind, popularity, lon, lat, tags
 from pois
 where name = 'Perth' and tags ->> 'place' is not null
 order by popularity desc limit 10`,
