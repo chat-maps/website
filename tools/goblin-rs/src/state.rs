@@ -228,7 +228,9 @@ impl State {
     /// Each of these tiles: read in the file's order, the next while the last are looked in.
     fn each<A: Send>(&self, tips: FxHashSet<u32>, f: impl Fn(u32, &Tile) -> A + Sync) -> Vec<A> {
         let mut tips: Vec<u32> = tips.into_iter().collect();
-        tips.sort_unstable_by_key(|t| self.gob.tiles[t].offset);
+        // (Those held first, before others take their place; and if there are far more than can be held, those that are stay.)
+        { let h = self.held.lock().unwrap(); tips.sort_unstable_by_key(|t| (!h.tiles.contains_key(t), self.gob.tiles[t].offset)); }
+        let keep = tips.iter().map(|t| self.gob.tiles[t].size as usize).sum::<usize>() < HELD;
         let get = |tips: &[u32]| -> Vec<(u32, Result<Arc<Tile>, Vec<u8>>)> { tips.iter().map(|&t| {
             { let mut h = self.held.lock().unwrap(); h.clock += 1; let c = h.clock; if let Some(e) = h.tiles.get_mut(&t) { e.2 = c; return (t, Ok(e.0.clone())) } }
             let e = self.gob.tiles[&t];
@@ -240,8 +242,9 @@ impl State {
             (t, Err(b))
         }).collect() };
         let look = |got: Vec<(u32, Result<Arc<Tile>, Vec<u8>>)>| -> Vec<A> { got.into_par_iter().map(|(t, b)| {
-            let tile = b.unwrap_or_else(|b| {
+            let tile = match b { Ok(tile) => tile, Err(b) => {
                 let tile = Arc::new(decode_tile(crate::bytes::unseal_chunk(&b, true).unwrap(), &self.gob.info[&t].bounds).unwrap());
+                if !keep { return f(t, &tile) }
                 let n = tile.heap_bytes();
                 let mut h = self.held.lock().unwrap();
                 h.bytes += n; let c = h.clock;
@@ -249,7 +252,7 @@ impl State {
                 // (The tenth of them longest unused go.)
                 if h.bytes > HELD { let mut by: Vec<(u64, u32)> = h.tiles.iter().map(|(t, e)| (e.2, *t)).collect(); by.sort_unstable(); for (_, t) in &by[..by.len().div_ceil(10)] { let n = h.tiles.remove(t).unwrap().1; h.bytes -= n } }
                 tile
-            });
+            } };
             f(t, &tile)
         }).collect() };
         let (mut out, mut next) = (vec![], None);
@@ -266,6 +269,27 @@ impl State {
     }
 }
 
+/// Of a tile: the ways of these ids, and those with any of these nodes; but `skip`'s.
+fn ways_in(t: &Tile, strings: &[Str], ids: &FxHashSet<u64>, nodes: &FxHashSet<u64>, skip: &(impl Fn(u64) -> bool + Sync)) -> Vec<(u64, Way)> {
+    (0..t.count()).filter(|&i| t.type_of(i) == 1 && !skip(t.ids[i])).filter_map(|i| {
+        let is = ids.contains(&t.ids[i]);
+        if !is && nodes.is_empty() { return None }
+        let ns = t.way_node_ids(i)?;
+        (is || ns.iter().any(|n| nodes.contains(n))).then(|| (t.ids[i], way_of(t, i, ns, strings)))
+    }).collect()
+}
+/// Of a tile: where these nodes are, by themselves or its ways; and of those that are features, their tags.
+fn nodes_in(t: &Tile, strings: &[Str], want: &FxHashSet<u64>) -> (Vec<(u64, (i32, i32))>, Vec<(u64, Tags)>) {
+    let (mut p, mut g) = (vec![], vec![]);
+    if want.is_empty() { return (p, g) }
+    for i in 0..t.count() { match t.type_of(i) {
+        0 if want.contains(&t.ids[i]) => if let Some(xy) = t.node_xy(i) { p.push((t.ids[i], xy)); g.push((t.ids[i], t.tags(i, strings).map_or(vec![], |g| sorted(g.iter().cloned())))) },
+        1 => if let Some(n) = t.way_node_ids(i) { if n.iter().any(|n| want.contains(n)) { let c = t.way_coords(i).unwrap(); for (k, n) in n.iter().enumerate() { if want.contains(n) { p.push((*n, (c[2 * k] as i32, c[2 * k + 1] as i32))) } } } },
+        _ => {}
+    } }
+    (p, g)
+}
+
 /// What a layer is of: a GOB, all of it read at each asking; or its state.
 pub enum Old { Gob { path: String, rels: OnceLock<FxHashMap<u64, Rel>> }, State(Box<State>) }
 impl Old {
@@ -276,12 +300,7 @@ impl Old {
     pub fn head(&self) -> Archive { Archive::open(&match self { Old::Gob { path, .. } => path.clone(), Old::State(s) => s.path.clone() }).unwrap() }
     /// The ways of these ids, and those with any of these nodes; but `skip`'s.
     pub fn ways(&self, ids: &FxHashSet<u64>, nodes: &FxHashSet<u64>, skip: impl Fn(u64) -> bool + Sync) -> FxHashMap<u64, Way> {
-        let of = |t: &Tile, strings: &[Str], nodes: &FxHashSet<u64>| (0..t.count()).filter(|&i| t.type_of(i) == 1 && !skip(t.ids[i])).filter_map(|i| {
-            let is = ids.contains(&t.ids[i]);
-            if !is && nodes.is_empty() { return None }
-            let ns = t.way_node_ids(i)?;
-            (is || ns.iter().any(|n| nodes.contains(n))).then(|| (t.ids[i], way_of(t, i, ns, strings)))
-        }).collect::<Vec<_>>();
+        let of = |t: &Tile, strings: &[Str], nodes: &FxHashSet<u64>| ways_in(t, strings, ids, nodes, &skip);
         match self {
             Old::Gob { path, .. } => each_tile(path, |_, strings, _, t| of(t, strings, nodes)).into_iter().flatten().collect(),
             Old::State(s) => {
@@ -294,22 +313,26 @@ impl Old {
     }
     /// Where these nodes are; and of those that are features, their tags.
     pub fn nodes(&self, want: &FxHashSet<u64>) -> (Pos, FxHashMap<u64, Tags>) {
-        let of = |t: &Tile, strings: &[Str], want: &FxHashSet<u64>| {
-            let (mut p, mut g) = (vec![], vec![]);
-            for i in 0..t.count() { match t.type_of(i) {
-                0 if want.contains(&t.ids[i]) => if let Some(xy) = t.node_xy(i) { p.push((t.ids[i], xy)); g.push((t.ids[i], t.tags(i, strings).map_or(vec![], |g| sorted(g.iter().cloned())))) },
-                1 => if let Some(n) = t.way_node_ids(i) { if n.iter().any(|n| want.contains(n)) { let c = t.way_coords(i).unwrap(); for (k, n) in n.iter().enumerate() { if want.contains(n) { p.push((*n, (c[2 * k] as i32, c[2 * k + 1] as i32))) } } } },
-                _ => {}
-            } }
-            (p, g)
-        };
         let got = match self {
-            Old::Gob { path, .. } => each_tile(path, |_, strings, _, t| of(t, strings, want)),
-            Old::State(s) => { let by = s.by_tile(want); s.each(by.keys().copied().collect(), |tip, t| of(t, &s.strings, &by[&tip])) }
+            Old::Gob { path, .. } => each_tile(path, |_, strings, _, t| nodes_in(t, strings, want)),
+            Old::State(s) => { let by = s.by_tile(want); s.each(by.keys().copied().collect(), |tip, t| nodes_in(t, &s.strings, &by[&tip])) }
         };
         let (mut pos, mut tags) = (Pos::default(), FxHashMap::default());
         for (p, g) in got { pos.extend(p); tags.extend(g) }
         (pos, tags)
+    }
+    /// The ways with any of `on` but `skip`'s, and `want` as nodes has them: in one read, which of a planet's may be half of it.
+    pub fn both(&self, on: &FxHashSet<u64>, want: &FxHashSet<u64>, skip: impl Fn(u64) -> bool + Sync) -> (FxHashMap<u64, Way>, Pos, FxHashMap<u64, Tags>) {
+        let Old::State(s) = self else { let (pos, tags) = self.nodes(want); return (self.ways(&Default::default(), on, skip), pos, tags) };
+        let none = FxHashSet::default();
+        let by = s.by_tile(&on.union(want).copied().collect());
+        let (mut ways, mut pos, mut tags) = (FxHashMap::default(), Pos::default(), FxHashMap::default());
+        for (w, (p, g)) in s.each(by.keys().copied().collect(), |tip, t| {
+            let (mut o, mut n) = (FxHashSet::default(), FxHashSet::default());
+            for i in &by[&tip] { if on.contains(i) { o.insert(*i); } if want.contains(i) { n.insert(*i); } }
+            (ways_in(t, &s.strings, &none, &o, &skip), nodes_in(t, &s.strings, &n))
+        }) { ways.extend(w); pos.extend(p); tags.extend(g) }
+        (ways, pos, tags)
     }
     fn all_rels<'a>(path: &str, rels: &'a OnceLock<FxHashMap<u64, Rel>>) -> &'a FxHashMap<u64, Rel> { rels.get_or_init(|| resolved(each_tile(path, |_, strings, tip, t| rels_of(t, tip, strings)))) }
     pub fn rels(&self, ids: &FxHashSet<u64>) -> Vec<(u64, Rel)> {
@@ -325,6 +348,8 @@ impl Old {
             Old::State(s) => s.ups.get(of.iter().copied(), get_ups).into_iter().flat_map(|u| u.1).collect(),
         }
     }
+    /// Nothing more will be asked of its tiles: those held are let go.
+    pub fn rest(&self) { if let Old::State(s) = self { let mut h = s.held.lock().unwrap(); h.tiles = Default::default(); h.bytes = 0 } }
     /// What was read: tiles, and blocks of each store.
     pub fn said(&self) {
         if let Old::State(s) = self {
