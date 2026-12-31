@@ -317,6 +317,7 @@ impl Sql {
         };
         let columns: Vec<String> = named_by.as_ref().unwrap_or(&st).column_names().into_iter().map(String::from).collect();
         self.2.keys(Vec::new());
+        *self.2.near_tags.lock().unwrap() = nearest::tags_said(&asked);
         let mut ran = asked.clone();
         // (What it asks of tags and shapes, with no JSON between: hidden.rs. Its columns called as they were.)
         if let Some((sql, keys)) = hidden::hidden(&asked) {
