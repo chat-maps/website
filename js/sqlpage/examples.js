@@ -58,14 +58,14 @@ group by kind order by n desc`,
   },
   {
     label: "Kitchener's Tim Hortons, the slow way",
-    caption: "`addr:city` is checked after reading, so every Tim Hortons on the planet is read to keep Kitchener's. Also, only OSM objects with an `addr:city` tag are eligible.",
+    caption: "`addr:city` is checked after reading, so every Tim Hortons on the planet is read to keep Kitchener's. Note that only OSM objects with an `addr:city` tag will be shown.",
     sql: `select name, tags ->> 'addr:street' as street
 from pois
 where name match 'tim hortons' and tags ->> 'addr:city' = 'Kitchener'`,
   },
   {
     label: "Kitchener's Tim Hortons, the quick way",
-    caption: "`within()` decides what's read: only the Tim Hortons near Kitchener, for a fraction of the reading. OSM objects that physically reside in Kitchener match, even if their `addr:city` is not set.",
+    caption: "`within()` limits what's read: only the Tim Hortons near Kitchener. Note that OSM objects that physically reside in Kitchener match, even if their `addr:city` is not set.",
     sql: `select name, tags ->> 'addr:street' as street
 from pois
 where name match 'tim hortons' and within(geom, 'Kitchener')`,
