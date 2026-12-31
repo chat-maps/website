@@ -169,13 +169,19 @@ impl crate::vtab::Table for Nearest {
             found.clear();
             let dy = r / (R * RAD);
             let dx = dy / (p[1] * RAD).cos().max(0.01);
-            for (e, late) in [Some((e, false)), e.late.get().map(|l| (l.new, true))].into_iter().flatten() {
-            read(e, &tag, what, [p[0] - dx, p[1] - dy, p[0] + dx, p[1] + dy], &mut |row, q| {
+            let of = |e: &'static Engine, late: bool, found: &mut Vec<(f64, Row, bool)>| read(e, &tag, what, [p[0] - dx, p[1] - dy, p[0] + dx, p[1] + dy], &mut |row, q| {
                 let d = metres(&p, &q);
                 if d <= r && (start.is_empty() || row.tile.get(row.rec(), &tag.key).is_some_and(|v| v.to_lowercase().starts_with(&start))) {
                     found.push((d, row.clone(), late));
                 }
-            })?;
+            });
+            match e.late.get() {
+                None => of(e, false, &mut found)?,
+                Some(l) => {
+                    let mut new = Vec::new();
+                    l.pace.both(|| of(e, false, &mut found), || of(l.new, true, &mut new))?;
+                    found.append(&mut new);
+                }
             }
             if found.len() as f64 >= k || r >= most {
                 break;

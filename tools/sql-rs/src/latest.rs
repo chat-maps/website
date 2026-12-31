@@ -15,7 +15,7 @@ use crate::Res;
 use rusqlite::ffi;
 use std::collections::HashMap;
 use std::ffi::{c_int, CStr};
-use std::sync::{atomic::Ordering::Relaxed, Arc, Mutex};
+use std::sync::{atomic::{AtomicU64, Ordering::Relaxed}, Arc, Mutex};
 
 /// What of a build isn't to be seen, by where it is: each of its blocks (the tiles' by where it starts
 /// in the pack, the by-kind copy's as lastedit::of_copy) that has any, and which. In pages, read as the
@@ -124,6 +124,20 @@ impl Hide {
         }
         Ok(())
     }
+    /// A read of these blocks, and what they hide read beside it.
+    pub fn with<A>(&self, blocks: impl Iterator<Item = u64>, read: impl FnOnce() -> Res<A>) -> Res<A> {
+        let Some(p) = &self.0 else { return read() };
+        let mut want: Vec<u64> = blocks.collect();
+        {
+            let had = p.had.lock().unwrap();
+            want.retain(|&b| p.page(b).is_some_and(|i| !had.contains_key(&i)));
+        }
+        if p.host.local() {
+            self.ready(want.into_iter())?;
+            return read();
+        }
+        if want.is_empty() { read() } else { Ok(both(read, || self.ready(want.into_iter()))?.0) }
+    }
     /// A block's. (Read now, if it wasn't: never taken for none.)
     pub fn at(&self, block: u64) -> Res<Hidden> {
         let Some(p) = &self.0 else { return Ok(Hidden::default()) };
@@ -140,14 +154,61 @@ impl Pages {
     }
 }
 
+/// Two things that read, at once: neither waits for the other's. (Not on rayon's threads, host.rs. WASM
+/// has no threads: there, one after the other.) The first's error, if both have one.
+pub fn both<A, B: Send>(a: impl FnOnce() -> Res<A>, b: impl FnOnce() -> Res<B> + Send) -> Res<(A, B)> {
+    if cfg!(target_arch = "wasm32") {
+        return Ok((a()?, b()?));
+    }
+    let (a, b) = std::thread::scope(|s| {
+        let b = s.spawn(b);
+        (a(), b.join().unwrap_or_else(|_| Err("the engine failed: a bug, or data it can't read".into())))
+    });
+    Ok((a?, b?))
+}
+/// Whether the layer's part of a read is worth a thread: not of files on a disk here; and a join's inner table is asked for again and
+/// again, mostly of what's in hand, which is sooner done than a thread's begun.
+#[derive(Default)]
+pub struct Pace {
+    local: bool,
+    /// How long the layer's part last took, in microseconds, + 1 (0: none yet).
+    last: AtomicU64,
+}
+impl Pace {
+    const WORTH: u64 = 1000;
+    pub fn both(&self, a: impl FnOnce() -> Res<()>, b: impl FnOnce() -> Res<()> + Send) -> Res<()> {
+        // (WASM: no clock here, nor a thread to time.)
+        if self.local || cfg!(target_arch = "wasm32") {
+            a()?;
+            return b();
+        }
+        let b = || {
+            let t = std::time::Instant::now();
+            let got = b();
+            self.last.store(t.elapsed().as_micros() as u64 + 1, Relaxed);
+            got
+        };
+        if (1..=Self::WORTH).contains(&self.last.load(Relaxed)) {
+            a()?;
+            return b();
+        }
+        both(a, b).map(drop)
+    }
+    pub fn starts(&self) {
+        self.last.store(0, Relaxed);
+    }
+}
 /// What a full build's engine has of the layer over it.
 pub struct Late {
     pub new: &'static Engine,
+    pub pace: Pace,
+    /// Held while an outline's read.
+    pub outline: Mutex<()>,
     host: Arc<dyn Host>,
 }
 impl Late {
     pub fn new(new: &'static Engine, host: Arc<dyn Host>) -> Late {
-        Late { new, host }
+        Late { new, pace: Pace { local: host.local(), ..Pace::default() }, host, outline: Mutex::default() }
     }
     pub fn begins(&self) {
         self.host.begins();
@@ -156,9 +217,9 @@ impl Late {
         self.host.spent()
     }
     /// The full build's data, without what's replaced.
-    pub fn over(&self, mut d: Data) -> Res<Data> {
-        d.hide = Hide::read(self.host.clone())?;
-        d.old = Some(Box::new(Data::open(Arc::new(In(self.host.clone(), "old/")))?));
+    pub fn over(&self, open: impl FnOnce() -> Res<Data>) -> Res<Data> {
+        let (mut d, (hide, old)) = both(open, || both(|| Hide::read(self.host.clone()), || Data::open(Arc::new(In(self.host.clone(), "old/")))))?;
+        (d.hide, d.old) = (hide, Some(Box::new(old)));
         Ok(d)
     }
 }
@@ -233,9 +294,10 @@ impl Table for Latest {
         *c = Two { by: crate::table::order_of(num), ..Two::default() };
         let of = engines(e);
         of[1].as_asked(e);
-        for (c, e) in c.of.iter_mut().zip(of) {
-            Pois.filter(e, c, num, plan, args)?;
-        }
+        let sought = crate::table::sought(plan, args);
+        let [full, late] = &mut c.of;
+        let s = sought.clone();
+        e.late.get().map_or(&Pace::default(), |l| &l.pace).both(|| crate::table::seek(of[0], full, num, s), || crate::table::seek(of[1], late, num, sought))?;
         c.settle(e)
     }
     fn next(self, e: &'static Engine, c: &mut Two) -> Res<()> {

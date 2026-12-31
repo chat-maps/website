@@ -741,8 +741,7 @@ impl Data {
     }
     /// The same, of records' blocks: with what a layer hides of them.
     fn unpacked_blocks(&self, ranges: &[(u64, u64)]) -> Res<Vec<Vec<u8>>> {
-        self.hide.ready(ranges.iter().map(|r| r.0))?;
-        self.unpacked(ranges)
+        self.hide.with(ranges.iter().map(|r| r.0), || self.unpacked(ranges))
     }
     fn unpacked_of(&self, stem: &str, starts: &[u64], ranges: &[(u64, u64)]) -> Res<Vec<Vec<u8>>> {
         self.packed_of(stem, starts, ranges)?.par_iter().map(|b| unpack(&*self.host, &self.dicts, b)).collect()
@@ -1413,8 +1412,8 @@ impl Data {
             None
         };
         let (frames, extra) = match frames { Some((w, ask)) => (Some(ask), w), None => (None, Vec::new()) };
-        self.hide.ready(each.iter().flat_map(|e| &e.0).map(|b| lastedit::of_copy(b.0.0)))?;
-        let (mut raws, got) = self.copied_with(each.iter().flat_map(|e| &e.0).map(|b| b.0), extra)?;
+        let blocks = each.iter().flat_map(|e| &e.0).map(|b| b.0);
+        let (mut raws, got) = self.hide.with(blocks.clone().map(|b| lastedit::of_copy(b.0)), || self.copied_with(blocks, extra))?;
         if let Some(ask) = frames {
             self.edits.copy_got(ask, got)?;
         }
@@ -1739,13 +1738,9 @@ impl Data {
     /// how many of each. None: it can't say (a key of many values, whose hashes it has; a cut;
     /// or a build whose counts have some twice).
     pub fn counted(&self, tag: Option<&Tag>, key: Option<&str>, any: bool) -> Res<Option<Vec<(Option<String>, u64)>>> {
-        let all = self.counted_all(tag, key, any)?;
-        if !self.hide.any() {
-            return Ok(all);
-        }
+        let Some(old) = &self.old else { return self.counted_all(tag, key, any) };
         // (Without those a layer replaces, as they were.)
-        let (Some(mut all), Some(old)) = (all, &self.old) else { return Ok(None) };
-        let Some(gone) = old.counted_all(tag, key, false)? else { return Ok(None) };
+        let (Some(mut all), Some(gone)) = crate::latest::both(|| self.counted_all(tag, key, any), || old.counted_all(tag, key, false))? else { return Ok(None) };
         let gone: HashMap<_, _> = gone.into_iter().collect();
         all.iter_mut().for_each(|(v, n)| *n = n.saturating_sub(gone.get(v).copied().unwrap_or(0)));
         all.retain(|v| v.1 > 0);
@@ -2111,9 +2106,8 @@ impl Data {
         let parts = self.parts_wanted(tiles, &[tags], area)?.remove(0);
         let list: Vec<(u64, u64)> = parts.iter().flatten().copied().collect();
         self.saw(TILES, &list);
-        self.hide.ready(list.iter().map(|p| p.0))?;
         let of = parts.iter().enumerate().flat_map(|(i, w)| w.iter().map(move |p| (i, p.0)));
-        Ok(of.zip(self.packed_of("tiles", &self.starts, &list)?).map(|((tile, at), bytes)| Packed { tile, src: tiles[tile].src_of(at), at, bytes }).collect())
+        Ok(of.zip(self.hide.with(list.iter().map(|p| p.0), || self.packed_of("tiles", &self.starts, &list))?).map(|((tile, at), bytes)| Packed { tile, src: tiles[tile].src_of(at), at, bytes }).collect())
     }
     /// Some of them, unpacked: as parts_of, of the tiles from this one on.
     pub fn parts_unpacked(&self, some: Vec<Packed>, from: usize) -> Res<Vec<PartRead>> {

@@ -112,7 +112,7 @@ pub unsafe fn result_error(ctx: Ctx, s: &str) {
 }
 
 /// A box from conditions on lon and lat, a letter each: x and X lon at least and at most, y and Y lat.
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct Bounds(pub Option<[f64; 4]>);
 impl Bounds {
     pub unsafe fn and(&mut self, letter: u8, v: Value) {

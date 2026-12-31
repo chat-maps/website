@@ -305,6 +305,7 @@ impl Engine {
         *self.log.lock().unwrap() = Log::default();
         if let Some(l) = self.late.get() {
             l.new.starts(sql);
+            l.pace.starts();
         }
         self.held.lock().unwrap().clear();
         self.dated.lock().unwrap().clear();
@@ -632,10 +633,9 @@ impl Engine {
     /// The map's data, its index read at the first asking.
     pub fn data(&self) -> Res<&Data> {
         self.data.get(|| {
-            let d = Data::open(self.host.clone())?;
             match self.late.get() {
-                Some(l) => l.over(d),
-                None => Ok(d),
+                Some(l) => l.over(|| Data::open(self.host.clone())),
+                None => Data::open(self.host.clone()),
             }
         })
     }
@@ -710,6 +710,11 @@ impl Engine {
         if let Some(o) = self.outlines.lock().unwrap().get(&k) {
             return Ok(o.clone());
         }
+        // (The full build's read and the layer's each ask, at once: the second waits for the first's.)
+        let _one = self.late.get().map(|l| l.outline.lock().unwrap_or_else(|e| e.into_inner()));
+        if let Some(o) = _one.as_ref().and_then(|_| self.outlines.lock().unwrap().get(&k).cloned()) {
+            return Ok(o);
+        }
         let is_id = is_osm(&k);
         let (id, label, named) = if is_id {
             (k.clone(), String::new(), String::new())
@@ -719,11 +724,11 @@ impl Engine {
         };
         let own = || if is_id && !id.starts_with('n') { self.own_outline(&id) } else { Ok(None) };
         // (One that's changed since: its own shape now.)
-        let late = match self.late.get().filter(|_| !id.starts_with('n')) {
-            Some(l) => l.new.own_outline(&id)?,
-            None => None,
+        let (said, late) = match self.late.get().filter(|_| !id.starts_with('n')) {
+            Some(l) => crate::latest::both(|| Ok(outline::by_id(&*self.host, &id)), || l.new.own_outline(&id))?,
+            None => (outline::by_id(&*self.host, &id), None),
         };
-        let o = if late.is_some() { late } else { match outline::by_id(&*self.host, &id) {
+        let o = if late.is_some() { late } else { match said {
             Ok(Some(o)) => Some(o),
             Ok(None) => own()?,
             // (A cut hasn't every place's outline: maybe the feature itself.)
@@ -1613,273 +1618,9 @@ impl crate::vtab::Table for Pois {
     }
 
     unsafe fn filter(self, e: &'static Engine, c: &mut Cursor, order: c_int, plan: &[u8], args: &[Value]) -> Res<()> {
-        let (without, alike, counted) = (order & BARE != 0, order & ALIKE != 0, order & COUNTED != 0);
-        let order = order & !(BARE | ALIKE | COUNTED);
-        *c = Cursor { without, keys: e.keys.lock().unwrap().clone(), tested: order & TESTED != 0, ..Cursor::default() };
-        let (mut asked, mut place, mut reach, mut id, mut name) = (Tagged::default(), None, None, None, None);
-        let (mut near, mut shares) = (None, None);
-        let mut dates = Dates::default();
-        let (mut b, mut limit, mut has_name, mut all) = (Bounds::default(), None, false, false);
-        let (mut matching, mut any_name): (Option<String>, bool) = (None, false);
-        let mut like = None;
-        let mut names_in: Option<Vec<String>> = None;
-        // (#, its last: no value of its own.)
-        let bare = plan.last() == Some(&b'#');
-        let counting = plan.last() == Some(&b'%');
-        let plan = if bare || counting { &plan[..plan.len() - 1] } else { plan };
-        for (l, &v) in plan.iter().zip(args) {
-            // (= NULL: no rows.)
-            if ffi::sqlite3_value_type(v) == ffi::SQLITE_NULL && !b"TOIlkNL".contains(l) {
-                return Ok(());
-            }
-            match l {
-                b'l' => limit = usize::try_from(ffi::sqlite3_value_int64(v)).ok(),
-                b'k' => {}
-                b'N' => has_name = true,
-                b'M' => matching = text(v),
-                b'W' => { matching = text(v); any_name = true }
-                b'D' => { matching = text(v).map(|t| format!("{}{t}", crate::words::ADDRESS)); any_name = true }
-                b'L' => { has_name = true; like = Some(v).filter(|&v| ffi::sqlite3_value_type(v) == ffi::SQLITE_TEXT).and_then(|v| text(v)) }
-                // (Not text: SQLite's to compare.)
-                b'e' | b'E' | b'q' => if let Some(s) = Some(v).filter(|&v| ffi::sqlite3_value_type(v) == ffi::SQLITE_TEXT).and_then(|v| text(v)) {
-                    if *l != b'E' { dates.from(s.clone()) }
-                    if *l != b'e' { dates.to(s) }
-                },
-                b'w' => { place = text(v); c.place = place.clone() }
-                b's' => shares = text(v),
-                b'c' => near = Some(text(v).unwrap_or_default()),
-                b'i' => { reach = text(v); c.reach = reach.clone() }
-                b'o' => id = text(v).map(|v| vec![v]),
-                b'O' => id = Some(each_in(v)),
-                b'n' => name = Some(v).filter(|&v| ffi::sqlite3_value_type(v) == ffi::SQLITE_TEXT).and_then(|v| text(v)).filter(|n| !n.is_empty()),
-                b'I' => names_in = Some(each_in(v)),
-                b't' | b'h' | b'T' => asked.and(*l, v),
-                _ => b.and(*l, v),
-            }
-        }
-        if let Some(with) = shares {
-            let each = asked.each();
-            e.asks("pois", key_of(&each), b.0.is_some(), place.as_deref(), reach.as_deref());
-            let (tags, by): (Vec<_>, Vec<_>) = each.into_iter().unzip();
-            let (area, o) = e.within(b.0, place.as_deref())?;
-            let (near, to) = (near.map(|p| e.outline(&p)).transpose()?, reach.map(|p| e.reached(&p)).transpose()?);
-            for (mut rows, by) in e.sharing_with(&with, &tags)?.into_iter().zip(by) {
-                rows.retain(|r| {
-                    let p = [r.x as f64 / 1e7, r.y as f64 / 1e7];
-                    p[0] >= area[0] && p[0] <= area[2] && p[1] >= area[1] && p[1] <= area[3] && [&o, &near].into_iter().flatten().all(|o| o.has(p))
-                });
-                if let Some(to) = &to {
-                    rows = e.reaching(rows, to)?;
-                }
-                c.reads.push((Arc::new(rows), by));
-            }
-            c.settle();
-            return Ok(());
-        }
-        if let Some(ids) = id.as_ref().filter(|_| place.is_none() && reach.is_none() && b.0.is_none()) {
-            e.asks("pois", if ids.len() == 1 { "by its id".into() } else { "by their ids".into() }, false, None, None);
-            let rows = e.by_ids(ids)?;
-            if e.sharing() {
-                e.gave(&Arc::new(Found::new(rows.clone())));
-            }
-            for (tags, by) in asked.each() {
-                let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
-                c.reads.push((Arc::new(rows.iter().filter(|r| has(r)).cloned().collect()), by));
-            }
-            c.settle();
-            return Ok(());
-        }
-        // (name match, by the name index's words, #1331: experimental.)
-        // (Not with what it doesn't test: intersects, another table's place, an id.)
-        // (A start of too many words, name match 'air*': read by what else is asked, as if it
-        // weren't there, and SQLite tests it of each. So all of them, whatever the limit.)
-        // (A layer has no name index yet: read by what else is asked, and SQLite tests each.)
-        if matching.is_some() && e.under.get().is_some() {
-            if counting {
-                return Err(EACH.into());
-            }
-            (matching, limit) = (None, None);
-            has_name |= !any_name;
-        }
-        if let Some(q) = matching.as_deref().map(crate::wordsearch::Query::of) {
-            if q.ws.is_empty() && q.prefix.is_some() && e.words()?.too_short(&q)? {
-                if counting && e.host.local() {
-                    return Err(EACH.into());
-                }
-                if asked.none() && place.is_none() && reach.is_none() && b.0.is_none() && near.is_none() && id.is_none() && !dates.any() && !e.host.local() {
-                    return Err(crate::wordsearch::too_short(q.prefix.as_deref().unwrap_or("")));
-                }
-                (matching, limit) = (None, None);
-                has_name |= !any_name;
-            }
-        }
-        if matching.is_some() {
-            c.asked = Asked::new(&asked.clone().each(), b.0.is_some() || place.is_some() || reach.is_some());
-            c.asked.matched = true;
-        }
-        // (Its lists count what a layer replaces too: each row, then.)
-        if counting && e.late.get().is_some() {
-            return Err(EACH.into());
-        }
-        if let (true, Some(q)) = (counting, matching.as_deref()) {
-            let n = e.matched_count(q, any_name).map_err(|err| c.advise(e, err))?;
-            e.asks("pois", "a count, by the name index's words".to_string(), false, None, None);
-            c.bare = Some(vec![("".into(), 0, 0)]);
-            c.counted = Some(n);
-            c.i = 0;
-            return Ok(());
-        }
-        // (With intersects: by the words if their features' blocks are less to read than what
-        // reaches the place, each one's shape then tested as intersects' read tests it.)
-        let reaching = reach.as_deref().filter(|_| place.is_none() && b.0.is_none() && limit.is_none());
-        let words_reach = match (matching.as_deref(), reaching) {
-            (Some(q), Some(to)) if near.is_none() && id.is_none() => {
-                let each = asked.clone().each();
-                let tags: Vec<Tag> = each.iter().flat_map(|e| e.0.iter().cloned()).collect();
-                let keep = |r: &Row| each.iter().any(|(tags, _)| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v))));
-                e.matched_reaching(q, any_name, to, &tags, &keep).map_err(|err| c.advise(e, err))?
-            }
-            _ => None,
-        };
-        if let (Some(rows), Some(to)) = (words_reach, reaching) {
-            let each = asked.clone().each();
-            e.asks("pois", format!("{} by the name index's words", key_of(&each)), false, None, Some(to));
-            for (tags, by) in each {
-                let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
-                c.reads.push((Arc::new(rows.iter().filter(|r| has(r)).cloned().collect()), by));
-            }
-            c.settle();
-            return Ok(());
-        }
-        if let Some(q) = matching.as_deref().filter(|_| reach.is_none() && near.is_none() && id.is_none()) {
-            let each = asked.clone().each();
-            let keep = |r: &Row| each.iter().any(|(tags, _)| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v))));
-            // (By the tags instead, if the copy's blocks of them are less than the words' and a
-            // good deal: SQLite tests the match of each, #1404.)
-            const WORTH: u64 = 1 << 20;
-            let by_tagged = std::cell::Cell::new(false);
-            // (What the tags' read was found to be, if it was more than asked: not walked to again
-            // for less.)
-            let tags_cost = std::cell::Cell::new(0u64);
-            let by_tags = |most: u64| -> Res<Option<Vec<Row>>> {
-                if most <= WORTH || asked.none() || dates.any() || most < tags_cost.get() {
-                    return Ok(None);
-                }
-                let (bb, o) = e.within(b.0, place.as_deref())?;
-                let area = Area { bbox: Area::round(bb), outline: o.clone(), ring: false, bare: false };
-                let lists: Vec<&[Tag]> = each.iter().map(|(t, _)| &t[..]).collect();
-                let found = e.data()?.by_kind_up_to(&lists, &area, &bb, &None, most, &tags_cost)?;
-                if found.iter().any(Option::is_none) {
-                    return Ok(None);
-                }
-                let mut seen = rustc_hash::FxHashSet::default();
-                let pt = |r: &Row| [r.x as f64 / 1e7, r.y as f64 / 1e7];
-                by_tagged.set(true);
-                Ok(Some(found.into_iter().flatten().flatten().filter(|r| seen.insert((r.rec().t, r.rec().id)) && o.as_ref().is_none_or(|o| o.has(pt(r))) && keep(r)).collect()))
-            };
-            let rows = e.matched_rows(q, any_name, b.0, place.as_deref(), limit, &keep, &by_tags).map_err(|err| c.advise(e, err))?;
-            let how = if by_tagged.get() { "by the tags, not the name index's words: less" } else { "by the name index's words" };
-            e.asks("pois", format!("{} {how}", key_of(&each)), b.0.is_some(), place.as_deref(), None);
-            if e.sharing() {
-                e.gave(&Arc::new(Found::new(rows.clone())));
-            }
-            for (tags, by) in each {
-                let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
-                c.reads.push((Arc::new(rows.iter().filter(|r| has(r)).cloned().collect()), by));
-            }
-            c.settle();
-            return Ok(());
-        }
-        // (By a name, where the name index says its features are, #1331: if it can say all of
-        // them, and that's less to read than the place's. Not in an order of SQLite's to keep.)
-        // (Of an in, each of its names: all by the index, or none.)
-        let by_name: Option<Vec<(String, bool)>> = match &names_in {
-            Some(ns) => Some(ns.iter().filter(|n| !n.is_empty()).map(|n| (n.clone(), false)).collect()),
-            None => name.clone().map(|n| vec![(n, false)]).or(like.clone().map(|l| vec![(l, true)])),
-        };
-        // (Or by popularity, of one name: the index says each one's, #1483.)
-        let popular = order & !TESTED == 1 && by_name.as_ref().is_some_and(|ns| ns.len() == 1) && asked.clone().each().len() == 1;
-        if let Some(ns) = by_name.filter(|_| id.is_none() && reach.is_none() && near.is_none() && (order & !TESTED == 0 || popular)) {
-            // (Its name and osm only, and of every one: the index's rows say them. Not with a layer over
-            // it: what that replaces is known by its block.)
-            if e.late.get().is_none() && bare && !popular && asked.none() && b.0.is_none() && place.is_none() {
-                let mut all: Option<Vec<(Arc<str>, u8, i64)>> = Some(Vec::new());
-                for (n, is_like) in &ns {
-                    match e.named_bare(n, *is_like).map_err(|err| c.advise(e, err))? {
-                        Some(rows) => all.as_mut().unwrap().extend(rows),
-                        None => { all = None; break }
-                    }
-                }
-                if let Some(mut rows) = all {
-                    let mut seen = rustc_hash::FxHashSet::default();
-                    rows.retain(|r| seen.insert((r.1, r.2)));
-                    e.asks("pois", "name and osm, by the name index alone".to_string(), false, None, None);
-                    c.bare = Some(rows);
-                    c.i = 0;
-                    return Ok(());
-                }
-            }
-            let each = asked.clone().each();
-            // (What's over the budget here is the name's features, not all there is.)
-            c.asked = Asked::new(&each, b.0.is_some() || place.is_some());
-            c.asked.named = true;
-            let tags: Vec<Tag> = each.iter().flat_map(|e| e.0.iter().cloned()).collect();
-            let keep = |r: &Row| each.iter().any(|(tags, _)| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v))));
-            let mut all: Option<Vec<Row>> = Some(Vec::new());
-            for (n, is_like) in &ns {
-                // (A limit's of them all, not each one's: SQLite stops when it's met.)
-                let lim = limit.filter(|_| ns.len() == 1);
-                match e.named_rows(n, *is_like, b.0, place.as_deref(), &tags, lim, popular, &keep).map_err(|err| c.advise(e, err))? {
-                    Some(rows) => all.as_mut().unwrap().extend(rows),
-                    None => { all = None; break }
-                }
-            }
-            if let Some(mut rows) = all {
-                let mut seen = rustc_hash::FxHashSet::default();
-                rows.retain(|r| seen.insert((r.rec().t, r.rec().id)));
-                e.asks("pois", format!("{} by the name index", key_of(&each)), b.0.is_some(), place.as_deref(), None);
-                // (Kept for shared_node_count, as a box's are: not each looked up again by its id, #1487.)
-                if e.sharing() {
-                    e.gave(&Arc::new(Found::new(rows.clone())));
-                }
-                for (tags, by) in each {
-                    let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
-                    c.reads.push((Arc::new(rows.iter().filter(|r| has(r)).cloned().collect()), by));
-                }
-                c.settle();
-                return Ok(());
-            }
-        }
-        // (What values a tag has, anywhere, and how many features have each: the tag index says, #1477.)
-        let counts = e.counts.load(Relaxed);
-        let more = id.is_some() || name.is_some() || has_name || like.is_some() || names_in.is_some() || matching.is_some() || near.is_some() || dates.any() || place.is_some() || reach.is_some() || b.0.is_some();
-        if alike && !more && order == 0 && c.keys.len() < 2 && !e.sharing() && (counts || e.alike.load(Relaxed)) {
-            let each = asked.clone().each();
-            if let [(tags, by)] = &each[..] {
-                if tags.len() < 2 && (counts || !tags.is_empty() || !c.keys.is_empty()) {
-                    c.asked = Asked::new(&each, false);
-                    let found = e.data()?.counted(tags.first(), c.keys.first().map(|k| &**k), counts && !counted).map_err(|err| c.advise(e, err))?;
-                    if let Some(found) = found.filter(|f| counts || f.iter().map(|v| v.1).sum::<u64>() <= ALIKE_MOST) {
-                        e.asks("pois", format!("{} by the tag index's counts", key_of(&each)), false, None, None);
-                        // (The last first.)
-                        c.groups = Some(found.into_iter().rev().map(|(v, n)| (c.keys.iter().map(|_| v.clone()).collect(), n)).collect());
-                        (c.counts, c.by) = (counts, by.clone());
-                        return Ok(());
-                    }
-                }
-            }
-        }
-        if asked.none() && place.is_none() && reach.is_none() && b.0.is_none() {
-            // (All there is: the read budget says if that's too much.)
-            (b.0, all) = (Some([-180.0, -90.0, 180.0, 90.0]), true);
-        }
-        let each = asked.each();
-        e.asks("pois", key_of(&each), !all && b.0.is_some(), place.as_deref(), reach.as_deref());
-        c.asked = Asked::new(&each, !all && (b.0.is_some() || place.is_some() || reach.is_some())).of(&each, place.as_deref(), reach.as_deref());
-        c.limit = limit;
-        let by = order_of(order);
-        read(e, c, each, by, limit, b.0, (place, reach), (id, name, has_name), near, dates).map_err(|err| c.advise(e, err))
+        seek(e, c, order, sought(plan, args))
     }
+
     fn next(self, e: &'static Engine, c: &mut Cursor) -> Res<()> {
         if c.bare.is_some() {
             c.i += 1;
@@ -2018,6 +1759,305 @@ impl crate::vtab::Table for Pois {
     }
 }
 
+/// What a plan's arguments ask for: SQLite's values, read (on its own thread alone).
+#[derive(Clone)]
+pub struct Sought {
+    asked: Tagged,
+    place: Option<String>,
+    reach: Option<String>,
+    id: Option<Vec<String>>,
+    name: Option<String>,
+    near: Option<String>,
+    shares: Option<String>,
+    dates: Dates,
+    b: Bounds,
+    limit: Option<usize>,
+    has_name: bool,
+    matching: Option<String>,
+    any_name: bool,
+    like: Option<String>,
+    names_in: Option<Vec<String>>,
+    bare: bool,
+    counting: bool,
+}
+/// None: no row can be (= NULL).
+/// # Safety
+/// The arguments are the plan's.
+pub unsafe fn sought(plan: &[u8], args: &[Value]) -> Option<Sought> {
+    let (mut asked, mut place, mut reach, mut id, mut name) = (Tagged::default(), None, None, None, None);
+    let (mut near, mut shares) = (None, None);
+    let mut dates = Dates::default();
+    let (mut b, mut limit, mut has_name) = (Bounds::default(), None, false);
+    let (mut matching, mut any_name): (Option<String>, bool) = (None, false);
+    let mut like = None;
+    let mut names_in: Option<Vec<String>> = None;
+    // (#, its last: no value of its own.)
+    let bare = plan.last() == Some(&b'#');
+    let counting = plan.last() == Some(&b'%');
+    let plan = if bare || counting { &plan[..plan.len() - 1] } else { plan };
+    for (l, &v) in plan.iter().zip(args) {
+        // (= NULL: no rows.)
+        if ffi::sqlite3_value_type(v) == ffi::SQLITE_NULL && !b"TOIlkNL".contains(l) {
+            return None;
+        }
+        match l {
+            b'l' => limit = usize::try_from(ffi::sqlite3_value_int64(v)).ok(),
+            b'k' => {}
+            b'N' => has_name = true,
+            b'M' => matching = text(v),
+            b'W' => { matching = text(v); any_name = true }
+            b'D' => { matching = text(v).map(|t| format!("{}{t}", crate::words::ADDRESS)); any_name = true }
+            b'L' => { has_name = true; like = Some(v).filter(|&v| ffi::sqlite3_value_type(v) == ffi::SQLITE_TEXT).and_then(|v| text(v)) }
+            // (Not text: SQLite's to compare.)
+            b'e' | b'E' | b'q' => if let Some(s) = Some(v).filter(|&v| ffi::sqlite3_value_type(v) == ffi::SQLITE_TEXT).and_then(|v| text(v)) {
+                if *l != b'E' { dates.from(s.clone()) }
+                if *l != b'e' { dates.to(s) }
+            },
+            b'w' => { place = text(v) }
+            b's' => shares = text(v),
+            b'c' => near = Some(text(v).unwrap_or_default()),
+            b'i' => { reach = text(v) }
+            b'o' => id = text(v).map(|v| vec![v]),
+            b'O' => id = Some(each_in(v)),
+            b'n' => name = Some(v).filter(|&v| ffi::sqlite3_value_type(v) == ffi::SQLITE_TEXT).and_then(|v| text(v)).filter(|n| !n.is_empty()),
+            b'I' => names_in = Some(each_in(v)),
+            b't' | b'h' | b'T' => asked.and(*l, v),
+            _ => b.and(*l, v),
+        }
+    }
+    Some(Sought { asked, place, reach, id, name, near, shares, dates, b, limit, has_name, matching, any_name, like, names_in, bare, counting })
+}
+/// The rows of pois sought, in the cursor. (With nothing of SQLite's: on any thread.)
+pub fn seek(e: &'static Engine, c: &mut Cursor, order: c_int, sought: Option<Sought>) -> Res<()> {
+    let (without, alike, counted) = (order & BARE != 0, order & ALIKE != 0, order & COUNTED != 0);
+    let order = order & !(BARE | ALIKE | COUNTED);
+    *c = Cursor { without, keys: e.keys.lock().unwrap().clone(), tested: order & TESTED != 0, ..Cursor::default() };
+    let Some(Sought { asked, place, reach, id, name, near, shares, dates, mut b, mut limit, mut has_name, mut matching, any_name, like, names_in, bare, counting }) = sought else { return Ok(()) };
+    (c.place, c.reach) = (place.clone(), reach.clone());
+    let mut all = false;
+    if let Some(with) = shares {
+        let each = asked.each();
+        e.asks("pois", key_of(&each), b.0.is_some(), place.as_deref(), reach.as_deref());
+        let (tags, by): (Vec<_>, Vec<_>) = each.into_iter().unzip();
+        let (area, o) = e.within(b.0, place.as_deref())?;
+        let (near, to) = (near.map(|p| e.outline(&p)).transpose()?, reach.map(|p| e.reached(&p)).transpose()?);
+        for (mut rows, by) in e.sharing_with(&with, &tags)?.into_iter().zip(by) {
+            rows.retain(|r| {
+                let p = [r.x as f64 / 1e7, r.y as f64 / 1e7];
+                p[0] >= area[0] && p[0] <= area[2] && p[1] >= area[1] && p[1] <= area[3] && [&o, &near].into_iter().flatten().all(|o| o.has(p))
+            });
+            if let Some(to) = &to {
+                rows = e.reaching(rows, to)?;
+            }
+            c.reads.push((Arc::new(rows), by));
+        }
+        c.settle();
+        return Ok(());
+    }
+    if let Some(ids) = id.as_ref().filter(|_| place.is_none() && reach.is_none() && b.0.is_none()) {
+        e.asks("pois", if ids.len() == 1 { "by its id".into() } else { "by their ids".into() }, false, None, None);
+        let rows = e.by_ids(ids)?;
+        if e.sharing() {
+            e.gave(&Arc::new(Found::new(rows.clone())));
+        }
+        for (tags, by) in asked.each() {
+            let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
+            c.reads.push((Arc::new(rows.iter().filter(|r| has(r)).cloned().collect()), by));
+        }
+        c.settle();
+        return Ok(());
+    }
+    // (name match, by the name index's words, #1331: experimental.)
+    // (Not with what it doesn't test: intersects, another table's place, an id.)
+    // (A start of too many words, name match 'air*': read by what else is asked, as if it
+    // weren't there, and SQLite tests it of each. So all of them, whatever the limit.)
+    // (A layer has no name index yet: read by what else is asked, and SQLite tests each.)
+    if matching.is_some() && e.under.get().is_some() {
+        if counting {
+            return Err(EACH.into());
+        }
+        (matching, limit) = (None, None);
+        has_name |= !any_name;
+    }
+    if let Some(q) = matching.as_deref().map(crate::wordsearch::Query::of) {
+        if q.ws.is_empty() && q.prefix.is_some() && e.words()?.too_short(&q)? {
+            if counting && e.host.local() {
+                return Err(EACH.into());
+            }
+            if asked.none() && place.is_none() && reach.is_none() && b.0.is_none() && near.is_none() && id.is_none() && !dates.any() && !e.host.local() {
+                return Err(crate::wordsearch::too_short(q.prefix.as_deref().unwrap_or("")));
+            }
+            (matching, limit) = (None, None);
+            has_name |= !any_name;
+        }
+    }
+    if matching.is_some() {
+        c.asked = Asked::new(&asked.clone().each(), b.0.is_some() || place.is_some() || reach.is_some());
+        c.asked.matched = true;
+    }
+    // (Its lists count what a layer replaces too: each row, then.)
+    if counting && e.late.get().is_some() {
+        return Err(EACH.into());
+    }
+    if let (true, Some(q)) = (counting, matching.as_deref()) {
+        let n = e.matched_count(q, any_name).map_err(|err| c.advise(e, err))?;
+        e.asks("pois", "a count, by the name index's words".to_string(), false, None, None);
+        c.bare = Some(vec![("".into(), 0, 0)]);
+        c.counted = Some(n);
+        c.i = 0;
+        return Ok(());
+    }
+    // (With intersects: by the words if their features' blocks are less to read than what
+    // reaches the place, each one's shape then tested as intersects' read tests it.)
+    let reaching = reach.as_deref().filter(|_| place.is_none() && b.0.is_none() && limit.is_none());
+    let words_reach = match (matching.as_deref(), reaching) {
+        (Some(q), Some(to)) if near.is_none() && id.is_none() => {
+            let each = asked.clone().each();
+            let tags: Vec<Tag> = each.iter().flat_map(|e| e.0.iter().cloned()).collect();
+            let keep = |r: &Row| each.iter().any(|(tags, _)| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v))));
+            e.matched_reaching(q, any_name, to, &tags, &keep).map_err(|err| c.advise(e, err))?
+        }
+        _ => None,
+    };
+    if let (Some(rows), Some(to)) = (words_reach, reaching) {
+        let each = asked.clone().each();
+        e.asks("pois", format!("{} by the name index's words", key_of(&each)), false, None, Some(to));
+        for (tags, by) in each {
+            let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
+            c.reads.push((Arc::new(rows.iter().filter(|r| has(r)).cloned().collect()), by));
+        }
+        c.settle();
+        return Ok(());
+    }
+    if let Some(q) = matching.as_deref().filter(|_| reach.is_none() && near.is_none() && id.is_none()) {
+        let each = asked.clone().each();
+        let keep = |r: &Row| each.iter().any(|(tags, _)| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v))));
+        // (By the tags instead, if the copy's blocks of them are less than the words' and a
+        // good deal: SQLite tests the match of each, #1404.)
+        const WORTH: u64 = 1 << 20;
+        let by_tagged = std::cell::Cell::new(false);
+        // (What the tags' read was found to be, if it was more than asked: not walked to again
+        // for less.)
+        let tags_cost = std::cell::Cell::new(0u64);
+        let by_tags = |most: u64| -> Res<Option<Vec<Row>>> {
+            if most <= WORTH || asked.none() || dates.any() || most < tags_cost.get() {
+                return Ok(None);
+            }
+            let (bb, o) = e.within(b.0, place.as_deref())?;
+            let area = Area { bbox: Area::round(bb), outline: o.clone(), ring: false, bare: false };
+            let lists: Vec<&[Tag]> = each.iter().map(|(t, _)| &t[..]).collect();
+            let found = e.data()?.by_kind_up_to(&lists, &area, &bb, &None, most, &tags_cost)?;
+            if found.iter().any(Option::is_none) {
+                return Ok(None);
+            }
+            let mut seen = rustc_hash::FxHashSet::default();
+            let pt = |r: &Row| [r.x as f64 / 1e7, r.y as f64 / 1e7];
+            by_tagged.set(true);
+            Ok(Some(found.into_iter().flatten().flatten().filter(|r| seen.insert((r.rec().t, r.rec().id)) && o.as_ref().is_none_or(|o| o.has(pt(r))) && keep(r)).collect()))
+        };
+        let rows = e.matched_rows(q, any_name, b.0, place.as_deref(), limit, &keep, &by_tags).map_err(|err| c.advise(e, err))?;
+        let how = if by_tagged.get() { "by the tags, not the name index's words: less" } else { "by the name index's words" };
+        e.asks("pois", format!("{} {how}", key_of(&each)), b.0.is_some(), place.as_deref(), None);
+        if e.sharing() {
+            e.gave(&Arc::new(Found::new(rows.clone())));
+        }
+        for (tags, by) in each {
+            let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
+            c.reads.push((Arc::new(rows.iter().filter(|r| has(r)).cloned().collect()), by));
+        }
+        c.settle();
+        return Ok(());
+    }
+    // (By a name, where the name index says its features are, #1331: if it can say all of
+    // them, and that's less to read than the place's. Not in an order of SQLite's to keep.)
+    // (Of an in, each of its names: all by the index, or none.)
+    let by_name: Option<Vec<(String, bool)>> = match &names_in {
+        Some(ns) => Some(ns.iter().filter(|n| !n.is_empty()).map(|n| (n.clone(), false)).collect()),
+        None => name.clone().map(|n| vec![(n, false)]).or(like.clone().map(|l| vec![(l, true)])),
+    };
+    // (Or by popularity, of one name: the index says each one's, #1483.)
+    let popular = order & !TESTED == 1 && by_name.as_ref().is_some_and(|ns| ns.len() == 1) && asked.clone().each().len() == 1;
+    if let Some(ns) = by_name.filter(|_| id.is_none() && reach.is_none() && near.is_none() && (order & !TESTED == 0 || popular)) {
+        // (Its name and osm only, and of every one: the index's rows say them. Not with a layer over
+        // it: what that replaces is known by its block.)
+        if e.late.get().is_none() && bare && !popular && asked.none() && b.0.is_none() && place.is_none() {
+            let mut all: Option<Vec<(Arc<str>, u8, i64)>> = Some(Vec::new());
+            for (n, is_like) in &ns {
+                match e.named_bare(n, *is_like).map_err(|err| c.advise(e, err))? {
+                    Some(rows) => all.as_mut().unwrap().extend(rows),
+                    None => { all = None; break }
+                }
+            }
+            if let Some(mut rows) = all {
+                let mut seen = rustc_hash::FxHashSet::default();
+                rows.retain(|r| seen.insert((r.1, r.2)));
+                e.asks("pois", "name and osm, by the name index alone".to_string(), false, None, None);
+                c.bare = Some(rows);
+                c.i = 0;
+                return Ok(());
+            }
+        }
+        let each = asked.clone().each();
+        // (What's over the budget here is the name's features, not all there is.)
+        c.asked = Asked::new(&each, b.0.is_some() || place.is_some());
+        c.asked.named = true;
+        let tags: Vec<Tag> = each.iter().flat_map(|e| e.0.iter().cloned()).collect();
+        let keep = |r: &Row| each.iter().any(|(tags, _)| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v))));
+        let mut all: Option<Vec<Row>> = Some(Vec::new());
+        for (n, is_like) in &ns {
+            // (A limit's of them all, not each one's: SQLite stops when it's met.)
+            let lim = limit.filter(|_| ns.len() == 1);
+            match e.named_rows(n, *is_like, b.0, place.as_deref(), &tags, lim, popular, &keep).map_err(|err| c.advise(e, err))? {
+                Some(rows) => all.as_mut().unwrap().extend(rows),
+                None => { all = None; break }
+            }
+        }
+        if let Some(mut rows) = all {
+            let mut seen = rustc_hash::FxHashSet::default();
+            rows.retain(|r| seen.insert((r.rec().t, r.rec().id)));
+            e.asks("pois", format!("{} by the name index", key_of(&each)), b.0.is_some(), place.as_deref(), None);
+            // (Kept for shared_node_count, as a box's are: not each looked up again by its id, #1487.)
+            if e.sharing() {
+                e.gave(&Arc::new(Found::new(rows.clone())));
+            }
+            for (tags, by) in each {
+                let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
+                c.reads.push((Arc::new(rows.iter().filter(|r| has(r)).cloned().collect()), by));
+            }
+            c.settle();
+            return Ok(());
+        }
+    }
+    // (What values a tag has, anywhere, and how many features have each: the tag index says, #1477.)
+    let counts = e.counts.load(Relaxed);
+    let more = id.is_some() || name.is_some() || has_name || like.is_some() || names_in.is_some() || matching.is_some() || near.is_some() || dates.any() || place.is_some() || reach.is_some() || b.0.is_some();
+    if alike && !more && order == 0 && c.keys.len() < 2 && !e.sharing() && (counts || e.alike.load(Relaxed)) {
+        let each = asked.clone().each();
+        if let [(tags, by)] = &each[..] {
+            if tags.len() < 2 && (counts || !tags.is_empty() || !c.keys.is_empty()) {
+                c.asked = Asked::new(&each, false);
+                let found = e.data()?.counted(tags.first(), c.keys.first().map(|k| &**k), counts && !counted).map_err(|err| c.advise(e, err))?;
+                if let Some(found) = found.filter(|f| counts || f.iter().map(|v| v.1).sum::<u64>() <= ALIKE_MOST) {
+                    e.asks("pois", format!("{} by the tag index's counts", key_of(&each)), false, None, None);
+                    // (The last first.)
+                    c.groups = Some(found.into_iter().rev().map(|(v, n)| (c.keys.iter().map(|_| v.clone()).collect(), n)).collect());
+                    (c.counts, c.by) = (counts, by.clone());
+                    return Ok(());
+                }
+            }
+        }
+    }
+    if asked.none() && place.is_none() && reach.is_none() && b.0.is_none() {
+        // (All there is: the read budget says if that's too much.)
+        (b.0, all) = (Some([-180.0, -90.0, 180.0, 90.0]), true);
+    }
+    let each = asked.each();
+    e.asks("pois", key_of(&each), !all && b.0.is_some(), place.as_deref(), reach.as_deref());
+    c.asked = Asked::new(&each, !all && (b.0.is_some() || place.is_some() || reach.is_some())).of(&each, place.as_deref(), reach.as_deref());
+    c.limit = limit;
+    let by = order_of(order);
+    read(e, c, each, by, limit, b.0, (place, reach), (id, name, has_name), near, dates).map_err(|err| c.advise(e, err))
+}
 /// The order a plan of pois' keeps, by its number.
 pub fn order_of(num: c_int) -> Option<By> {
     [None, Some(By::Popularity), Some(By::Area), Some(By::Length)][(num & 3) as usize].or((num & NEWEST != 0).then_some(By::Edited))
