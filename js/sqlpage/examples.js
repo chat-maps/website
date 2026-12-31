@@ -230,17 +230,18 @@ where tags ->> 'amenity' = 'cafe' and tags ->> 'outdoor_seating' = 'yes'
     caption: "Roads that meet have the same point in their shapes. An end that's on only one road is a dead end.",
     shows: "map",
     budget: 20,
+    params: { ":city": "Waterloo, Ontario" },
     sql: `with points as (
   select name, tags ->> 'highway' as kind, p.value as node,
     p.key in (0, json_array_length(shape, '$.coordinates') - 1) as is_end
   from pois, json_each(shape, '$.coordinates') p
-  where tags ->> 'highway' is not null and osm like 'w%' and intersects(shape, 'Waterloo, Ontario')
+  where tags ->> 'highway' is not null and osm like 'w%' and intersects(shape, :city)
 )
 select name, node ->> 0 as lon, node ->> 1 as lat from points
 group by node
 having count(*) = 1 and is_end and kind in ('residential', 'tertiary', 'unclassified')
-  -- (A road that's partly in Waterloo may end outside it.)
-  and within(json_object('type', 'Point', 'coordinates', json(node)), 'Waterloo, Ontario')`,
+  -- (A road that's partly in the city may end outside it.)
+  and within(json_object('type', 'Point', 'coordinates', json(node)), :city)`,
   },
   {
     label: "where roads cross railways in Kitchener",
