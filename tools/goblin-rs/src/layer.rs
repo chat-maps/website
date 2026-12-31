@@ -2,6 +2,7 @@
 // The features OSM's diffs change since a GOB, as a small GOB of their own (#640), for the same build to read:
 //   goblin-rs layer OLD OSC_DIR OUT.gob    (HOURS: of the diffs, the first so many)
 // OLD: that GOB, or its state (state.rs), whose lookups read only what's asked.
+// (Not routes, borders or groups of relations: fresh, below. A layer leaves those as the full build has them.)
 // OUT.gob: the changed features, and those the build needs to see beside them: a changed relation's
 // members, ways that share a node with a changed one (junctions), its parent relations. Each in the
 // smallest of the old GOB's tiles that holds it. OUT.gob.only: the changed ones (type << 60 | id, u64s:
@@ -14,10 +15,6 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use std::io::Write;
 
 const T: u32 = 60;
-/// A relation changed only by a relation in it stays as the build had it if it has more ways than this, its
-/// relations' among them: an exception to #640's accuracy, for time. (The networks of an hour's edited routes have
-/// most of the ways a planet's layer would read: the E-roads' alone has 452,000.)
-const MOST: usize = 1000;
 /// Its members, tags, whether it's an area, and its box in the old GOB.
 pub type Rel = (Vec<(u64, Str)>, Tags, bool, Option<[i64; 4]>);
 pub type Pos = FxHashMap<u64, (i32, i32)>;
@@ -40,17 +37,19 @@ impl Rels<'_> {
 /// The relations among a relation's members.
 fn inner(ms: &[(u64, Str)]) -> impl Iterator<Item = u64> + '_ { ms.iter().filter(|m| m.0 >> T == 2).map(|m| m.0 & ((1 << T) - 1)) }
 
-/// How many ways a relation's shape is of: its own, and its relations', as far down as a shape goes.
-fn ways_under(rels: &FxHashMap<u64, Rel>, id: u64) -> usize {
-    let (mut ways, mut seen, mut level) = (FxHashSet::default(), FxHashSet::from_iter([id]), vec![id]);
-    for _ in 0..=crate::build::LEVELS {
-        let ms = || level.iter().filter_map(|i| rels.get(i)).map(|r| &r.0);
-        ways.extend(ms().flatten().map(|m| m.0).filter(|m| m >> T == 1));
-        let next = ms().flat_map(|m| inner(m)).filter(|i| seen.insert(*i)).collect();
-        level = next;
+/// Is a relation, by its tags and whether it has others in it, one a layer keeps fresh? Routes, borders and groups of
+/// relations aren't: they're as of the full build (#640's exceptions), whose shapes are most of what a planet's layer
+/// would read. A park is, whichever way it's mapped.
+pub fn fresh<'a>(tag: impl Fn(&str) -> Option<&'a str>, groups: bool) -> bool {
+    let park = matches!(tag("boundary"), Some("protected_area" | "national_park"));
+    match tag("type") {
+        Some("multipolygon") => park || tag("boundary").is_none(),
+        Some("boundary") => park,
+        Some("route" | "route_master" | "superroute" | "network" | "collection" | "waterway") => false,
+        _ => !groups,
     }
-    ways.len()
 }
+fn is_fresh(ms: &[(u64, Str)], tags: &Tags) -> bool { fresh(|k| get(tags, k), inner(ms).next().is_some()) }
 
 /// A feature to write.
 struct F { key: u64, tags: Tags, area: bool, bx: [i64; 4], pts: Vec<(i32, i32)>, nodes: Vec<u64>, members: Vec<(u64, Str)>, parents: Vec<u64> }
@@ -141,6 +140,9 @@ pub fn run(old: &str, osc: &str, out: &str) {
     let p = crate::Phase::start("what changed found");
     let old = &Old::open(old);
     let none_of = FxHashSet::default();
+    // (A relation edited to be one that's kept fresh, or no more one: that too.)
+    let had: FxHashMap<u64, Rel> = old.rels(&dr.keys().copied().collect()).into_iter().collect();
+    dr.retain(|i, v| had.get(i).is_some_and(|r| is_fresh(&r.0, &r.1)) || v.as_ref().is_some_and(|v| is_fresh(&v.0, &v.1)));
     let mut rs = Rels { old, dr: &dr, asked: Default::default(), was: Default::default(), now: Default::default() };
     rs.ask(dr.iter().flat_map(|(i, v)| std::iter::once(*i).chain(v.iter().flat_map(|v| inner(&v.0)))));
     // Ways edited, or with a node edited: as they were.
@@ -197,17 +199,13 @@ pub fn run(old: &str, osc: &str, out: &str) {
     let mut changed: FxHashSet<u64> = dr.keys().filter(|i| rs.was.contains_key(i) || rs.now.get(i).is_some_and(|r| r.0.iter().any(|m| m.0 >> T == 0 && known(&m.0) || now.contains_key(&(m.0 & ((1 << T) - 1))) && m.0 >> T == 1 || m.0 >> T == 2 && rs.was.contains_key(&(m.0 & ((1 << T) - 1)))))).copied().collect();
     { let Rels { was, now, .. } = &mut rs; now.retain(|i, _| was.contains_key(i) || changed.contains(i)); }
     changed.extend(rs.now.iter().filter(|(_, r)| r.0.iter().any(|m| moved(&m.0))).map(|(i, _)| *i));
+    let keep = |changed: &mut FxHashSet<u64>, rs: &Rels| changed.retain(|i| dr.contains_key(i) || rs.now.get(i).is_some_and(|r| is_fresh(&r.0, &r.1)));
+    keep(&mut changed, &rs);
     // (And those they're in, as far up as a shape reaches down: LEVELS.)
-    let edited = changed.clone();
-    for _ in 0..crate::build::LEVELS { rs.above(changed.iter().map(|i| 2 << T | i).collect()); let more: Vec<u64> = rs.now.iter().filter(|(i, r)| !changed.contains(i) && inner(&r.0).any(|m| changed.contains(&m))).map(|(i, _)| *i).collect(); changed.extend(more); }
-    // (But not the biggest: MOST.)
-    let mut level: FxHashSet<u64> = changed.difference(&edited).copied().collect();
-    for _ in 0..crate::build::LEVELS { level = level.iter().filter_map(|i| rs.now.get(i)).flat_map(|r| inner(&r.0)).collect(); rs.ask(level.iter().copied()); }
-    let before = changed.len();
-    changed.retain(|i| edited.contains(i) || ways_under(&rs.now, *i) <= MOST);
-    let left = before - changed.len();
+    for _ in 0..crate::build::LEVELS { rs.above(changed.iter().map(|i| 2 << T | i).collect()); let more: Vec<u64> = rs.now.iter().filter(|(i, r)| !changed.contains(i) && inner(&r.0).any(|m| changed.contains(&m))).map(|(i, _)| *i).collect(); changed.extend(more); keep(&mut changed, &rs); }
     changed.extend(kids.iter().filter(|k| *k >> T == 2).map(|k| k & ((1 << T) - 1)));
     changed.extend(rs.now.iter().filter(|(_, r)| r.0.iter().any(|m| lines.contains(&m.0))).map(|(i, _)| *i));
+    keep(&mut changed, &rs);
     changed.retain(|i| rs.now.contains_key(i));
     only.extend(changed.iter().map(|i| 2 << T | i));
     let node_keys: Vec<u64> = dn.iter().filter(|(_, v)| v.as_ref().is_some_and(|(p, t)| !t.is_empty() && here(*p))).map(|(i, _)| *i).chain(kids.iter().filter(|k| *k >> T == 0).copied())
@@ -302,7 +300,6 @@ pub fn run(old: &str, osc: &str, out: &str) {
     for (name, set) in [("only", &only), ("hide", &hide)] { let mut v: Vec<u64> = set.iter().copied().collect(); v.sort_unstable(); std::fs::write(format!("{out}.{name}"), v.iter().flat_map(|k| k.to_le_bytes()).collect::<Vec<u8>>()).unwrap(); }
     p.done();
     old.said();
-    if left > 0 { println!("{left} relations left as they were: only relations in them changed, and they have over {MOST} ways") }
     println!("{} features, {} of them changed, in {} tiles: {} bytes", fs.len(), only.len(), made.len(), std::fs::metadata(out).unwrap().len());
 }
 
@@ -312,12 +309,15 @@ mod tests {
     use crate::replay::sorted;
     use crate::tile::{decode_tile, MemberRef};
 
-    /// Its relations' ways counted, each once, two relations down and no further; and one in itself.
+    /// What's kept fresh between builds, and what isn't.
     #[test]
-    fn ways_two_down() {
-        let r = |ms: &[(u64, u64)]| -> Rel { (ms.iter().map(|m| (m.0 << T | m.1, Str::from(""))).collect(), vec![], false, None) };
-        let rels = FxHashMap::from_iter([(1, r(&[(1, 10), (0, 5), (2, 2), (2, 1), (2, 99)])), (2, r(&[(1, 10), (1, 11), (2, 3)])), (3, r(&[(1, 12), (2, 4)])), (4, r(&[(1, 13)]))]);
-        assert_eq!([1, 2, 3, 4, 5].map(|i| ways_under(&rels, i)), [3, 4, 2, 1, 0]);
+    fn what_is_fresh() {
+        let f = |tags: &[(&str, &str)], groups| fresh(|k| tags.iter().find(|t| t.0 == k).map(|t| t.1), groups);
+        assert!(f(&[("type", "multipolygon"), ("leisure", "park")], false));
+        assert!(f(&[("type", "boundary"), ("boundary", "national_park")], false) && f(&[("type", "multipolygon"), ("boundary", "protected_area")], false));
+        assert!(f(&[("type", "site")], false) && f(&[], false));
+        assert!(!f(&[("type", "boundary"), ("boundary", "administrative")], false) && !f(&[("type", "multipolygon"), ("boundary", "administrative")], false));
+        assert!(!f(&[("type", "route"), ("route", "bus")], false) && !f(&[("type", "network")], false) && !f(&[("type", "site")], true));
     }
 
     /// A tile as written, read back: each kind of feature, tag and reference.
