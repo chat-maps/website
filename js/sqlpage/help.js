@@ -77,7 +77,7 @@ const FUNCTIONS = [
 // The map's styling columns (js/sqlpage/layers.js): [column, what it does].
 export const STYLING = [
   ["layer", "Groups rows: each value gets its own colour and a line in the legend. To draw several things at once, join one query per layer with <code>union all</code>."],
-  ["color", "A row's own colour: <code>'green'</code>, <code>'#16a34a'</code>, any CSS colour. A layer takes the first one its rows give."],
+  ["color", "<code>'green'</code>, <code>'#16a34a'</code>, any CSS colour. All objects in a layer must share the same colour."],
   ["opacity", "0 to 1: how solid an area's fill, a line or a point is. Areas are 0.15 unless set."],
   ["size", "In pixels: a point's radius (6 unless set), or a line's or an outline's width (2)."],
   ["label", "Text drawn by the shape."],
