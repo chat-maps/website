@@ -111,9 +111,10 @@ impl Subset {
     }
 }
 
-/// Whether a node's tags make it a junction (#768): any but GeoDesk's own (geodesk:*).
+/// Whether a node's tags make it a junction (#768): any but GeoDesk's own (geodesk:*, and the
+/// empty key it gives a thing with no tags, as a node at the same place as another: geodesk:duplicate).
 pub fn is_tag(k: &str) -> bool {
-    !k.starts_with("geodesk:")
+    !k.is_empty() && !k.starts_with("geodesk:")
 }
 #[cfg(test)]
 fn is_tagged(tags: &[(Str, Str)]) -> bool {
@@ -336,7 +337,7 @@ mod tests {
         let t = |kv: &[(&str, &str)]| kv.iter().map(|(k, v)| (Str::global(k), Str::global(v))).collect::<Vec<_>>();
         assert!(is_tagged(&t(&[("highway", "stop")])));
         assert!(is_tagged(&t(&[("geodesk:x", "1"), ("barrier", "gate")])));
-        assert!(!is_tagged(&t(&[("geodesk:x", "1")])) && !is_tagged(&t(&[])));
+        assert!(!is_tagged(&t(&[("geodesk:x", "1"), ("", "")])) && !is_tagged(&t(&[("geodesk:x", "1")])) && !is_tagged(&t(&[])));
     }
 
     #[test]
