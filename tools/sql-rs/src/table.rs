@@ -99,6 +99,8 @@ const IDS_AT_ONCE: usize = 1024;
 pub struct Asked {
     tags: Vec<Tag>,
     boxed: bool,
+    /// What it reads, to say: "every feature with amenity=cafe in Kitchener".
+    what: String,
     /// By a name match's words.
     pub matched: bool,
     /// By the name index, a name's = or in or like.
@@ -106,7 +108,20 @@ pub struct Asked {
 }
 impl Asked {
     pub fn new(each: &[(Vec<Tag>, Option<String>)], boxed: bool) -> Asked {
-        Asked { tags: each.first().map_or_else(Vec::new, |e| e.0.clone()), boxed, matched: false, named: false }
+        Asked { tags: each.first().map_or_else(Vec::new, |e| e.0.clone()), boxed, what: String::new(), matched: false, named: false }
+    }
+    /// And in what place, or reaching what, as it's written (a shape: that area).
+    fn of(mut self, each: &[(Vec<Tag>, Option<String>)], place: Option<&str>, reach: Option<&str>) -> Asked {
+        let named = |p: &str| if p.starts_with(['{', '[']) { "that area".into() } else { p.to_string() };
+        let key = crate::log::key_of(each);
+        let what = if self.tags.is_empty() { "everything".into() } else { format!("every feature with {key}") };
+        self.what = match (place, reach) {
+            (Some(p), _) => format!("{what} in {}", named(p)),
+            (None, Some(p)) => format!("{what} that meets {}", named(p)),
+            _ if self.boxed => format!("{what} in that box"),
+            _ => format!("{what}, anywhere"),
+        };
+        self
     }
     /// An error as it is; one that's over the budget, with what to add to the query.
     pub fn advise(&self, e: &Engine, err: String) -> String {
@@ -114,18 +129,20 @@ impl Asked {
             return err;
         }
         let (eg, tags) = ("tags ->> 'amenity' = 'cafe'", &self.tags);
+        // (What it reads, and where the query's own reasons go: hints.rs, which has its text.)
+        let err = if self.what.is_empty() { err } else { format!("{err}. It reads {}{WHY}", self.what) };
         let place = if self.boxed { "a smaller box" } else { "a box: within(geom, 'Kitchener')" };
         let whole = e.data.had().is_none_or(|d| tags.iter().any(|t| d.copy_has(t)));
         if self.matched || self.named {
             // (Read by the name index, or its words, not the whole planet, #1404.)
-            let over = err.rsplit_once(", over ").map_or("the budget", |o| o.1);
+            let over = err.rsplit_once(", over ").map_or("the budget", |o| o.1.split(". It reads").next().unwrap_or(o.1));
             let add = match (tags.is_empty(), self.boxed) { (true, _) => format!("a tag ({eg}), or {place}"), (false, false) => place.to_string(), (false, true) => format!("another tag, or {place}") };
             let which = if self.matched { "whose names match it" } else { "of that name" };
             format!("over budget: the features {which} are over {over}. Add {add}")
         } else if tags.is_empty() && !self.boxed {
             // (Not what it needs at least: what it found it would read first, of all there is.)
-            let over = err.rsplit_once(", over ").map_or("the budget", |o| o.1);
-            format!("over budget: with no tag and no box, this query reads the whole planet, over {over}. Add a tag ({eg}), or {place}")
+            let over = err.rsplit_once(", over ").map_or("the budget", |o| o.1.split(". It reads").next().unwrap_or(o.1));
+            format!("over budget: with no tag and no box, this query reads the whole planet, over {over}{WHY}. Add a tag ({eg}), or {place}")
         } else if tags.is_empty() {
             format!("{err}. Add a tag ({eg}), or {place}")
         } else if !whole && e.data.had().is_some_and(|d| tags.iter().any(|t| d.indexed_all(t))) {
@@ -135,10 +152,12 @@ impl Asked {
         } else if !self.boxed {
             format!("{err}. Add {place}")
         } else {
-            err
+            format!("{err}. Add another tag, or a smaller box")
         }
     }
 }
+/// Where in an error hints.rs puts what else of the query makes it read so much.
+pub const WHY: char = '\u{1}';
 const GIVEN_KEPT: usize = 8_000_000;
 
 /// What a read that may stop early, or a sorted one, was asked: each tag-list, a box, a place, an order.
@@ -1805,7 +1824,7 @@ impl crate::vtab::Table for Pois {
         }
         let each = asked.each();
         e.asks("pois", key_of(&each), !all && b.0.is_some(), place.as_deref(), reach.as_deref());
-        c.asked = Asked::new(&each, !all && (b.0.is_some() || place.is_some() || reach.is_some()));
+        c.asked = Asked::new(&each, !all && (b.0.is_some() || place.is_some() || reach.is_some())).of(&each, place.as_deref(), reach.as_deref());
         c.limit = limit;
         let by = [None, Some(By::Popularity), Some(By::Area), Some(By::Length)][(order & !TESTED & !NEWEST) as usize].or((order & NEWEST != 0).then_some(By::Edited));
         read(e, c, each, by, limit, b.0, (place, reach), (id, name, has_name), near, dates).map_err(|err| c.advise(e, err))
