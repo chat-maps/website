@@ -49,11 +49,11 @@ from pois
 where names match 'egg fountain' and within(geom, 'Waterloo, Ontario')`,
   },
   {
-    label: "Canadian Tire in Ontario, by kind",
+    label: "Canadian Tire in Toronto, by kind",
     caption: "One name, many kinds: the stores, their gas bars, their garages.",
     sql: `select osm_summary(tags) as kind, count(*) as n
 from pois
-where name match 'canadian tire' and within(geom, 'Ontario')
+where name match 'canadian tire' and within(geom, 'Toronto')
 group by kind order by n desc`,
   },
   {
