@@ -24,7 +24,11 @@ fn levels(count: u64) -> Vec<(u64, u64)> {
 }
 
 pub fn keep(to: &Folder, meets: &(dyn Fn(&Box4) -> bool + Sync), say: &(dyn Fn(usize, usize) + Sync)) -> Res<usize> {
-    let b = to.net.json("boundaries/boundaries.json")?;
+    let mut b = to.net.json("boundaries/boundaries.json")?;
+    // (Its pieces are the file again: a cut has the file's own ranges, and says so.)
+    if let Some(b) = b.as_object_mut() {
+        b.remove("pieces");
+    }
     let odd = || "boundaries.json: not one this reads".to_string();
     let num = |k: &str| b[k].as_u64().ok_or_else(odd);
     let (fgb, idx) = (format!("boundaries/{}", b["fgb"].as_str().ok_or_else(odd)?), format!("boundaries/{}", b["idx"].as_str().ok_or_else(odd)?));

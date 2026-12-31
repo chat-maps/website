@@ -657,7 +657,8 @@ impl Cache {
             tx.execute("insert into ranges (file, start, len, used) values (?, 0, ?, ?)", params![id, bytes.len() as i64, now()])?;
             tx.execute("insert into bytes (id, data) values (?, ?)", params![tx.last_insert_rowid(), bytes])?;
             tx.commit()?;
-            drop_files(db, "substr(path, 1, length(?1)) = ?1 and path <> ?2 and instr(?3, substr(path, length(?1) + 1)) = 0", params![dir, path, text])
+            // (The boundary file's pieces, <its name>.<n>.bin, aren't named: by the file's.)
+            drop_files(db, "substr(path, 1, length(?1)) = ?1 and path <> ?2 and instr(?3, substr(case when path like 'boundaries/%.%.bin' then rtrim(substr(path, 1, length(path) - 4), '0123456789') else path end, length(?1) + 1)) = 0", params![dir, path, text])
         });
     }
 }
@@ -781,6 +782,22 @@ mod tests {
         // (A range whose bytes aren't as many as it says: not given, nor what needs some of it.)
         c.with(|db| db.execute("update bytes set data = x'00' where id = (select id from ranges where start = 20000)", [])).unwrap();
         check(&[(0, 20_000), (19_000, 21_000), (20_000, 20_010), (50_000, 50_010)], &|a, b| b <= 20_000 || a >= 50_000);
+        drop(c);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// The boundary file's pieces, which its pointer doesn't name: kept while it names their build.
+    #[test]
+    fn a_boundary_files_pieces_go_with_it() {
+        let dir = std::env::temp_dir().join(format!("furfle-cache-pieces-test-{}", std::process::id()));
+        let c = Cache { file: dir.join("sql.db"), limit: 1 << 20, live: None, db: Mutex::new(None) };
+        let files = ["boundaries/boundaries-ab12.0.bin", "boundaries/boundaries-ab12.12.bin", "boundaries/boundaries-ab12.idx", "places/places-ab12.bin"];
+        c.keep(&files.map(|f| (f.to_string(), 0, vec![1u8; 9], Some(9))));
+        let has = || files.map(|f| c.read(&[(0, f.into(), Some((0, 9)))])[0].is_some());
+        c.point(POINTERS[1], br#"{"fgb":"boundaries-ab12.fgb","idx":"boundaries-ab12.idx"}"#, "1");
+        assert_eq!(has(), [true; 4]);
+        c.point(POINTERS[1], br#"{"fgb":"boundaries-cd34.fgb","idx":"boundaries-cd34.idx"}"#, "2");
+        assert_eq!(has(), [false, false, false, true]);
         drop(c);
         std::fs::remove_dir_all(dir).unwrap();
     }

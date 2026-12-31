@@ -17,7 +17,9 @@ import { dirname, join } from "node:path";
 export const CACHE_FILE = join(process.env.XDG_CACHE_HOME || join(homedir(), ".cache"), "furfle", "sql.db");
 const VERSION = 2; // (the tables': another's are made again)
 export const HOUR = 3600; // (seconds: a pointer isn't asked for again sooner; nor a range's last use written)
-const HASHED = /^(places|boundaries)\/[^/]*-[0-9a-f]{12,}\.[a-z]+$/;
+const HASHED = /^(places|boundaries)\/[^/]*-[0-9a-f]{12,}(\.\d+)?\.[a-z]+$/;
+// (The boundary file's pieces, <its name>.<n>.bin, aren't in its pointer: known by the file's name.)
+const named = (file) => file.replace(/\.\d+\.bin$/, ".");
 const POINTERS = new Set(["places/latest.json", "boundaries/boundaries.json"]);
 const now = () => Math.floor(Date.now() / 1000);
 /** Whether a time (seconds) is in the last hour. (Not to come: a clock put back.) */
@@ -195,7 +197,7 @@ export function cachedFetch(fetchFn, { file = CACHE_FILE, site, limit, live = nu
     if (sent) keep(path, 0, bytes, bytes.length, sent);
     const text = new TextDecoder().decode(bytes), dir = path.slice(0, path.indexOf("/") + 1);
     tried((db) => {
-      const gone = db.prepare("select id, path from files where path like ? and path <> ?").all(`${dir}%`, path).filter((f) => !text.includes(f.path.slice(dir.length)));
+      const gone = db.prepare("select id, path from files where path like ? and path <> ?").all(`${dir}%`, path).filter((f) => !text.includes(named(f.path.slice(dir.length))));
       if (gone.length) drop("id in (select value from json_each(?))", JSON.stringify(gone.map((f) => f.id)));
     });
     return new Response(bytes, { status: 200, headers: { "content-length": res.headers.get("content-length") ?? String(bytes.length), "content-type": res.headers.get("content-type") ?? "" } });
