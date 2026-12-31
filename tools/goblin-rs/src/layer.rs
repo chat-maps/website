@@ -14,6 +14,10 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use std::io::Write;
 
 const T: u32 = 60;
+/// A relation changed only by a relation in it stays as the build had it if it has more ways than this, its
+/// relations' among them: an exception to #640's accuracy, for time. (The networks of an hour's edited routes have
+/// most of the ways a planet's layer would read: the E-roads' alone has 452,000.)
+const MOST: usize = 1000;
 /// Its members, tags, whether it's an area, and its box in the old GOB.
 pub type Rel = (Vec<(u64, Str)>, Tags, bool, Option<[i64; 4]>);
 pub type Pos = FxHashMap<u64, (i32, i32)>;
@@ -35,6 +39,18 @@ impl Rels<'_> {
 }
 /// The relations among a relation's members.
 fn inner(ms: &[(u64, Str)]) -> impl Iterator<Item = u64> + '_ { ms.iter().filter(|m| m.0 >> T == 2).map(|m| m.0 & ((1 << T) - 1)) }
+
+/// How many ways a relation's shape is of: its own, and its relations', as far down as a shape goes.
+fn ways_under(rels: &FxHashMap<u64, Rel>, id: u64) -> usize {
+    let (mut ways, mut seen, mut level) = (FxHashSet::default(), FxHashSet::from_iter([id]), vec![id]);
+    for _ in 0..=crate::build::LEVELS {
+        let ms = || level.iter().filter_map(|i| rels.get(i)).map(|r| &r.0);
+        ways.extend(ms().flatten().map(|m| m.0).filter(|m| m >> T == 1));
+        let next = ms().flat_map(|m| inner(m)).filter(|i| seen.insert(*i)).collect();
+        level = next;
+    }
+    ways.len()
+}
 
 /// A feature to write.
 struct F { key: u64, tags: Tags, area: bool, bx: [i64; 4], pts: Vec<(i32, i32)>, nodes: Vec<u64>, members: Vec<(u64, Str)>, parents: Vec<u64> }
@@ -182,7 +198,14 @@ pub fn run(old: &str, osc: &str, out: &str) {
     { let Rels { was, now, .. } = &mut rs; now.retain(|i, _| was.contains_key(i) || changed.contains(i)); }
     changed.extend(rs.now.iter().filter(|(_, r)| r.0.iter().any(|m| moved(&m.0))).map(|(i, _)| *i));
     // (And those they're in, as far up as a shape reaches down: LEVELS.)
+    let edited = changed.clone();
     for _ in 0..crate::build::LEVELS { rs.above(changed.iter().map(|i| 2 << T | i).collect()); let more: Vec<u64> = rs.now.iter().filter(|(i, r)| !changed.contains(i) && inner(&r.0).any(|m| changed.contains(&m))).map(|(i, _)| *i).collect(); changed.extend(more); }
+    // (But not the biggest: MOST.)
+    let mut level: FxHashSet<u64> = changed.difference(&edited).copied().collect();
+    for _ in 0..crate::build::LEVELS { level = level.iter().filter_map(|i| rs.now.get(i)).flat_map(|r| inner(&r.0)).collect(); rs.ask(level.iter().copied()); }
+    let before = changed.len();
+    changed.retain(|i| edited.contains(i) || ways_under(&rs.now, *i) <= MOST);
+    let left = before - changed.len();
     changed.extend(kids.iter().filter(|k| *k >> T == 2).map(|k| k & ((1 << T) - 1)));
     changed.extend(rs.now.iter().filter(|(_, r)| r.0.iter().any(|m| lines.contains(&m.0))).map(|(i, _)| *i));
     changed.retain(|i| rs.now.contains_key(i));
@@ -279,6 +302,7 @@ pub fn run(old: &str, osc: &str, out: &str) {
     for (name, set) in [("only", &only), ("hide", &hide)] { let mut v: Vec<u64> = set.iter().copied().collect(); v.sort_unstable(); std::fs::write(format!("{out}.{name}"), v.iter().flat_map(|k| k.to_le_bytes()).collect::<Vec<u8>>()).unwrap(); }
     p.done();
     old.said();
+    if left > 0 { println!("{left} relations left as they were: only relations in them changed, and they have over {MOST} ways") }
     println!("{} features, {} of them changed, in {} tiles: {} bytes", fs.len(), only.len(), made.len(), std::fs::metadata(out).unwrap().len());
 }
 
@@ -287,6 +311,14 @@ mod tests {
     use super::*;
     use crate::replay::sorted;
     use crate::tile::{decode_tile, MemberRef};
+
+    /// Its relations' ways counted, each once, two relations down and no further; and one in itself.
+    #[test]
+    fn ways_two_down() {
+        let r = |ms: &[(u64, u64)]| -> Rel { (ms.iter().map(|m| (m.0 << T | m.1, Str::from(""))).collect(), vec![], false, None) };
+        let rels = FxHashMap::from_iter([(1, r(&[(1, 10), (0, 5), (2, 2), (2, 1), (2, 99)])), (2, r(&[(1, 10), (1, 11), (2, 3)])), (3, r(&[(1, 12), (2, 4)])), (4, r(&[(1, 13)]))]);
+        assert_eq!([1, 2, 3, 4, 5].map(|i| ways_under(&rels, i)), [3, 4, 2, 1, 0]);
+    }
 
     /// A tile as written, read back: each kind of feature, tag and reference.
     #[test]
