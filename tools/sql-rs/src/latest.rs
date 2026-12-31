@@ -5,152 +5,60 @@
 //! passed over where its blocks are decoded, so that a limit or a count is of what's left), and
 //! where an index counts it unread, the layer's old/ says how many of those to take away.
 //!
-//! A layer's folder: a build's files; hide.bin and hide.top.bin, what it replaces (Hide; made by
-//! examples/hide.rs); and old/, a build of those as they were.
+//! A layer's folder: a build's files; hide.bin, what it replaces (Hide; goblin-rs layer's OUT.gob.hide.bin);
+//! and old/, a build of those as they were (of its OUT.gob.was).
 use crate::host::{Host, Want};
 use crate::table::{Cursor, Engine, Pois};
 use crate::tiles::{By, Data};
 use crate::vtab::{Ctx, Table, Value};
 use crate::Res;
 use rusqlite::ffi;
-use std::collections::HashMap;
 use std::ffi::{c_int, CStr};
 use std::sync::{atomic::{AtomicU64, Ordering::Relaxed}, Arc, Mutex};
 
-/// What of a build isn't to be seen, by where it is: each of its blocks (the tiles' by where it starts
-/// in the pack, the by-kind copy's as lastedit::of_copy) that has any, and which. In pages, read as the
-/// blocks they're of are, so a query reads what its own blocks need, not all there is.
-///   hide.bin: pages, each zstd'd: blocks, in order, each: its place (its gap from the one before's; the
-///   page's first from 0), how many it hides, and those (type << 60 | id, in order, each its gap from the one before).
-///   hide.top.bin, zstd'd: of each page: its first block (its gap from the page before's last), its last
-///   (its gap from the first), its bytes.
-/// Every number a varint.
+/// What of a build isn't to be seen: a layer's hide.bin, read whole (a day of the planet's edits is under 1 MB).
+/// zstd'd: each feature's key, in order, as its gap from the one before; varints.
 #[derive(Default)]
-pub struct Hide(Option<Pages>);
-type Of = Arc<HashMap<u64, Arc<Vec<u64>>>>;
-struct Pages {
-    host: Arc<dyn Host>,
-    /// First, last, where, bytes.
-    top: Vec<(u64, u64, u64, u64)>,
-    had: Mutex<HashMap<usize, Of>>,
-}
-/// A block's.
-#[derive(Clone, Default)]
-pub struct Hidden(Option<Arc<Vec<u64>>>);
-impl Hidden {
-    #[inline]
-    pub fn has(&self, t: u8, id: i64) -> bool {
-        self.0.as_ref().is_some_and(|h| h.binary_search(&key(t, id)).is_ok())
-    }
+pub struct Hide {
+    ids: Vec<u64>,
+    /// A bit for each by its hash, 8 or more for each there is: most aren't there, which this mostly tells.
+    bits: Vec<u64>,
 }
 pub fn key(t: u8, id: i64) -> u64 {
     (t as u64) << 60 | id as u64
 }
-/// (A page, before it's packed, at about this many bytes.)
-const PAGE: usize = 8 << 10;
-
-fn page_of(raw: &[u8]) -> Option<HashMap<u64, Arc<Vec<u64>>>> {
-    let v = crate::edited::varints(raw)?;
-    let (mut out, mut i, mut at) = (HashMap::new(), 0, 0u64);
-    while i < v.len() {
-        at = at.checked_add(v[i])?;
-        let n = usize::try_from(*v.get(i + 1)?).ok()?;
-        let ids = v.get(i + 2..(i + 2).checked_add(n)?)?;
-        out.insert(at, Arc::new(ids.iter().scan(0u64, |a, g| { *a = a.wrapping_add(*g); Some(*a) }).collect()));
-        i += 2 + n;
-    }
-    Some(out)
-}
-/// hide.bin and hide.top.bin, of these blocks' (each once, in order; its ids in order).
-pub fn hide_files(blocks: &[(u64, Vec<u64>)]) -> Res<(Vec<u8>, Vec<u8>)> {
-    let put = |o: &mut Vec<u8>, mut v: u64| { while v > 127 { o.push(v as u8 | 128); v >>= 7 } o.push(v as u8) };
-    let pack = |b: &[u8]| zstd::bulk::compress(b, 19).map_err(|e| e.to_string());
-    let (mut bin, mut top, mut page, mut first, mut last, mut before) = (Vec::new(), Vec::new(), Vec::new(), 0, 0, 0);
-    for (i, (at, ids)) in blocks.iter().enumerate() {
-        if page.is_empty() {
-            (first, last) = (*at, 0);
-        }
-        put(&mut page, at - last);
-        last = *at;
-        put(&mut page, ids.len() as u64);
-        let mut was = 0;
-        for id in ids {
-            put(&mut page, id - was);
-            was = *id;
-        }
-        if page.len() >= PAGE || i + 1 == blocks.len() {
-            let b = pack(&page)?;
-            for v in [first - before, last - first, b.len() as u64] {
-                put(&mut top, v);
-            }
-            before = last;
-            bin.extend(b);
-            page.clear();
-        }
-    }
-    Ok((bin, pack(&top)?))
-}
 impl Hide {
-    pub fn read(host: Arc<dyn Host>) -> Res<Hide> {
-        let bad = || "hide.top.bin: not as it should be".to_string();
-        let raw = zstd::decode_all(&host.read("hide.top.bin", 0, None)?[..]).map_err(|_| bad())?;
-        let v = crate::edited::varints(&raw).filter(|v| v.len() % 3 == 0).ok_or_else(bad)?;
-        let (mut last, mut at) = (0, 0);
-        let top = v.chunks_exact(3).map(|p| {
-            let first = last + p[0];
-            last = first + p[1];
-            at += p[2];
-            (first, last, at - p[2], p[2])
-        }).collect();
-        Ok(Hide(Some(Pages { host, top, had: Default::default() })))
+    pub fn read(host: &dyn Host) -> Res<Hide> {
+        let bad = || "hide.bin: not as it should be".to_string();
+        let raw = zstd::decode_all(&host.read("hide.bin", 0, None)?[..]).map_err(|_| bad())?;
+        let mut at = 0u64;
+        Ok(Hide::of(crate::edited::varints(&raw).ok_or_else(bad)?.into_iter().map(|g| { at = at.wrapping_add(g); at }).collect()))
+    }
+    /// (In order.)
+    fn of(ids: Vec<u64>) -> Hide {
+        let mut h = Hide { bits: if ids.is_empty() { Vec::new() } else { vec![0; (ids.len() / 8 + 1).next_power_of_two()] }, ids };
+        for i in 0..h.ids.len() {
+            let (w, b) = h.bit(h.ids[i]);
+            h.bits[w] |= b;
+        }
+        h
+    }
+    #[inline]
+    fn bit(&self, k: u64) -> (usize, u64) {
+        let h = k.wrapping_mul(0x9e37_79b9_7f4a_7c15);
+        ((h >> 32) as usize & (self.bits.len() - 1), 1 << (h >> 26 & 63))
+    }
+    #[inline]
+    pub fn has(&self, t: u8, id: i64) -> bool {
+        if self.bits.is_empty() {
+            return false;
+        }
+        let k = key(t, id);
+        let (w, b) = self.bit(k);
+        self.bits[w] & b != 0 && self.ids.binary_search(&k).is_ok()
     }
     pub fn any(&self) -> bool {
-        self.0.is_some()
-    }
-    /// What these blocks hide, read together, so that at() has it.
-    pub fn ready(&self, blocks: impl Iterator<Item = u64>) -> Res<()> {
-        let Some(p) = &self.0 else { return Ok(()) };
-        let mut had = p.had.lock().unwrap();
-        let mut want: Vec<usize> = blocks.filter_map(|b| p.page(b)).filter(|i| !had.contains_key(i)).collect();
-        want.sort_unstable();
-        want.dedup();
-        if want.is_empty() {
-            return Ok(());
-        }
-        let got = p.host.read_all(&want.iter().map(|&i| Want { file: "hide.bin".into(), at: p.top[i].2, n: Some(p.top[i].3 as usize) }).collect::<Vec<_>>())?;
-        for (i, b) in want.into_iter().zip(got) {
-            let page = zstd::decode_all(&b[..]).ok().and_then(|b| page_of(&b)).ok_or("hide.bin: a page, not as it should be")?;
-            had.insert(i, Arc::new(page));
-        }
-        Ok(())
-    }
-    /// A read of these blocks, and what they hide read beside it.
-    pub fn with<A>(&self, blocks: impl Iterator<Item = u64>, read: impl FnOnce() -> Res<A>) -> Res<A> {
-        let Some(p) = &self.0 else { return read() };
-        let mut want: Vec<u64> = blocks.collect();
-        {
-            let had = p.had.lock().unwrap();
-            want.retain(|&b| p.page(b).is_some_and(|i| !had.contains_key(&i)));
-        }
-        if p.host.local() {
-            self.ready(want.into_iter())?;
-            return read();
-        }
-        if want.is_empty() { read() } else { Ok(both(read, || self.ready(want.into_iter()))?.0) }
-    }
-    /// A block's. (Read now, if it wasn't: never taken for none.)
-    pub fn at(&self, block: u64) -> Res<Hidden> {
-        let Some(p) = &self.0 else { return Ok(Hidden::default()) };
-        let Some(i) = p.page(block) else { return Ok(Hidden::default()) };
-        self.ready(std::iter::once(block))?;
-        let page = p.had.lock().unwrap()[&i].clone();
-        Ok(Hidden(page.get(&block).cloned()))
-    }
-}
-impl Pages {
-    fn page(&self, block: u64) -> Option<usize> {
-        let i = self.top.partition_point(|p| p.0 <= block).checked_sub(1)?;
-        (block <= self.top[i].1).then_some(i)
+        !self.ids.is_empty()
     }
 }
 
@@ -220,7 +128,7 @@ impl Late {
     }
     /// The full build's data, without what's replaced.
     pub fn over(&self, open: impl FnOnce() -> Res<Data>) -> Res<Data> {
-        let (mut d, (hide, _)) = both(open, || both(|| Hide::read(self.host.clone()), || self.was.data()))?;
+        let (mut d, (hide, _)) = both(open, || both(|| Hide::read(&*self.host), || self.was.data()))?;
         (d.hide, d.old) = (hide, Some(self.was));
         Ok(d)
     }
@@ -346,26 +254,22 @@ mod tests {
         }
     }
     #[test]
-    fn what_a_layer_replaces_is_read_by_block() {
-        let copy = crate::lastedit::of_copy;
-        let mut blocks: Vec<(u64, Vec<u64>)> = (0..3000u64).map(|i| (i * 1000, vec![i * 7, key(1, 5 + i as i64), key(2, 9)])).collect();
-        blocks.push((copy(0), vec![1]));
-        blocks.push((copy(4000), vec![2, key(1, 2)]));
-        let (bin, top) = hide_files(&blocks).unwrap();
-        let host = Arc::new(Files(vec![("hide.bin", bin), ("hide.top.bin", top)], Default::default()));
-        let h = Hide::read(host.clone()).unwrap();
-        assert!(h.at(2000).unwrap().has(1, 7) && host.1.load(Relaxed) == 2);
-        assert!(!h.at(2000).unwrap().has(0, 7) && !h.at(2001).unwrap().has(1, 7) && host.1.load(Relaxed) == 2);
-        for (at, ids) in &blocks {
-            let got = h.at(*at).unwrap();
-            assert!(ids.iter().all(|&k| got.has((k >> 60) as u8, (k & ((1 << 60) - 1)) as i64)) && !got.has(1, 1));
+    fn what_a_layer_replaces() {
+        let ids: Vec<u64> = (0..3000u64).map(|i| i * 7).chain((0..3000).map(|i| key(1, 5 + i * 3))).chain([key(2, 9), key(2, 1 << 40)]).collect();
+        let (mut raw, mut last) = (Vec::new(), 0);
+        for k in &ids {
+            let mut g = k - last;
+            last = *k;
+            while g > 127 { raw.push(g as u8 | 128); g >>= 7 }
+            raw.push(g as u8);
         }
-        assert!(!h.at(copy(1)).unwrap().has(0, 1) && !h.at(copy(9999)).unwrap().has(0, 2));
-        assert!(!Hide::default().any() && !Hide::default().at(5).unwrap().has(0, 5));
+        let read = |b: Vec<u8>| Hide::read(&Files(vec![("hide.bin", b)], Default::default()));
+        let h = read(zstd::bulk::compress(&raw, 3).unwrap()).unwrap();
+        assert!(h.any() && ids.iter().all(|k| h.has((k >> 60) as u8, (k & ((1 << 60) - 1)) as i64)));
+        assert!((0..20_000).all(|i| h.has(0, i) == (i % 7 == 0 && i < 21_000) && h.has(1, i) == (i >= 5 && i < 9005 && (i - 5) % 3 == 0) && h.has(2, i) == (i == 9)));
         // (None at all; and one that can't be read is an error, not none.)
-        let (bin, top) = hide_files(&[]).unwrap();
-        assert!(!Hide::read(Arc::new(Files(vec![("hide.bin", bin), ("hide.top.bin", top)], Default::default()))).unwrap().at(0).unwrap().has(0, 0));
-        let (_, top) = hide_files(&blocks).unwrap();
-        assert!(Hide::read(Arc::new(Files(vec![("hide.top.bin", top)], Default::default()))).unwrap().at(2000).is_err());
+        let none = read(zstd::bulk::compress(&[], 3).unwrap()).unwrap();
+        assert!(!none.any() && !none.has(0, 0) && !Hide::default().has(0, 5));
+        assert!(read(vec![1, 2, 3]).is_err());
     }
 }

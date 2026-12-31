@@ -89,7 +89,6 @@ jobs:
       - name: With a layer over it (--latest, #640), a build's answers are a full one's
         run: |
           tools/goblin/fetch-goblin-rs.sh
-          cargo build --release --locked --example hide --manifest-path tools/sql-rs/Cargo.toml
           GOBLIN_RS=$PWD/tools/goblin-rs/target/release/goblin-rs node tools/sql-rs/latest.mjs
       # (The same cut while the live build and what cuts it are the same.)
       - uses: actions/cache@v4

@@ -15,7 +15,7 @@ use serde_json::{value::RawValue, Value};
 use std::borrow::Cow;
 pub use crate::few::By;
 use crate::few::Left;
-use crate::latest::{Hidden, Hide};
+use crate::latest::Hide;
 use crate::runs::{Of, Runs};
 use crate::inhand::{Block, Huge, InHand};
 use crate::lastedit::Dates;
@@ -353,7 +353,7 @@ pub fn has(tags: &[Tag]) -> impl Fn(&tiledec::Strings, &[(u32, Val)]) -> bool + 
 }
 /// The records of a tile's part with the tags, whose own box meets `bbox` and point is in `points`.
 /// `src`: its block's, for its records' metadata (lastedit.rs); `at`, where it starts (Tile's).
-pub fn rows_of(raw: &[u8], (src, at): (u64, u64), tags: &[Tag], bigs: &Bigs, bbox: &[f64; 4], points: &[f64; 4], bare: bool, hide: &Hidden) -> Vec<Row> {
+pub fn rows_of(raw: &[u8], (src, at): (u64, u64), tags: &[Tag], bigs: &Bigs, bbox: &[f64; 4], points: &[f64; 4], bare: bool, hide: &Hide) -> Vec<Row> {
     let mut tile = tiledec::decode_as(raw, &has(tags), !bare);
     (tile.src, tile.at) = (src, at);
     let tile = Arc::new(tile);
@@ -696,53 +696,6 @@ impl Data {
     fn unpacked(&self, ranges: &[(u64, u64)]) -> Res<Vec<Vec<u8>>> {
         self.unpacked_of("tiles", &self.starts, ranges)
     }
-    /// Each of its blocks that has any of these (latest.rs key), and which: for a layer's hide.bin. By reading
-    /// it all, on its maker's own disk. (And how many of them its tiles have.)
-    pub fn holding(&self, ids: &rustc_hash::FxHashSet<u64>) -> Res<(Vec<(u64, Vec<u64>)>, usize)> {
-        // (Where each is, as at() is asked, and in its pack; and its bytes.)
-        let mut all: Vec<(u64, (u64, u64))> = Vec::new();
-        for t in self.tiles(&Area { bbox: ANYWHERE, outline: None, ring: false, bare: false })? {
-            let mut at = t.offset + t.head + t.way_names;
-            for p in t.parts.iter().flatten() {
-                all.extend((p.n > 0).then_some((at, (at, p.n))));
-                at += p.n;
-            }
-        }
-        if self.kinds.is_some() {
-            let ix = self.tags.as_ref().ok_or("its by-kind copy has no tag index")?;
-            let root = self.index_root(ix)?;
-            let blocks: Vec<u64> = (0..root.blocks_most()).collect();
-            let pages = root.pages(&blocks);
-            let got = self.unpacked_of("tags", &ix.parts, &pages.iter().map(|p| p.1).collect::<Vec<_>>())?;
-            for (p, raw) in pages.iter().zip(got) {
-                all.extend(root.on(p.0, &raw, &blocks)?.into_iter().map(|b| (lastedit::of_copy(b.0.0), b.0)));
-            }
-        }
-        all.sort_unstable();
-        let (mut out, mut seen) = (Vec::new(), rustc_hash::FxHashSet::default());
-        for some in together(all, |b| b.1.1) {
-            let (copy, tiles): (Vec<_>, Vec<_>) = some.into_iter().partition(|b| b.0 & lastedit::COPY != 0);
-            for (list, is_copy) in [(tiles, false), (copy, true)].into_iter().filter(|l| !l.0.is_empty()) {
-                let ranges: Vec<_> = list.iter().map(|b| b.1).collect();
-                let packed = if is_copy { self.packed_of("kinds", &self.kinds_root()?.starts, &ranges)? } else { self.packed_of("tiles", &self.starts, &ranges)? };
-                let had: Vec<(u64, Vec<u64>)> = list.par_iter().zip(packed).map(|(b, raw)| {
-                    let mut l: Vec<u64> = tiledec::all_ids(&unpack(&*self.host, &self.dicts, &raw)?).into_iter().map(|(t, id)| crate::latest::key(t, id)).filter(|k| ids.contains(k)).collect();
-                    l.sort_unstable();
-                    l.dedup();
-                    Ok((b.0, l))
-                }).collect::<Res<_>>()?;
-                if !is_copy {
-                    seen.extend(had.iter().flat_map(|h| &h.1).copied());
-                }
-                out.extend(had.into_iter().filter(|h| !h.1.is_empty()));
-            }
-        }
-        Ok((out, seen.len()))
-    }
-    /// The same, of records' blocks: with what a layer hides of them.
-    fn unpacked_blocks(&self, ranges: &[(u64, u64)]) -> Res<Vec<Vec<u8>>> {
-        self.hide.with(ranges.iter().map(|r| r.0), || self.unpacked(ranges))
-    }
     fn unpacked_of(&self, stem: &str, starts: &[u64], ranges: &[(u64, u64)]) -> Res<Vec<Vec<u8>>> {
         self.packed_of(stem, starts, ranges)?.par_iter().map(|b| unpack(&*self.host, &self.dicts, b)).collect()
     }
@@ -1004,7 +957,7 @@ impl Data {
     /// These parts of tiles, read for lookups by id, and kept in hand.
     fn looked_up(&self, parts: Vec<(TileAt, (u64, u64))>) -> Res<Vec<Block>> {
         self.looked.fetch_add(parts.iter().map(|p| p.1.1).sum(), Relaxed);
-        let raws = self.unpacked_blocks(&parts.iter().map(|p| p.1).collect::<Vec<_>>())?;
+        let raws = self.unpacked(&parts.iter().map(|p| p.1).collect::<Vec<_>>())?;
         let blocks: Vec<Block> = raws.into_iter().zip(parts).map(|(raw, (tile, p))| Block { raw: Arc::new(raw), src: tile.src_of(p.0), at: p.0, huge: Huge::Tile(tile) }).collect();
         let mut had = self.in_hand.lock().unwrap();
         blocks.iter().for_each(|b| had.keep(b.clone(), true));
@@ -1017,13 +970,13 @@ impl Data {
         let mut blocks: Vec<(u64, u64)> = refs.iter().map(|r| (r.2[0], r.2[1])).collect();
         blocks.sort_unstable();
         blocks.dedup();
-        let raws = self.unpacked_blocks(&blocks)?;
+        let raws = self.unpacked(&blocks)?;
         let at: HashMap<(u64, u64), usize> = blocks.iter().enumerate().map(|(i, b)| (*b, i)).collect();
         let mut out = Vec::with_capacity(refs.len());
         for &(t, id, b) in refs {
             let mut one = tiledec::one(&raws[at[&(b[0], b[1])]], t, id);
             (one.src, one.at) = (b[2], b[0]);
-            if one.recs.is_empty() || self.hide.at(b[0])?.has(t, id) {
+            if one.recs.is_empty() || self.hide.has(t, id) {
                 continue;
             }
             if may_be_huge(&one) {
@@ -1051,7 +1004,7 @@ impl Data {
     /// (hidden: those a layer replaces too, of which only their tags are there: to be counted.)
     pub fn by_named_blocks(&self, blocks: &[[u64; 3]], keys: &[&str], named: &(dyn Fn(&str) -> bool + Sync), hidden: bool) -> Res<Vec<Row>> {
         let parts: Vec<(u64, u64)> = blocks.iter().map(|b| (b[0], b[1])).collect();
-        let raws = self.unpacked_blocks(&parts)?;
+        let raws = self.unpacked(&parts)?;
         let mut out = Vec::new();
         for (raw, b) in raws.iter().zip(blocks) {
             let keep = |strs: &tiledec::Strings, tags: &[(u32, tiledec::Val)]| {
@@ -1063,7 +1016,7 @@ impl Data {
             let tile = Arc::new(tile);
             // (A block's huge shapes, said in it (goblin-15); else, those measured, by id below.)
             let bigs = if self.placed { Arc::new(self.bigs_in(raw)?) } else { Arc::default() };
-            let hide = self.hide.at(b[0])?;
+            let hide = &self.hide;
             for (i, r) in tile.recs.iter().enumerate() {
                 if hide.has(r.t, r.id) {
                     out.extend((hidden && !tiledec::is_empty(r)).then(|| Row::bare(&tile, i)));
@@ -1161,7 +1114,7 @@ impl Data {
     fn one_of(&self, b: &Block, t: u8, id: i64) -> Res<Option<Row>> {
         let mut one = tiledec::one(&b.raw, t, id);
         (one.src, one.at) = (b.src, b.at);
-        if one.recs.is_empty() || self.hide.at(b.at)?.has(t, id) {
+        if one.recs.is_empty() || self.hide.has(t, id) {
             return Ok(None);
         }
         // (Its list of huge shapes: only if it may be in it.)
@@ -1418,11 +1371,11 @@ impl Data {
         };
         let (frames, extra) = match frames { Some((w, ask)) => (Some(ask), w), None => (None, Vec::new()) };
         let blocks = each.iter().flat_map(|e| &e.0).map(|b| b.0);
-        let (mut raws, got) = self.hide.with(blocks.clone().map(|b| lastedit::of_copy(b.0)), || self.copied_with(blocks, extra))?;
+        let (mut raws, got) = self.copied_with(blocks, extra)?;
         if let Some(ask) = frames {
             self.edits.copy_got(ask, got)?;
         }
-        let rows = each.iter().map(|(blocks, tags)| blocks.par_iter().map(|b| Ok(rows_of(&raws[&b.0.0], (lastedit::of_copy(b.0.0), lastedit::of_copy(b.0.0)), tags, &bigs_of(b.1, |t, id| self.left(t, id)), &area.bbox, points, area.bare, &self.hide.at(lastedit::of_copy(b.0.0))?))).collect()).collect::<Res<_>>()?;
+        let rows = each.iter().map(|(blocks, tags)| blocks.par_iter().map(|b| Ok(rows_of(&raws[&b.0.0], (lastedit::of_copy(b.0.0), lastedit::of_copy(b.0.0)), tags, &bigs_of(b.1, |t, id| self.left(t, id)), &area.bbox, points, area.bare, &self.hide))).collect()).collect::<Res<_>>()?;
         let mut had = self.in_hand.lock().unwrap();
         for b in each.iter().flat_map(|e| &e.0) {
             if let Some(raw) = raws.remove(&b.0.0) {
@@ -1928,11 +1881,11 @@ impl Data {
         self.saw(TILES, &ranges);
         let mut rows = Vec::new();
         for some in together((0..at.len()).collect(), |&i| at[i].len) {
-            let raws = self.unpacked_blocks(&some.iter().map(|&i| ranges[i]).collect::<Vec<_>>())?;
+            let raws = self.unpacked(&some.iter().map(|&i| ranges[i]).collect::<Vec<_>>())?;
             let got: Vec<Vec<Row>> = some.par_iter().zip(raws).map(|(&i, raw)| {
                 let b = &at[i];
                 let src = if b.part == 0 { 0 } else { lastedit::of_tile(b.tile, (b.part - 1) as u32) };
-                Ok(rows_of(&raw, (src, b.at), tags, &self.bigs_in(&raw)?, &area.bbox, points, area.bare, &self.hide.at(b.at)?))
+                Ok(rows_of(&raw, (src, b.at), tags, &self.bigs_in(&raw)?, &area.bbox, points, area.bare, &self.hide))
             }).collect::<Res<_>>()?;
             rows.extend(got.into_iter().flatten());
         }
@@ -2078,7 +2031,7 @@ impl Data {
             let read = self.parts_read(tiles, &all)?;
             for (n, parts) in &some {
                 let rows: Vec<(usize, Vec<Row>)> = read.par_iter().filter(|(i, _, _, _, at)| some.len() == 1 || parts[*i].iter().any(|p| p.0 == *at)).map(|(i, bigs, raw, src, at)| {
-                    let mut rows = rows_of(raw, (*src, *at), each[*n], bigs, &area.bbox, points, area.bare, &self.hide.at(*at)?);
+                    let mut rows = rows_of(raw, (*src, *at), each[*n], bigs, &area.bbox, points, area.bare, &self.hide);
                     if let Some(r) = &reached {
                         r.of(&tiles[*i], *at, &mut rows);
                     }
@@ -2100,7 +2053,7 @@ impl Data {
         let bigs: HashMap<usize, Arc<Bigs>> = of.iter().copied().zip(self.huge_of(&of.iter().map(|&i| tiles[i].clone()).collect::<Vec<_>>())?).collect();
         let list: Vec<(u64, u64)> = each.iter().map(|e| e.1).collect();
         self.saw(TILES, &list);
-        let got = self.unpacked_blocks(&list)?;
+        let got = self.unpacked(&list)?;
         each.iter().zip(got).map(|(&(i, (at, _)), raw)| {
             let bigs = if self.placed { Arc::new(self.bigs_in(&raw)?) } else { bigs[&i].clone() };
             Ok((i, bigs, raw, tiles[i].src_of(at), at))
@@ -2112,7 +2065,7 @@ impl Data {
         let list: Vec<(u64, u64)> = parts.iter().flatten().copied().collect();
         self.saw(TILES, &list);
         let of = parts.iter().enumerate().flat_map(|(i, w)| w.iter().map(move |p| (i, p.0)));
-        Ok(of.zip(self.hide.with(list.iter().map(|p| p.0), || self.packed_of("tiles", &self.starts, &list))?).map(|((tile, at), bytes)| Packed { tile, src: tiles[tile].src_of(at), at, bytes }).collect())
+        Ok(of.zip(self.packed_of("tiles", &self.starts, &list)?).map(|((tile, at), bytes)| Packed { tile, src: tiles[tile].src_of(at), at, bytes }).collect())
     }
     /// Some of them, unpacked: as parts_of, of the tiles from this one on.
     pub fn parts_unpacked(&self, some: Vec<Packed>, from: usize) -> Res<Vec<PartRead>> {
