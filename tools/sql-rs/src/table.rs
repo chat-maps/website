@@ -618,10 +618,7 @@ impl Engine {
         }
         let Some(mut found) = crate::named::refs_named(n, name, like, None, usize::MAX)? else { return Ok(None) };
         if d.hide.any() {
-            d.hide.ready(found.iter().map(|f| f.0.2[0]))?;
-            let hidden = found.iter().map(|f| Ok(d.hide.at(f.0.2[0])?.has(f.0.0, f.0.1))).collect::<Res<Vec<bool>>>()?;
-            let mut each = hidden.into_iter();
-            found.retain(|_| !each.next().unwrap());
+            found.retain(|f| !d.hide.has(f.0.0, f.0.1));
         }
         // (An index that doesn't say whose names are as written: read, as it's written.)
         if found.iter().any(|f| f.1 == crate::named::UNSAID) {
