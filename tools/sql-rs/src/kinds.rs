@@ -39,7 +39,11 @@ pub struct Root {
     refs: Vec<Ref>,
     /// Each root ref's piece: its start and length.
     pieces: Vec<(u64, u64)>,
+    /// Pieces read already, parsed: each nearest() of a grid's cells asks again.
+    parsed: std::sync::Mutex<HashMap<usize, Piece>>,
 }
+/// A root ref's piece, parsed: its rows' summary, and its kinds' names.
+type Piece = std::sync::Arc<(Value, Vec<String>)>;
 /// What's under it: a block of records (level 0), or a list of more refs.
 #[derive(Clone)]
 pub struct Ref {
@@ -110,7 +114,7 @@ impl Root {
         }).collect::<Res<Vec<_>>>()?;
         let mut at = 0;
         let pieces = (0..r.u()?).map(|_| { let n = r.u()?; at += n; Ok((at - n, n)) }).collect::<Res<_>>()?;
-        Ok(Root { said, starts, refs, pieces })
+        Ok(Root { said, starts, refs, pieces, parsed: Default::default() })
     }
 
     /// Whether it has every record with a tag, whatever its theme (js/goblin/kinds.js coveredBy).
@@ -140,11 +144,23 @@ impl Root {
         let mut all = picks.concat();
         all.sort_unstable();
         all.dedup();
-        let want: Vec<_> = all.iter().map(|&i| host::Want { file: self.said.file.clone(), at: self.pieces[i].0, n: Some(self.pieces[i].1 as usize) }).collect();
-        let got = read(&want)?.iter().map(|raw| serde_json::from_slice(raw).map_err(|e| format!("{}: {e}", self.said.file))).collect::<Res<Vec<(Value, Vec<String>)>>>()?;
+        // (Those not parsed yet read, and parsed once.)
+        let had: Vec<_> = { let p = self.parsed.lock().unwrap(); all.iter().map(|i| p.get(i).cloned()).collect() };
+        let new: Vec<usize> = all.iter().zip(&had).filter(|(_, h)| h.is_none()).map(|(&i, _)| i).collect();
+        let want: Vec<_> = new.iter().map(|&i| host::Want { file: self.said.file.clone(), at: self.pieces[i].0, n: Some(self.pieces[i].1 as usize) }).collect();
+        // (Asked even with none to read: it may read the edits' top with them, tiles.rs refs.)
+        let read = read(&want)?;
+        let mut fresh = read.iter().map(|raw| serde_json::from_slice(raw).map(std::sync::Arc::new).map_err(|e| format!("{}: {e}", self.said.file))).collect::<Res<Vec<Piece>>>()?.into_iter();
+        {
+            let mut p = self.parsed.lock().unwrap();
+            for (i, g) in new.iter().zip(fresh.clone()) {
+                p.insert(*i, g);
+            }
+        }
+        let got: Vec<Piece> = had.into_iter().map(|h| h.unwrap_or_else(|| fresh.next().unwrap())).collect();
         Ok(each.iter().zip(picks).map(|((t, tags), pick)| {
             let from = format!("{}=", t.key);
-            let of: Vec<_> = pick.into_iter().map(|i| (&self.refs[i], &got[all.binary_search(&i).unwrap()])).collect();
+            let of: Vec<_> = pick.into_iter().map(|i| (&self.refs[i], &*got[all.binary_search(&i).unwrap()])).collect();
             let mut kinds: Vec<u64> = of.iter().flat_map(|(r, (_, names))| (r.names.map_or(0, |n| n.0)..).zip(names)).filter(|(_, n)| n.strip_prefix(&from).is_some_and(|v| t.fits(v))).map(|(i, _)| i).collect();
             kinds.sort_unstable();
             kinds.dedup();
