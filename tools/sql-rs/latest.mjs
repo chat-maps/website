@@ -47,15 +47,32 @@ const big = make("w", 95000, boxes[0].bbox);
 now.set("w95000", [0, { ...big, tags: { natural: "water", name: "Big" }, g: square(boxes[0].bbox[0] + 0.3, boxes[0].bbox[1] + 0.3, 0.05) }]);
 layer.add("w95000");
 
+// The same in two: the first layer as things were partway, and a second over it, of the rest. Some are in both.
+const mid = new Map(was), first = new Set(), firstHide = new Set(), later = new Set(), laterHide = new Set();
+for (const id of new Set([...hide, ...layer])) {
+  const r = rnd(), half = r < 0.35, twice = r > 0.65; // (Else: only in the second.)
+  if (was.has(id) && (half || twice)) firstHide.add(id);
+  if (half) { if (now.has(id)) { mid.set(id, now.get(id)); first.add(id); } else mid.delete(id); }
+  if (twice) {
+    if (rnd() < 0.3) mid.delete(id);
+    else { const k = (now.get(id) ?? was.get(id))[0]; mid.set(id, [k, make(id[0], +id.slice(1), boxes[k].bbox)]); first.add(id); }
+  }
+  if (!half) { if (was.has(id) || first.has(id)) laterHide.add(id); if (now.has(id)) later.add(id); }
+}
+const both = [...laterHide].filter((id) => first.has(id));
+assert.ok(both.length > 30 && [...laterHide].some((id) => firstHide.has(id)));
+
 const tiles = (of, some = null) => boxes.map((b, k) => ({ ...b, records: [...of].filter(([id, [at]]) => at === k && (!some || some.has(id))).map(([, [, r]]) => r) }));
 const all4 = boxes.map((b) => b.bbox), everywhere = [0, 1, 2, 3].map((i) => Math[i < 2 ? "min" : "max"](...all4.map((b) => b[i])));
-const built = await Promise.all([tiles(was), tiles(now), tiles(now, layer), tiles(was, hide)].map((t) => served(t, { tagix: true, names: { bbox: everywhere, crossings: [] }, qrank: `Entity,QRank\n${qrank.map((v, i) => `Q${i + 1},${v}`).join("\n")}\n` })));
-const [old, full, over, gone] = built.map((b) => b.dir);
-symlinkSync(gone, `${over}/old`);
+const built = await Promise.all([tiles(was), tiles(now), tiles(now, layer), tiles(was, hide), tiles(mid, first), tiles(was, firstHide), tiles(now, later), tiles(was, new Set([...laterHide].filter((id) => !firstHide.has(id)))), tiles(mid, new Set(both))].map((t) => served(t, { tagix: true, names: { bbox: everywhere, crossings: [] }, qrank: `Entity,QRank\n${qrank.map((v, i) => `Q${i + 1},${v}`).join("\n")}\n` })));
+const [old, full, over, gone, one, oneOld, two, twoOld, twoOne] = built.map((b) => b.dir);
+for (const [at, dir] of [[over + "/old", gone], [one + "/old", oneOld], [two + "/old", twoOld], [two + "/old.1", twoOne]]) symlinkSync(dir, at);
 // (hide.bin: each one's gap from the one before, as varints.)
-const gaps = []; let last = 0n;
-for (const k of [...hide].map((id) => (BigInt("nwr".indexOf(id[0])) << 60n) | BigInt(id.slice(1))).sort((a, b) => (a < b ? -1 : 1))) { let g = k - last; last = k; for (; g > 127n; g >>= 7n) gaps.push(Number(g & 127n) | 128); gaps.push(Number(g)); }
-writeFileSync(`${over}/hide.bin`, zstdCompressSync(Buffer.from(gaps)));
+for (const [dir, ids] of [[over, hide], [one, firstHide], [two, laterHide]]) {
+  const gaps = []; let last = 0n;
+  for (const k of [...ids].map((id) => (BigInt("nwr".indexOf(id[0])) << 60n) | BigInt(id.slice(1))).sort((a, b) => (a < b ? -1 : 1))) { let g = k - last; last = k; for (; g > 127n; g >>= 7n) gaps.push(Number(g & 127n) | 128); gaps.push(Number(g)); }
+  writeFileSync(`${dir}/hide.bin`, zstdCompressSync(Buffer.from(gaps)));
+}
 
 const ask = (sql, ...args) => execFileSync(BIN, [...args, "--format", "json", sql], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 const [w, s] = boxes[0].bbox, moved = [...hide].filter((id) => layer.has(id)).slice(0, 3), dead = [...hide].find((id) => !now.has(id));
@@ -100,12 +117,13 @@ try {
   for (const sql of all) {
     const want = ask(sql, "--cut", full);
     assert.equal(ask(sql, "--cut", old, "--latest", over), want, sql);
+    assert.equal(ask(sql, "--cut", old, "--latest", one, "--latest", two), want, `two layers: ${sql}`);
     stale += ask(sql, "--cut", old) !== want;
   }
   // (Each says something of what's changed, but the last and one of a feature or two.)
   assert.ok(stale >= all.length - 4, `${stale} of ${all.length} differ without the layer`);
   assert.throws(() => ask("select shared_node_count('w3', 'w6') n", "--cut", old, "--latest", over), /not with --latest yet/);
-  console.log(`${all.length} answers with --latest are a full build's; ${stale} aren't without it`);
+  console.log(`${all.length} answers with --latest are a full build's, of one layer and of two; ${stale} aren't without it`);
 } finally {
   built.forEach((x) => x.close());
 }

@@ -220,8 +220,9 @@ pub fn id_of(osm: &str) -> Option<(u8, i64)> {
 
 pub struct Engine {
     host: Arc<dyn Host>,
-    /// The layer over it, if it's asked for the latest (latest.rs); and a layer's: what it's over.
+    /// The layers over it, if it's asked for the latest (latest.rs); what they replace of it; and a layer's: the full build it's over.
     pub late: OnceLock<crate::latest::Late>,
+    pub gone: OnceLock<Vec<crate::latest::Gone>>,
     pub under: OnceLock<&'static Engine>,
     data: Once<Data>,
     places: Once<Places>,
@@ -280,7 +281,7 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, late: OnceLock::new(), under: OnceLock::new(), careful: AtomicBool::new(false), lists: Default::default(), by_names: Default::default(), no_names: AtomicBool::new(false), data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), bare: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), alike: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), dated: Default::default(), near: Default::default(), shares: Default::default(), words: Once::default() }
+        Engine { host, late: OnceLock::new(), gone: OnceLock::new(), under: OnceLock::new(), careful: AtomicBool::new(false), lists: Default::default(), by_names: Default::default(), no_names: AtomicBool::new(false), data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), bare: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), alike: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), dated: Default::default(), near: Default::default(), shares: Default::default(), words: Once::default() }
     }
 
     /// The name index, read at the first asking.
@@ -304,8 +305,7 @@ impl Engine {
         drop(scanned);
         *self.log.lock().unwrap() = Log::default();
         if let Some(l) = self.late.get() {
-            l.new.starts(sql);
-            l.pace.starts();
+            l.starts(sql);
         }
         self.held.lock().unwrap().clear();
         self.dated.lock().unwrap().clear();
@@ -520,9 +520,10 @@ impl Engine {
     /// those of their blocks with q's words in a name. Else every row's, as matched_rows.
     pub fn matched_count(&self, q: &str, any: bool) -> Res<i64> {
         // (All there are, then without those a layer replaces, as they were.)
-        let Some(l) = self.late.get() else { return self.matched_count_all(q, any) };
-        let (all, was) = crate::latest::both(|| self.matched_count_all(q, any), || l.was.matched_count_all(q, any))?;
-        Ok(all - was)
+        self.gone().iter().try_fold(self.matched_count_all(q, any)?, |n, g| Ok(n - g.was.matched_count_all(q, any)?))
+    }
+    fn gone(&self) -> &[crate::latest::Gone] {
+        self.gone.get().map_or(&[], |g| g)
     }
     fn matched_count_all(&self, q: &str, any: bool) -> Res<i64> {
         let d = self.data()?;
@@ -530,7 +531,7 @@ impl Engine {
         if n.packs.as_deref() != Some(d.packs.as_str()) || !d.about().0.same(&n.source) {
             return Err("name match: this name index isn't of these packs".into());
         }
-        let late = self.late.get().is_some();
+        let late = !self.gone().is_empty();
         let Some((sure, ids, blocks)) = self.words()?.counted(q, any)? else {
             if late {
                 return Err(EACH.into());
@@ -667,10 +668,7 @@ impl Engine {
     /// The map's data, its index read at the first asking.
     pub fn data(&self) -> Res<&Data> {
         self.data.get(|| {
-            match self.late.get() {
-                Some(l) => l.over(|| Data::open(self.host.clone())),
-                None => Data::open(self.host.clone()),
-            }
+            crate::latest::over(self.gone(), || Data::open(self.host.clone()))
         })
     }
 
@@ -759,7 +757,7 @@ impl Engine {
         let own = || if is_id && !id.starts_with('n') { self.own_outline(&id) } else { Ok(None) };
         // (One that's changed since: its own shape now.)
         let (said, late) = match self.late.get().filter(|_| !id.starts_with('n')) {
-            Some(l) => crate::latest::both(|| Ok(outline::by_id(&*self.host, &id)), || l.new.own_outline(&id))?,
+            Some(l) => crate::latest::both(|| Ok(outline::by_id(&*self.host, &id)), || l.all[1..].iter().rev().find_map(|e| e.own_outline(&id).transpose()).transpose())?,
             None => (outline::by_id(&*self.host, &id), None),
         };
         let o = if late.is_some() { late } else { match said {

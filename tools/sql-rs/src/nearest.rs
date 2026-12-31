@@ -85,8 +85,8 @@ fn tag_of(what: &str) -> Res<(Tag, String)> {
 
 #[derive(Default)]
 pub struct Cursor {
-    /// How far, and whether it's a layer's (latest.rs).
-    rows: Vec<(f64, Row, bool)>,
+    /// How far, and which build's: the full one's, 0, or a layer's (latest.rs).
+    rows: Vec<(f64, Row, usize)>,
     i: usize,
     args: [Option<String>; 2],
     k: i64,
@@ -164,23 +164,25 @@ impl crate::vtab::Table for Nearest {
         crate::shapes::num(&mut far, most);
         e.log.lock().unwrap().asked("nearest", what.clone(), vec![far + " m of a point"], Vec::new());
         let mut r = most.min(250.0);
-        let mut found: Vec<(f64, Row, bool)> = Vec::new();
+        let mut found: Vec<(f64, Row, usize)> = Vec::new();
         loop {
             found.clear();
             let dy = r / (R * RAD);
             let dx = dy / (p[1] * RAD).cos().max(0.01);
-            let of = |e: &'static Engine, late: bool, found: &mut Vec<(f64, Row, bool)>| read(e, &tag, what, [p[0] - dx, p[1] - dy, p[0] + dx, p[1] + dy], &mut |row, q| {
+            let of = |e: &'static Engine, late: usize, found: &mut Vec<(f64, Row, usize)>| read(e, &tag, what, [p[0] - dx, p[1] - dy, p[0] + dx, p[1] + dy], &mut |row, q| {
                 let d = metres(&p, &q);
                 if d <= r && (start.is_empty() || row.tile.get(row.rec(), &tag.key).is_some_and(|v| v.to_lowercase().starts_with(&start))) {
                     found.push((d, row.clone(), late));
                 }
             });
             match e.late.get() {
-                None => of(e, false, &mut found)?,
+                None => of(e, 0, &mut found)?,
                 Some(l) => {
-                    let mut new = Vec::new();
-                    l.pace.both(|| of(e, false, &mut found), || of(l.new, true, &mut new))?;
-                    found.append(&mut new);
+                    let mut new = vec![Vec::new(); l.all.len() - 1];
+                    let of = &of;
+                    let parts = new.iter_mut().enumerate().map(|(i, found)| Box::new(move || of(l.all[i + 1], i + 1, found)) as crate::latest::Part).collect();
+                    l.each(|| of(e, 0, &mut found), parts)?;
+                    found.extend(new.into_iter().flatten());
                 }
             }
             if found.len() as f64 >= k || r >= most {
@@ -205,7 +207,7 @@ impl crate::vtab::Table for Nearest {
     }
     unsafe fn column(self, e: &'static Engine, c: &mut Cursor, ctx: Ctx, col: c_int) -> Res<()> {
         let (d, r, late) = &c.rows[c.i];
-        let e = e.late.get().filter(|_| *late).map_or(e, |l| l.new);
+        let e = e.late.get().map_or(e, |l| l.all[*late]);
         match col - DISTANCE {
             0 => ffi::sqlite3_result_double(ctx, *d),
             a @ (1 | 2) => result_said(ctx, c.args[a as usize - 1].as_deref().unwrap_or("")),
