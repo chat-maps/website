@@ -135,8 +135,8 @@ where d.tags ->> 'waterway' in ('dam', 'weir') and distance(d.geom, r.shape) < 1
     label: "ski runs in The Blue Mountains, on the map",
     caption: "Each run in its difficulty's colour, as the hill's signs have them.",
     shows: "map",
-    sql: `select name, json_extract(tags, '$.piste:difficulty') as difficulty, shape,
-  case json_extract(tags, '$.piste:difficulty')
+    sql: `select name, tags ->> 'piste:difficulty' as difficulty, shape,
+  case tags ->> 'piste:difficulty'
     when 'novice' then 'green' when 'easy' then 'green' when 'intermediate' then 'blue'
     else 'black' end as color
 from pois
@@ -147,7 +147,7 @@ where tags ->> 'piste:type' = 'downhill' and within(geom, 'The Blue Mountains')`
     sql: `select n.name, count(*) as cafes
 from pois n, pois c
 where n.tags ->> 'boundary' = 'administrative' and n.tags ->> 'admin_level' = '10'
-  and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
+  and within(n.geom, 'Kitchener') and n.shape ->> 'type' in ('Polygon', 'MultiPolygon')
   and c.tags ->> 'amenity' = 'cafe' and within(c.geom, n.shape)
 group by n.osm order by cafes desc limit 10`,
   },
@@ -158,7 +158,7 @@ group by n.osm order by cafes desc limit 10`,
 from pois n
 left join pois p on p.tags ->> 'leisure' = 'playground' and within(p.geom, n.shape)
 where n.tags ->> 'boundary' = 'administrative' and n.tags ->> 'admin_level' = '10'
-  and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
+  and within(n.geom, 'Kitchener') and n.shape ->> 'type' in ('Polygon', 'MultiPolygon')
 group by n.osm having playgrounds = 0 order by n.name`,
   },
   // (The relations page's: Claude's rough drafts of the labels and captions, for Colin to rewrite.)
@@ -192,7 +192,7 @@ order by m.key`,
   {
     label: "the routes that serve Kitchener's Central Station, by its parents",
     caption: "`parents` lets you navigate from a feature to the relations that it is in.",
-    sql: `select distinct json_extract(r.tags, '$.ref') as route, r.name
+    sql: `select distinct r.tags ->> 'ref' as route, r.name
 from pois s, json_each(s.parents) p, pois r
 where s.tags ->> 'highway' = 'bus_stop' and s.name = 'Central Station' and within(s.geom, 'Kitchener')
   and r.osm = p.value
@@ -260,7 +260,7 @@ group by j.key order by n desc`,
   },
   {
     label: "Kitchener's cafés, by cuisine",
-    sql: `select json_extract(tags, '$.cuisine') as cuisine, count(*) as n
+    sql: `select tags ->> 'cuisine' as cuisine, count(*) as n
 from pois
 where tags ->> 'amenity' = 'cafe' and within(geom, 'Kitchener')
 group by cuisine order by n desc`,
@@ -293,8 +293,8 @@ where tags ->> 'amenity' = 'fast_food' and within(geom, :viewport)`,
     shows: "map",
     budget: 20,
     params: {":place":"Waterloo, Ontario",":metres":"800"},
-    sql: `select json_extract(h.tags, '$.addr:housenumber') || ' '
-    || json_extract(h.tags, '$.addr:street') as address,
+    sql: `select (h.tags ->> 'addr:housenumber') || ' '
+    || (h.tags ->> 'addr:street') as address,
   h.osm, h.lon, h.lat
 from pois h
 left join nearest('highway=bus_stop', h.geom, 1, :metres) n
@@ -304,7 +304,7 @@ order by address`,
   },
   {
     label: "Kitchener's cafés, each with its nearest bus stop and its routes",
-    sql: `select h.name, h.osm, n.name as stop, json_extract(n.tags, '$.route_ref') as routes,
+    sql: `select h.name, h.osm, n.name as stop, n.tags ->> 'route_ref' as routes,
   round(n.distance) as metres
 from pois h left join nearest('highway=bus_stop', h.geom) n
 where h.tags ->> 'amenity' = 'cafe' and within(h.geom, 'Kitchener')
@@ -392,14 +392,14 @@ from (select * from crawl order by step)
     caption: "Inspect addresses from `pois`, so that we can link back to OSM for fixing. Surface objects who seem to refer to a non-existent street in the surrounding city.",
     shows: "map",
     budget: 20,
-    sql: `select json_extract(a.tags, '$."addr:housenumber"') as number,
-  json_extract(a.tags, '$."addr:street"') as street, a.osm, a.lon, a.lat
+    sql: `select a.tags ->> 'addr:housenumber' as number,
+  a.tags ->> 'addr:street' as street, a.osm, a.lon, a.lat
 from pois a
 where a.tags ->> 'addr:housenumber' is not null and within(a.geom, 'Waterloo, Ontario')
   and a.tags ->> 'addr:street' is not null
   and not exists (select 1 from pois s
     where s.tags ->> 'highway' is not null and intersects(s.shape, 'Waterloo, Ontario')
-      and s.name = json_extract(a.tags, '$."addr:street"'))
+      and s.name = a.tags ->> 'addr:street')
 order by street, number`,
   },
   {
@@ -467,7 +467,7 @@ order by n desc limit 20`,
   {
     label: "...then list one of them: Kitchener's places of worship",
     shows: "map",
-    sql: `select name, json_extract(tags, '$.religion') as religion, lon, lat
+    sql: `select name, tags ->> 'religion' as religion, lon, lat
 from pois
 where tags ->> 'amenity' = 'place_of_worship' and within(geom, 'Kitchener')
 order by religion nulls last`,
@@ -502,7 +502,7 @@ where tags ->> 'route' = 'subway'
   from pois n
   left join pois p on p.tags ->> 'amenity' = 'cafe' and within(p.geom, n.shape)
   where n.tags ->> 'boundary' = 'administrative' and n.tags ->> 'admin_level' = '9'
-    and within(n.geom, 'Paris, France') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
+    and within(n.geom, 'Paris, France') and n.shape ->> 'type' in ('Polygon', 'MultiPolygon')
   group by n.osm
 )
 select name, cafes, shape, cafes as label, 0.6 as opacity,
@@ -518,7 +518,7 @@ from n order by cafes desc`,
   from pois n
   left join pois p on p.tags ->> 'leisure' = 'playground' and within(p.geom, n.shape)
   where n.tags ->> 'boundary' = 'administrative' and n.tags ->> 'admin_level' = '10'
-    and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
+    and within(n.geom, 'Kitchener') and n.shape ->> 'type' in ('Polygon', 'MultiPolygon')
   group by n.osm
 )
 select name, playgrounds, shape,
@@ -573,7 +573,7 @@ order by size desc, km desc`,
   select p.name as park, p.lon as plon, p.lat as plat, s.osm, s.name, s.lon, s.lat, s.geom
   from layer_parks p, nearest('highway=bus_stop', p.geom) s
 ), layer_bus_routes as (
-  select distinct r.osm, json_extract(r.tags, '$.ref') as ref, r.shape
+  select distinct r.osm, r.tags ->> 'ref' as ref, r.shape
   from (select distinct osm from layer_nearest_stops) s, pois r, json_each(r.members) m
   where r.tags ->> 'route' = 'bus' and within(r.geom, 'Region of Waterloo') and m.value ->> 'osm' = s.osm
 )
@@ -590,14 +590,14 @@ from layer_nearest_stops`,
 from pois n
 join pois c on c.tags ->> 'amenity' = 'cafe' and within(c.geom, n.shape)
 where n.tags ->> 'boundary' = 'administrative' and n.tags ->> 'admin_level' = '10'
-  and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
+  and within(n.geom, 'Kitchener') and n.shape ->> 'type' in ('Polygon', 'MultiPolygon')
 group by n.osm order by cafes desc`,
   },
   {
     label: "Kitchener's bus routes, in their own colours",
     caption: "Each route's `color` is its OSM `colour` tag; `size` draws the light rail thicker.",
     shows: "map",
-    sql: `select json_extract(tags, '$.name') as name, json_extract(tags, '$.colour') as color,
+    sql: `select tags ->> 'name' as name, tags ->> 'colour' as color,
   case when tags ->> 'route' = 'light_rail' then 5 else 2 end as size, shape
 from pois
 where tags ->> 'route' in ('bus', 'light_rail') and intersects(shape, 'Kitchener')
@@ -613,7 +613,7 @@ order by size`,
   from pois n
   left join pois c on c.tags ->> 'amenity' = 'cafe' and within(c.geom, n.shape)
   where n.tags ->> 'boundary' = 'administrative' and n.tags ->> 'admin_level' = '10'
-    and within(n.geom, 'Kitchener') and json_extract(n.shape, '$.type') in ('Polygon', 'MultiPolygon')
+    and within(n.geom, 'Kitchener') and n.shape ->> 'type' in ('Polygon', 'MultiPolygon')
   group by n.osm
 )
 select name, cafes, round(km2, 1) as km2, round(cafes / km2, 1) as per_km2, shape,
@@ -640,7 +640,7 @@ where s.tags ->> 'amenity' = 'school' and within(s.geom, around(l.geom, 1000))`,
     caption: "Each home's `layer` is its band of distance to its `nearest()` stop, and `color` gives each band its colour. The farthest are drawn last, on top. A home with no stop found nearby has no distance: it's in the last band.",
     shows: "map",
     budget: 20,
-    sql: `select json_extract(h.tags, '$.addr:housenumber') || ' ' || json_extract(h.tags, '$.addr:street') as address,
+    sql: `select (h.tags ->> 'addr:housenumber') || ' ' || (h.tags ->> 'addr:street') as address,
   round(n.distance) as metres, h.geom as shape,
   case when n.distance < 200 then 'under 200 m' when n.distance < 400 then '200–400 m'
     when n.distance < 800 then '400–800 m' else '800 m or more' end as layer,
