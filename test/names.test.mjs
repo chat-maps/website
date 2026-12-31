@@ -507,6 +507,29 @@ test("names: a box across two areas finds what one area does; a box in one reads
   await assert.rejects(ix.search("names", "casa"), /which area/);
 });
 
+test("names: with areas, an areas table: each key of the names table once, with the areas it's in (#1484)", async () => {
+  // (A block's lines: the characters a key shares with the one before, the rest, then its fields.)
+  const rowsOf = (dir, table) => blocksWritten(dir, table).flatMap(([, text]) => {
+    let prev = "";
+    return text.split("\n").map((line) => {
+      const [shared, rest, ...fields] = line.split("\t");
+      prev = prev.slice(0, +shared) + rest;
+      return [prev, ...fields];
+    });
+  });
+  assert.equal(indexOf(oneArea).tables.areas, undefined); // (one area: nothing to choose between)
+  const want = new Map();
+  for (const [key] of rowsOf(twoAreas, "names")) {
+    const [area, own] = [+key.slice(0, 2), key.slice(3)];
+    want.set(own, (want.get(own) || 0) | (1 << area));
+  }
+  const got = rowsOf(twoAreas, "areas");
+  assert.equal(indexOf(twoAreas).tables.areas.rows, want.size);
+  assert.deepEqual(new Map(got.map(([k, mask]) => [k, parseInt(mask, 16)])), want);
+  const mask = new Map(got);
+  assert.deepEqual([mask.get("casa loma"), mask.get("egg fountain")], ["3", "1"]); // (in both areas; in the west one)
+});
+
 test("names: AREAS_ONLY builds just those areas; a bad AREAS fails the build", async () => {
   const east = sidecar(AREA_RECORDS, { AREAS: areasFile, AREAS_ONLY: "1" });
   const index = indexOf(east);
