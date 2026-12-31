@@ -144,13 +144,16 @@ where tags ->> 'piste:type' = 'downhill' and within(geom, 'The Blue Mountains')`
   },
   {
     label: "Kitchener's neighbourhoods with no playground",
+    caption: "`within(geom, shape)` can take a literal for a well-known boundary, or be joined against any other geometry in OSM.",
     shows: "map",
     sql: `select n.name, count(p.osm) as playgrounds, n.shape
 from pois n
 left join pois p on p.tags ->> 'leisure' = 'playground' and within(p.geom, n.shape)
 where n.tags ->> 'boundary' = 'administrative' and n.tags ->> 'admin_level' = '10'
   and within(n.geom, 'Kitchener') and n.shape ->> 'type' in ('Polygon', 'MultiPolygon')
-group by n.osm having playgrounds = 0 order by n.name`,
+group by n.osm
+having playgrounds = 0
+order by n.name`,
   },
   // (The relations page's: Claude's rough drafts of the labels and captions, for Colin to rewrite.)
   {
