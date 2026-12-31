@@ -491,19 +491,29 @@ impl Engine {
         let named = |v: &str| ws.address || ws.fits(v);
         let keys: Vec<&str> = match_keys(&ws, any);
         let mut seen = rustc_hash::FxHashSet::default();
-        let rows: Vec<Row> = d.by_named_blocks(&blocks, &keys, &named)?.into_iter().filter(|r| seen.insert((r.rec().t, r.rec().id)) && keep(r) && name_fits(&ws, any, r)).collect();
+        let rows: Vec<Row> = d.by_named_blocks(&blocks, &keys, &named, false)?.into_iter().filter(|r| seen.insert((r.rec().t, r.rec().id)) && keep(r) && name_fits(&ws, any, r)).collect();
         Ok(Some(self.reaching(rows, &place)?))
     }
     /// `select count(*) from pois where name match q` (any: any_name match), from the lists
     /// (#1331): of features whose words are all of one name tag's, how many; of the others,
     /// those of their blocks with q's words in a name. Else every row's, as matched_rows.
     pub fn matched_count(&self, q: &str, any: bool) -> Res<i64> {
+        // (All there are, then without those a layer replaces, as they were.)
+        let Some(l) = self.late.get() else { return self.matched_count_all(q, any) };
+        let (all, was) = crate::latest::both(|| self.matched_count_all(q, any), || l.was.matched_count_all(q, any))?;
+        Ok(all - was)
+    }
+    fn matched_count_all(&self, q: &str, any: bool) -> Res<i64> {
         let d = self.data()?;
         let n = self.names()?;
         if n.packs.as_deref() != Some(d.packs.as_str()) || !d.about().0.same(&n.source) {
             return Err("name match: this name index isn't of these packs".into());
         }
+        let late = self.late.get().is_some();
         let Some((sure, ids, blocks)) = self.words()?.counted(q, any)? else {
+            if late {
+                return Err(EACH.into());
+            }
             return Ok(self.matched_rows(q, any, None, None, None, &|_| true, &|_| Ok(None))?.len() as i64);
         };
         let ws = crate::wordsearch::Query::of(q);
@@ -511,7 +521,7 @@ impl Engine {
         let keys: Vec<&str> = match_keys(&ws, any);
         let ids: rustc_hash::FxHashSet<(u8, i64)> = ids.into_iter().collect();
         let mut seen = rustc_hash::FxHashSet::default();
-        let tested = d.by_named_blocks(&blocks, &keys, &named)?.into_iter().filter(|r| {
+        let tested = d.by_named_blocks(&blocks, &keys, &named, late)?.into_iter().filter(|r| {
             let k = (r.rec().t, r.rec().id);
             ids.contains(&k) && seen.insert(k) && name_fits(&ws, any, r)
         }).count();
@@ -558,7 +568,7 @@ impl Engine {
             while at < nums.len() {
                 let end = at.saturating_add(step).min(nums.len());
                 let blocks = words.blocks_for(&nums[at..end])?;
-                out.extend(d.by_named_blocks(&blocks, &keys, &named)?.into_iter().filter(|r| seen.insert((r.rec().t, r.rec().id)) && fits(r) && name_fits(&ws, any, r)));
+                out.extend(d.by_named_blocks(&blocks, &keys, &named, false)?.into_iter().filter(|r| seen.insert((r.rec().t, r.rec().id)) && fits(r) && name_fits(&ws, any, r)));
                 at = end;
                 if out.len() >= l {
                     break;
@@ -588,7 +598,7 @@ impl Engine {
                 return Ok(rows);
             }
         }
-        Ok(d.by_named_blocks(&blocks, &keys, &named)?.into_iter().filter(|r| seen.insert((r.rec().t, r.rec().id)) && fits(r) && name_fits(&ws, any, r)).collect())
+        Ok(d.by_named_blocks(&blocks, &keys, &named, false)?.into_iter().filter(|r| seen.insert((r.rec().t, r.rec().id)) && fits(r) && name_fits(&ws, any, r)).collect())
     }
 
     /// Every feature of a name (like: of names starting so), its name and id, from the name
@@ -606,7 +616,13 @@ impl Engine {
         if n.packs.as_deref() != Some(d.packs.as_str()) || !d.about().0.same(&n.source) {
             return Ok(None);
         }
-        let Some(found) = crate::named::refs_named(n, name, like, None, usize::MAX)? else { return Ok(None) };
+        let Some(mut found) = crate::named::refs_named(n, name, like, None, usize::MAX)? else { return Ok(None) };
+        if d.hide.any() {
+            d.hide.ready(found.iter().map(|f| f.0.2[0]))?;
+            let hidden = found.iter().map(|f| Ok(d.hide.at(f.0.2[0])?.has(f.0.0, f.0.1))).collect::<Res<Vec<bool>>>()?;
+            let mut each = hidden.into_iter();
+            found.retain(|_| !each.next().unwrap());
+        }
         // (An index that doesn't say whose names are as written: read, as it's written.)
         if found.iter().any(|f| f.1 == crate::named::UNSAID) {
             return Ok(None);
@@ -1871,8 +1887,8 @@ pub fn seek(e: &'static Engine, c: &mut Cursor, order: c_int, sought: Option<Sou
     // (Not with what it doesn't test: intersects, another table's place, an id.)
     // (A start of too many words, name match 'air*': read by what else is asked, as if it
     // weren't there, and SQLite tests it of each. So all of them, whatever the limit.)
-    // (A layer has no name index yet: read by what else is asked, and SQLite tests each.)
-    if matching.is_some() && e.under.get().is_some() {
+    // (A layer without a name index: read by what else is asked, and SQLite tests each.)
+    if matching.is_some() && e.under.get().is_some() && e.names().is_err() {
         if counting {
             return Err(EACH.into());
         }
@@ -1894,10 +1910,6 @@ pub fn seek(e: &'static Engine, c: &mut Cursor, order: c_int, sought: Option<Sou
     if matching.is_some() {
         c.asked = Asked::new(&asked.clone().each(), b.0.is_some() || place.is_some() || reach.is_some());
         c.asked.matched = true;
-    }
-    // (Its lists count what a layer replaces too: each row, then.)
-    if counting && e.late.get().is_some() {
-        return Err(EACH.into());
     }
     if let (true, Some(q)) = (counting, matching.as_deref()) {
         let n = e.matched_count(q, any_name).map_err(|err| c.advise(e, err))?;
@@ -1978,9 +1990,8 @@ pub fn seek(e: &'static Engine, c: &mut Cursor, order: c_int, sought: Option<Sou
     // (Or by popularity, of one name: the index says each one's, #1483.)
     let popular = order & !TESTED == 1 && by_name.as_ref().is_some_and(|ns| ns.len() == 1) && asked.clone().each().len() == 1;
     if let Some(ns) = by_name.filter(|_| id.is_none() && reach.is_none() && near.is_none() && (order & !TESTED == 0 || popular)) {
-        // (Its name and osm only, and of every one: the index's rows say them. Not with a layer over
-        // it: what that replaces is known by its block.)
-        if e.late.get().is_none() && bare && !popular && asked.none() && b.0.is_none() && place.is_none() {
+        // (Its name and osm only, and of every one: the index's rows say them.)
+        if bare && !popular && asked.none() && b.0.is_none() && place.is_none() {
             let mut all: Option<Vec<(Arc<str>, u8, i64)>> = Some(Vec::new());
             for (n, is_like) in &ns {
                 match e.named_bare(n, *is_like).map_err(|err| c.advise(e, err))? {

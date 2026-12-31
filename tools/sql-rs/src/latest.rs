@@ -201,6 +201,8 @@ impl Pace {
 /// What a full build's engine has of the layer over it.
 pub struct Late {
     pub new: &'static Engine,
+    /// What it replaces, as it was (old/).
+    pub was: &'static Engine,
     pub pace: Pace,
     /// Held while an outline's read.
     pub outline: Mutex<()>,
@@ -208,7 +210,7 @@ pub struct Late {
 }
 impl Late {
     pub fn new(new: &'static Engine, host: Arc<dyn Host>) -> Late {
-        Late { new, pace: Pace { local: host.local(), ..Pace::default() }, host, outline: Mutex::default() }
+        Late { new, was: Box::leak(Box::new(Engine::new(Arc::new(In(host.clone(), "old/"))))), pace: Pace { local: host.local(), ..Pace::default() }, host, outline: Mutex::default() }
     }
     pub fn begins(&self) {
         self.host.begins();
@@ -218,8 +220,8 @@ impl Late {
     }
     /// The full build's data, without what's replaced.
     pub fn over(&self, open: impl FnOnce() -> Res<Data>) -> Res<Data> {
-        let (mut d, (hide, old)) = both(open, || both(|| Hide::read(self.host.clone()), || Data::open(Arc::new(In(self.host.clone(), "old/")))))?;
-        (d.hide, d.old) = (hide, Some(Box::new(old)));
+        let (mut d, (hide, _)) = both(open, || both(|| Hide::read(self.host.clone()), || self.was.data()))?;
+        (d.hide, d.old) = (hide, Some(self.was));
         Ok(d)
     }
 }

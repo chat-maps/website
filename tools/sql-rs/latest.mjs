@@ -15,11 +15,18 @@ let seed = 11;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), pick = (l) => l[Math.floor(rnd() * l.length)];
 const boxes = [0, 1, 2, 3].map((k) => ({ tip: k + 1, zoom: 8, bbox: boxOf(8, 70 + (k % 2), 93 + (k >> 1)) }));
 const square = (x, y, d) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
-/** A feature, as it is after its v-th edit, in a tile. */
+const qrank = [];
+/** Its names, and how well known it is (a third of them). */
+function called() {
+  const one = () => rnd() < 0.5 ? `N${Math.floor(rnd() * 40)}` : `${pick(["Red", "Blue", "Café"])} ${pick(["Lion", "Park"])} ${Math.floor(rnd() * 9)}`;
+  const tags = { name: one(), ...(rnd() < 0.2 && { alt_name: one() }) };
+  return rnd() < 0.3 ? { ...tags, wikidata: `Q${qrank.push(Math.round(10 ** (1 + 6 * rnd())))}` } : tags;
+}
+/** A feature, as it's edited, in a tile. */
 function make(t, id, [w, s, e, n]) {
-  const x = w + (0.1 + 0.8 * rnd()) * (e - w), y = s + (0.1 + 0.8 * rnd()) * (n - s), name = `N${Math.floor(rnd() * 40)}`;
-  if (t === "n") return { t, id, tags: { amenity: pick(["bench", "cafe", "pub"]), name }, p: [x, y] };
-  return rnd() < 0.5 ? { t, id, tags: { natural: "water", name }, g: square(x, y, 0.001 + rnd() * 0.01) } : { t, id, tags: { highway: pick(["service", "track"]), surface: pick(["asphalt", "gravel"]), name }, g: { type: "LineString", coordinates: [[x, y], [x + 0.001 + rnd() * 0.01, y]] } };
+  const x = w + (0.1 + 0.8 * rnd()) * (e - w), y = s + (0.1 + 0.8 * rnd()) * (n - s), names = called();
+  if (t === "n") return { t, id, tags: { amenity: pick(["bench", "cafe", "pub"]), ...names }, p: [x, y] };
+  return rnd() < 0.5 ? { t, id, tags: { natural: "water", ...names }, g: square(x, y, 0.001 + rnd() * 0.01) } : { t, id, tags: { highway: pick(["service", "track"]), surface: pick(["asphalt", "gravel"]), ...names }, g: { type: "LineString", coordinates: [[x, y], [x + 0.001 + rnd() * 0.01, y]] } };
 }
 const was = new Map(), now = new Map(); // ("n5": [tile, record])
 boxes.forEach((b, k) => { for (let i = 1; i <= 1200; i++) { const r = make(i % 3 ? "n" : "w", k * 10000 + i, b.bbox); was.set(r.t + r.id, [k, r]); } });
@@ -41,7 +48,8 @@ now.set("w95000", [0, { ...big, tags: { natural: "water", name: "Big" }, g: squa
 layer.add("w95000");
 
 const tiles = (of, some = null) => boxes.map((b, k) => ({ ...b, records: [...of].filter(([id, [at]]) => at === k && (!some || some.has(id))).map(([, [, r]]) => r) }));
-const built = await Promise.all([tiles(was), tiles(now), tiles(now, layer), tiles(was, hide)].map((t) => served(t, { tagix: true })));
+const all4 = boxes.map((b) => b.bbox), everywhere = [0, 1, 2, 3].map((i) => Math[i < 2 ? "min" : "max"](...all4.map((b) => b[i])));
+const built = await Promise.all([tiles(was), tiles(now), tiles(now, layer), tiles(was, hide)].map((t) => served(t, { tagix: true, names: { bbox: everywhere, crossings: [] }, qrank: `Entity,QRank\n${qrank.map((v, i) => `Q${i + 1},${v}`).join("\n")}\n` })));
 const [old, full, over, gone] = built.map((b) => b.dir);
 symlinkSync(gone, `${over}/old`);
 const b = Buffer.alloc(8 * hide.size), listed = `${over}/ids.u64`;
@@ -72,6 +80,22 @@ try {
     `select osm, distance from nearest('amenity=pub', '${JSON.stringify({ type: "Point", coordinates: [w + 0.7, s + 0.5] })}', 12, 90000) order by distance`,
     "select a.osm x, b.osm y from pois a join pois b on dwithin(a.geom, b.geom, 900) where a.tags ->> 'amenity' = 'pub' and b.tags ->> 'highway' = 'track' order by 1, 2",
     "select count(*) n from (select osm from pois where tags ->> 'amenity' = 'bench' limit 900)",
+    // (By name: the layer's own name index's, and the full build's without what's replaced.)
+    "select osm, name, tags from pois where name match 'lion' order by osm",
+    "select osm from pois where name match 'red lion' and tags ->> 'amenity' = 'pub' order by osm",
+    `select osm from pois where name match 'cafe pa*' and lon < ${w + 0.7} order by osm`,
+    "select count(*) n from pois where name match 'lion'",
+    "select count(*) n from pois where name match 'blue park'",
+    "select count(*) n from pois where name match 're*'",
+    "select count(*) n from pois where any_name match 'park'",
+    "select osm from pois where any_name match 'blue lion' order by osm",
+    "select name, osm from pois where name = 'N7' order by osm",
+    "select name, osm from pois where name like 'red%' order by osm",
+    "select osm, tags from pois where name = 'Gone' or name = 'Big' order by osm",
+    "select popularity p from pois where tags ->> 'amenity' = 'cafe' order by popularity desc limit 50",
+    "select popularity p from pois where name = 'N7' order by popularity desc limit 12",
+    "select count(*) n from (select osm from pois where name match 'lion' limit 700)",
+    "select count(*) n from pois where popularity > 0",
   ];
   for (const sql of all) {
     const want = ask(sql, "--cut", full);

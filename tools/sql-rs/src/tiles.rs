@@ -571,7 +571,7 @@ pub struct Data {
     pub edits: lastedit::Edits,
     /// What a layer over it replaces (latest.rs), and that as it was: for what's counted unread.
     pub hide: Hide,
-    pub old: Option<Box<Data>>,
+    pub old: Option<&'static crate::table::Engine>,
 }
 struct Asked {
     tags: Vec<Tag>,
@@ -1048,7 +1048,8 @@ impl Data {
     /// The rows of these blocks' features whose name `named` says (#1331's name match): a
     /// block's whole, its others read past.
     /// (keys: the tags whose values named tests, any of them.)
-    pub fn by_named_blocks(&self, blocks: &[[u64; 3]], keys: &[&str], named: &(dyn Fn(&str) -> bool + Sync)) -> Res<Vec<Row>> {
+    /// (hidden: those a layer replaces too, of which only their tags are there: to be counted.)
+    pub fn by_named_blocks(&self, blocks: &[[u64; 3]], keys: &[&str], named: &(dyn Fn(&str) -> bool + Sync), hidden: bool) -> Res<Vec<Row>> {
         let parts: Vec<(u64, u64)> = blocks.iter().map(|b| (b[0], b[1])).collect();
         let raws = self.unpacked_blocks(&parts)?;
         let mut out = Vec::new();
@@ -1063,7 +1064,11 @@ impl Data {
             // (A block's huge shapes, said in it (goblin-15); else, those measured, by id below.)
             let bigs = if self.placed { Arc::new(self.bigs_in(raw)?) } else { Arc::default() };
             let hide = self.hide.at(b[0])?;
-            for (i, r) in tile.recs.iter().enumerate().filter(|(_, r)| !hide.has(r.t, r.id)) {
+            for (i, r) in tile.recs.iter().enumerate() {
+                if hide.has(r.t, r.id) {
+                    out.extend((hidden && !tiledec::is_empty(r)).then(|| Row::bare(&tile, i)));
+                    continue;
+                }
                 // (A piece of a line, or one measured: whole, by its id.)
                 let measured = ["@size", "@length"].iter().any(|k| tile.get(r, k).is_some());
                 let shaped = matches!(r.g, Some(tiledec::Geom::Line(tiledec::LINESTRING, _) | tiledec::Geom::Lines(..) | tiledec::Geom::Polygons(_)));
@@ -1740,7 +1745,7 @@ impl Data {
     pub fn counted(&self, tag: Option<&Tag>, key: Option<&str>, any: bool) -> Res<Option<Vec<(Option<String>, u64)>>> {
         let Some(old) = &self.old else { return self.counted_all(tag, key, any) };
         // (Without those a layer replaces, as they were.)
-        let (Some(mut all), Some(gone)) = crate::latest::both(|| self.counted_all(tag, key, any), || old.counted_all(tag, key, false))? else { return Ok(None) };
+        let (Some(mut all), Some(gone)) = crate::latest::both(|| self.counted_all(tag, key, any), || old.data()?.counted_all(tag, key, false))? else { return Ok(None) };
         let gone: HashMap<_, _> = gone.into_iter().collect();
         all.iter_mut().for_each(|(v, n)| *n = n.saturating_sub(gone.get(v).copied().unwrap_or(0)));
         all.retain(|v| v.1 > 0);
