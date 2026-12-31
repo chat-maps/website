@@ -4,12 +4,13 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { MAP_KEYS, forMap, fullProperties } from "../js/map/core/mapdata.js";
 
-// The app's own scripts (not js/lib's), where map styles are made.
+// The app's own scripts, where map styles are made (not js/lib's, nor js/play's: its map draws
+// features of its own making, js/play/shapes.js, which don't go through mapdata.js).
 const root = new URL("../js/", import.meta.url).pathname;
 function scripts(dir = root) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = join(dir, e.name);
-    if (e.isDirectory()) return e.name === "lib" ? [] : scripts(p);
+    if (e.isDirectory()) return ["lib", "play"].includes(e.name) ? [] : scripts(p);
     return e.name.endsWith(".js") ? [p] : [];
   });
 }
