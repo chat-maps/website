@@ -1,5 +1,5 @@
 // The SQL page's example pictures (js/sqlpage/examples.js thumbOf): each example that shows
-// a map or a chart, run on the page and its map (or chart) saved, 240 × 140, as
+// a map, run on the page and its map saved, 240 × 140, as
 // img/sql/ex/<its label's slug>.jpg. The help shows them by their examples; the strip
 // (js/sqlpage/strip.js) by its cards'. Run again when the data or the styling changes.
 //
@@ -48,23 +48,17 @@ for (const e of todo) {
   const status = await page.textContent("#status");
   if (!done || !/^\d+ rows?\b/.test(status)) { console.log(`FAILED  ${e.label}: ${status}`); failed++; continue; }
   await page.waitForTimeout(3500);
-  // A map: the middle of it, as wide as the picture's shape (12:7); a chart: all of it.
-  // (A chart by itself: scrolled into view, out from under the page's log.)
-  const chart = e.shows === "chart" ? await page.$("#out .chart") : null;
-  let png;
-  if (chart) png = await chart.screenshot();
-  else {
-    const box = await (await page.$("#map")).boundingBox(), h = Math.min(box.height, (box.width * 7) / 12);
-    png = await page.screenshot({ clip: { x: box.x, y: box.y + (box.height - h) / 2, width: box.width, height: h } });
-  }
-  // Shrunk in the page (its canvas): a map's cropped to fill; a chart's whole, on white.
-  const jpg = await page.evaluate(async ({ src, fit }) => {
+  // The middle of the map, as wide as the picture's shape (12:7).
+  const box = await (await page.$("#map")).boundingBox(), h = Math.min(box.height, (box.width * 7) / 12);
+  const png = await page.screenshot({ clip: { x: box.x, y: box.y + (box.height - h) / 2, width: box.width, height: h } });
+  // Shrunk in the page (its canvas), cropped to fill.
+  const jpg = await page.evaluate(async ({ src }) => {
     const img = new Image();
     img.src = src;
     await img.decode();
     const c = Object.assign(document.createElement("canvas"), { width: 480, height: 280 }), g = c.getContext("2d");
     g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
-    const k = (fit ? Math.min : Math.max)(c.width / img.width, c.height / img.height);
+    const k = Math.max(c.width / img.width, c.height / img.height);
     const w = img.width * k, hh = img.height * k;
     g.imageSmoothingQuality = "high";
     g.drawImage(img, (c.width - w) / 2, (c.height - hh) / 2, w, hh);
@@ -73,7 +67,7 @@ for (const e of todo) {
     dg.imageSmoothingQuality = "high";
     dg.drawImage(c, 0, 0, 240, 140);
     return d.toDataURL("image/jpeg", 0.8).split(",")[1];
-  }, { src: `data:image/png;base64,${png.toString("base64")}`, fit: !!chart });
+  }, { src: `data:image/png;base64,${png.toString("base64")}` });
   const file = join(repo, thumbOf(e).slice(1));
   await writeFile(file, Buffer.from(jpg, "base64"));
   console.log(`${String(Math.round(Buffer.byteLength(jpg, "base64") / 1024)).padStart(3)} kB  ${thumbOf(e)}  (${status.split(" · ")[0]})`);

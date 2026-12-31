@@ -6,7 +6,6 @@
 import { FROM } from "../pages/provenance.js";
 import { toCSV, toGeoJSON, toSheets, shapeColumn } from "./export.js";
 import { paramsOf, strayParamsOf, valueOf, isViewport, viewportBox, viewportText, viewportOf, viewportShape, linkHashOf } from "./params.js";
-import { chartable, lineChart } from "./chart.js";
 import { layerQueries } from "./ctes.js";
 import { isBare, layerColors, rowKnobs, DEFAULT, MAP_MAX, mapCut } from "./layers.js";
 import { coarseIn, metresPerPixel } from "../map/core/coarse.js";
@@ -823,10 +822,8 @@ function start() {
     down.append(save("CSV", "query.csv", "text/csv", () => toCSV(columns, rows)));
     if (shapeColumn(columns, rows) >= 0 || (columns.includes("lon") && columns.includes("lat"))) down.append(" · ", save("GeoJSON", "query.geojson", "application/geo+json", () => JSON.stringify(toGeoJSON(columns, rows))));
     if (window.ClipboardItem && navigator.clipboard?.write) down.append(" · ", copyForSheets());
-    // A chart, where the rows are its shape (chart.js: numbers by numbers, in order).
-    const shape = chartable(columns, rows);
     if (!rows.length) down.replaceChildren();
-    $("out").replaceChildren(...(shape ? [lineChart(columns, rows, shape)] : []), t);
+    $("out").replaceChildren(t);
     shownTable.start();
     // On the map: the first column of GeoJSON shapes (shape before geom: a feature's own
     // over its point), else lon and lat. Each its row's (row: its index), the first MAP_MAX.

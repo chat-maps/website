@@ -73,12 +73,12 @@ test("every example is on a help page or in the strip (else no one sees it)", ()
   assert.deepEqual(EXAMPLES.map((e) => e.label).filter((l) => !shown.has(l)), []);
 });
 
-test("examples: a label each, once; shows is map or chart; a map one selects a shape, geom, lon and lat, or an outline()", () => {
+test("examples: a label each, once; shows is map; a map one selects a shape, geom, lon and lat, or an outline()", () => {
   const labels = EXAMPLES.map((e) => e.label);
   assert.equal(new Set(labels).size, labels.length);
   for (const e of EXAMPLES) {
     assert.ok(e.label && e.sql, e.label);
-    if (e.shows) assert.ok(["map", "chart"].includes(e.shows), e.label);
+    if (e.shows) assert.equal(e.shows, "map", e.label);
     // (geom only as selected, before a from: every within(geom, …) has it. Or an outline(), drawn
     // whatever its column's called. Or select *: pois's columns, its shape among them.)
     if (e.shows === "map") assert.match(e.sql.replace(/--[^\n]*/g, ""), /\bshape\b|\bgeom\b[^]*\bfrom\b|\blon\b[^]*\blat\b|^select\s+outline\(|^select\s+\*\s+from\s+pois\b/, e.label);
@@ -91,7 +91,7 @@ test("the styling page names each column the map reads (js/sqlpage/layers.js)", 
   assert.deepEqual(STYLING.map(([c]) => c).sort(), ["layer", "color", ...Object.keys(KNOBS), "label"].sort());
 });
 
-test("every example that shows a map or chart has its picture (tools/sqlthumbs.mjs), each its own", async () => {
+test("every example that shows a map has its picture (tools/sqlthumbs.mjs), each its own", async () => {
   const { existsSync } = await import("node:fs");
   const { thumbOf } = await import("../js/sqlpage/examples.js");
   const pics = [...EXAMPLES, READS].filter((e) => e.shows).map(thumbOf);

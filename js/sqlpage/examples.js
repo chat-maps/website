@@ -1,6 +1,6 @@
 // The SQL page's examples, shown in its help (help.js PAGE_EXAMPLES). Each: its label, a
 // caption (what it shows; prose, not a comment in the SQL), what its result shows besides a
-// table (shows: "map" or "chart", a badge), its budget in MB where it reads more than sql.js's
+// table (shows: "map", a badge), its budget in MB where it reads more than sql.js's
 // BUDGET, and its parameters' values.
 export const EXAMPLES = [
   {
@@ -294,24 +294,6 @@ order by address`,
 from pois h left join nearest('highway=bus_stop', h.geom) n
 where h.tags ->> 'amenity' = 'cafe' and within(h.geom, 'Kitchener')
 order by metres`,
-  },
-  {
-    label: "how far Waterloo homes are from a bus stop, as a chart",
-    caption: "Each home's nearest stop (`nearest()`: within 2 km, else none), then the share of homes within each 50 m: a cumulative distribution. A result of numbers by numbers, in order, is charted.",
-    shows: "chart",
-    budget: 20,
-    sql: `with d as materialized (
-  select n.distance as m
-  from pois h left join nearest('highway=bus_stop', h.geom) n
-  where h.tags ->> 'addr:housenumber' is not null and within(h.geom, 'Waterloo, Ontario')
-),
-b as (
-  select cast(m / 50 as int) * 50 + 50 as metres, count(*) as n
-  from d where m is not null group by 1
-)
-select metres,
-  round(100.0 * sum(n) over (order by metres) / (select count(*) from d), 1) as "% of homes"
-from b order by metres`,
   },
   {
     label: "Kitchener in a grid: how far each spot is from a supermarket",
@@ -664,7 +646,7 @@ from meta`,
   },
 ];
 
-// An example's picture (tools/sqlthumbs.mjs makes them): one that shows a map or a chart
+// An example's picture (tools/sqlthumbs.mjs makes them): one that shows a map
 // has one, by its label's slug ("dead ends in Waterloo": dead-ends-in-waterloo).
 export const slugOf = (label) => label.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70).replace(/-$/, "");
 export const thumbOf = (e) => (e.shows ? `/img/sql/ex/${slugOf(e.label)}.jpg` : null);
