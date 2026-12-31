@@ -15,16 +15,16 @@ export const TABLES = {
     blurb: "The <code>pois</code> table has every feature in the map's data: cafes, parks, bus routes, boundaries, whatever OSM mappers have mapped. You can query by name, address, tags or location.",
     cols: [
       ["name", "Its <code>name</code> tag, if any. <code>name = 'Tim Hortons'</code>, <code>name like 'tim hort%'</code> and <code>name match 'tim hortons'</code> limit network data.<p><code>match</code> finds every word, in any order, ignoring case and accents. A last word ending in <code>*</code> matches its start: <code>name match 'tim hort*'</code>.</p>", "read"],
-      ["names", "All its names, <code>;</code>-separated: its <code>name</code>, <code>alt_name</code>, <code>loc_name</code>, <code>short_name</code>, <code>official_name</code>, <code>old_name</code> and <code>brand</code>, and an airport's <code>iata</code>, <code>icao</code> and <code>faa</code>.<p>Each of those tags is a column too (<code>alt_name</code>, <code>brand</code>, …).</p><p>Not in <code>select *</code>.</p>", "read"],
+      ["names", "All its names, <code>;</code>-separated: its <code>name</code>, <code>alt_name</code>, <code>loc_name</code>, <code>short_name</code>, <code>official_name</code>, <code>old_name</code> and <code>brand</code>, and an airport's <code>iata</code>, <code>icao</code> and <code>faa</code>.<p>Each of those tags is a column too (<code>alt_name</code>, <code>brand</code>, ...).</p><p>Not in <code>select *</code>.</p>", "read"],
       ["address", "Its address: house number, street, city, and region it's in.<p><code>address match '35 dekay st kitchener'</code> limits network data and requires every word to be present, in any order.</p>", "read"],
       ["osm", "Its OSM id, e.g. <code>n54</code>, <code>w5013364</code> or <code>r7444</code>.", "read"],
-      ["tags", "All its tags, as JSON. <code>tags ->> 'brand' = 'Tim Hortons'</code> limits network data.<p>For a quick summary of what a feature is, use <a href=\"#\" data-go=\"functions\"><code>osm_summary(tags)</code></a>: <code>amenity=cafe</code>, <code>highway=residential</code>…</p>", "has_tag"],
+      ["tags", "All its tags, as JSON. <code>tags ->> 'brand' = 'Tim Hortons'</code> limits network data.<p>For a quick summary of what a feature is, use <a href=\"#\" data-go=\"functions\"><code>osm_summary(tags)</code></a>: <code>amenity=cafe</code>, <code>highway=residential</code>...</p>", "has_tag"],
       ["popularity", "How well known it is based on <a href=\"https://qrank.wmcloud.org/\" target=\"_blank\" rel=\"noopener\">QRank</a>. Bigger numbers are more popular."],
       ["lon, lat, geom", "Its point for nodes, or a point in/on the shape for ways/relations. <code>geom</code> is the same point as GeoJSON", "box"],
       ["shape", "Its GeoJSON: point, line or outline. For <code>line_length()</code>, <code>area()</code>, <code>within(x.geom, n.shape)</code>, etc. For speed, prefer <code>geom</code> if you don't need the full shape."],
-      ["members", "A relation's members, as JSON: <code>[{\"osm\": \"n123\", \"role\": \"platform\"}, …]</code>. Empty for nodes and ways. Use <code>json_each(members)</code> to join them."],
-      ["parents", "The relations it's a member of, as JSON: <code>[\"r123\", …]</code>."],
-      ["shared_nodes", "The points it shares with other features, as JSON: <code>[[lon, lat], …]</code>. Use <code>json_each(shared_nodes)</code> to join them.<p>Not in <code>select *</code>.</p>"],
+      ["members", "A relation's members, as JSON: <code>[{\"osm\": \"n123\", \"role\": \"platform\"}, ...]</code>. Empty for nodes and ways. Use <code>json_each(members)</code> to join them."],
+      ["parents", "The relations it's a member of, as JSON: <code>[\"r123\", ...]</code>."],
+      ["shared_nodes", "The points it shares with other features, as JSON: <code>[[lon, lat], ...]</code>. Use <code>json_each(shared_nodes)</code> to join them.<p>Not in <code>select *</code>.</p>"],
       ["edited", "When it was last edited: <code>2026-12-26T04:22:18Z</code> if within 30 days of the data, else the day, <code>2022-04-17</code>.<p>Not in <code>select *</code>.</p>"],
       ["version", "Its OSM version as of that edit.<p>Not in <code>select *</code>.</p>"],
     ],
@@ -255,11 +255,11 @@ const ROADMAP = [
 export const PAGE_EXAMPLES = {
   ...Object.fromEntries(Object.entries(TABLES).map(([t, d]) => [t, d.examples])),
   ...Object.fromEntries(Object.entries(GUIDES).map(([g, d]) => [g, d.examples])),
-  osm: ["Kitchener's commonest amenities", "…then list one of them: Kitchener's places of worship", "what tags Kitchener's cafés have", "Kitchener's cafés, by cuisine", "every tag of each thing named Kitchener City Hall"],
+  osm: ["Kitchener's commonest amenities", "...then list one of them: Kitchener's places of worship", "what tags Kitchener's cafés have", "Kitchener's cafés, by cuisine", "every tag of each thing named Kitchener City Hall"],
   functions: ["Drawing the shape of Canada", "how many homes are within 500 m of each ION station", "playgrounds within 200 m of the Iron Horse Trail", "Kitchener's neighbourhoods with the most cafés", "Kitchener's neighbourhoods with no playground", "Waterloo homes, coloured by how far they are from a bus stop"],
   styling: ["Kitchener's parks, on the map", "the London Underground", "cafés in each Paris arrondissement", "ski runs in The Blue Mountains, on the map", "Kitchener's parks and bus stops, in its boundary", "Kitchener's neighbourhoods, coloured by their playgrounds", "Kitchener's bus routes, in their own colours", "dams and weirs on the Grand River", "Kitchener's libraries, 1 km around each, and the schools inside"],
   advanced: ["what drains into the Grand River", "Waterloo's parks, their nearest bus stops, and the routes that stop there", "cafés in each of Kitchener's neighbourhoods, as bubbles", "Kitchener's neighbourhoods, by cafés per square kilometre", "how far Waterloo homes are from a bus stop, as a chart", "Kitchener in a grid: how far each spot is from a supermarket", "Kitchener in a grid: which spots have a supermarket, a pharmacy and a school within 800 m", "Kitchener's busiest bus corridors", "a brewery crawl across the Region of Waterloo, the nearest one next", "how far you can bike from home without crossing a busy road", "Waterloo addresses with nonexistent streets"],
-  relations: ["a TGV line by its OSM id, with no box", "…then its members: the TGV line's two routes", "ION's stops, in order", "the bus routes that stop at Kitchener's Central Station", "the routes that serve Kitchener's Central Station, by its parents", "Switzerland, from its boundary"],
+  relations: ["a TGV line by its OSM id", "...then its members: the TGV line's two routes", "ION's stops, in order", "the bus routes that stop at Kitchener's Central Station", "the routes that serve Kitchener's Central Station, by its parents", "Switzerland, from its boundary"],
   params: ["fast food in the map's view", "homes in a place more than a walk from a bus stop"],
   meta: ["how recent the data is"],
 };
@@ -374,7 +374,7 @@ const legend = () => el("p", "help-legend", `<span class="read">Green</span>: li
     for (const [c, what] of STYLING) tb.append(el("tr", "", `<td>${esc(c)}</td><td>${what}</td>`));
     t.append(tb);
     // (Claude's rough draft, for Colin to rewrite.)
-    parts.push(t, el("p", "help-lede", "To also draw something your query only uses, name its CTE <code>layer_…</code>: <code>with layer_river as (…)</code> draws the river under the results."));
+    parts.push(t, el("p", "help-lede", "To also draw something your query only uses, name its CTE <code>layer_...</code>: <code>with layer_river as (...)</code> draws the river under the results."));
     parts.push(el("p", "help-lede", "To draw a place's boundary, select <a href=\"#\" data-go=\"functions\"><code>outline('Kitchener')</code></a> as a row's shape."));
     parts.push(el("h5", "", "Examples"), legend(), ...examplesOf(id));
   } else if (id === "advanced") {

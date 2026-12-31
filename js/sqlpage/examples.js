@@ -173,16 +173,16 @@ order by cast(route as int)`,
   },
   // (The relations page's: Claude's rough drafts of the labels and captions, for Colin to rewrite.)
   {
-    label: "a TGV line by its OSM id, with no box",
-    caption: "`osm = 'r…'` finds a relation anywhere, with no tag or box. (Also works for `'n...'` for nodes and `'w...'` for ways.)",
+    label: "a TGV line by its OSM id",
+    caption: "`osm = 'r...'` finds a relation anywhere, with no tag or box. (Also works for `'n...'` for nodes and `'w...'` for ways.)",
     shows: "map",
     sql: `select name, osm, round(line_length(shape) / 1000) as km, json_array_length(members) as members, shape
 from pois
 where osm = 'r5936749'`,
   },
   {
-    label: "…then its members: the TGV line's two routes",
-    caption: "`json_each(members)` lists a relation's members; joining on `osm` reads each, here a relation of its own.",
+    label: "...then its members: the TGV line's two routes",
+    caption: "`json_each(members)` lists a relation's members. You can join on the `osm` field to dig into each member.",
     shows: "map",
     sql: `select route.name, route.osm, round(line_length(route.shape) / 1000) as km,
   json_array_length(route.members) as members, route.shape
@@ -484,7 +484,7 @@ group by amenity
 order by n desc limit 20`,
   },
   {
-    label: "…then list one of them: Kitchener's places of worship",
+    label: "...then list one of them: Kitchener's places of worship",
     shows: "map",
     sql: `select name, json_extract(tags, '$.religion') as religion, lon, lat
 from pois
