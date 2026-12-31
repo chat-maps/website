@@ -717,6 +717,6 @@ from meta`,
 ];
 
 // An example's picture (tools/sqlthumbs.mjs makes them): one that shows a map or a chart
-// has one, by its label's slug ("Kitchener's parks, on the map": kitcheners-parks-on-the-map).
+// has one, by its label's slug ("dead ends in Waterloo": dead-ends-in-waterloo).
 export const slugOf = (label) => label.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70).replace(/-$/, "");
 export const thumbOf = (e) => (e.shows ? `/img/sql/ex/${slugOf(e.label)}.jpg` : null);
