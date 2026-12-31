@@ -459,15 +459,13 @@ where tags ->> 'amenity' = 'place_of_worship' and within(geom, 'Kitchener')
 order by religion nulls last`,
   },
   {
-    label: "Kitchener's parks and bus stops, in its boundary",
-    caption: "Three queries joined with `union all`, one per layer. Each part needs the same number of columns: `null` fills the gaps. An `opacity` of 0 draws the boundary as an outline only, and a `size` of 3 draws the stops smaller.",
+    label: "Kitchener's parks and bus stops",
+    caption: "Two queries joined with `union all`, one per layer. Each part needs the same number of columns: `null` fills the gaps. A `size` of 3 draws the stops smaller.",
     shows: "map",
-    sql: `select 'Kitchener' as name, 'boundary' as layer, '#6b7280' as color, 0 as opacity, null as size, outline('Kitchener') as shape
-union all
-select name, 'parks', 'green', null, null, shape
+    sql: `select name, 'parks' as layer, 'green' as color, null as size, shape
 from pois where tags ->> 'leisure' = 'park' and within(geom, 'Kitchener')
 union all
-select name, 'bus stops', 'blue', null, 3, geom
+select name, 'bus stops', 'blue', 3, geom
 from pois where tags ->> 'highway' = 'bus_stop' and within(geom, 'Kitchener')`,
   },
   {
