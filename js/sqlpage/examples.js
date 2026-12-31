@@ -529,25 +529,6 @@ from tributaries
 order by size desc, km desc`,
   },
   {
-    label: "Waterloo's parks, their nearest bus stops, and the routes that stop there",
-    caption: "Each step a `with`: the parks, each one's nearest stop, then the routes those stops are on. Each is drawn, as its name starts with `layer_`. A line from each park to its stop is made with `json_object`: any GeoJSON a query makes can be drawn.",
-    shows: "map",
-    sql: `with layer_parks as (
-  select osm, name, lon, lat, geom, shape from pois
-  where tags ->> 'leisure' = 'park' and name is not null and within(geom, 'Waterloo, Ontario')
-), layer_nearest_stops as (
-  select p.name as park, p.lon as plon, p.lat as plat, s.osm, s.name, s.lon, s.lat, s.geom
-  from layer_parks p, nearest('highway=bus_stop', p.geom) s
-), layer_bus_routes as (
-  select distinct r.osm, r.tags ->> 'ref' as ref, r.shape
-  from (select distinct osm from layer_nearest_stops) s, pois r, json_each(r.members) m
-  where r.tags ->> 'route' = 'bus' and within(r.geom, 'Region of Waterloo') and m.value ->> 'osm' = s.osm
-)
-select park, name as stop, 'park to stop' as layer,
-  json_object('type', 'LineString', 'coordinates', json_array(json_array(plon, plat), json_array(lon, lat))) as shape
-from layer_nearest_stops`,
-  },
-  {
     label: "cafés in each of Kitchener's neighbourhoods, as bubbles",
     caption: "Each neighbourhood a dot at its `centroid()`, its `size` by how many cafés: the square root, so a dot's area grows with the count.",
     shows: "map",

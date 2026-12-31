@@ -6,7 +6,6 @@ export const STRIP = [
   { label: "the London Underground", name: "London Underground" },
   { label: "cafés in each Paris arrondissement", name: "Cafés in Paris" },
   { label: "what drains into the Grand River", name: "What drains into a river" },
-  { label: "Waterloo's parks, their nearest bus stops, and the routes that stop there", name: "Parks → stops → routes" },
   { label: "how far Waterloo homes are from a bus stop, as a chart", name: "Walk to a stop (chart)" },
   { label: "ski runs in The Blue Mountains, on the map", name: "Ski runs" },
 ];
