@@ -50,7 +50,7 @@ where names match 'egg fountain' and within(geom, 'Waterloo, Ontario')`,
   },
   {
     label: "Canadian Tire in Toronto, by kind",
-    caption: "One name, many kinds: the stores, their gas bars, their garages.",
+    caption: "Use `osm_summary` to get a quick idea of what a given OSM object is primarily about.",
     sql: `select osm_summary(tags) as kind, count(*) as n
 from pois
 where name match 'canadian tire' and within(geom, 'Toronto')
