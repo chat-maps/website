@@ -147,6 +147,155 @@ for (const [i, [as, bs]] of pairs.entries()) {
   if (i < pairs.length - 1) await ask("", ["Next pair"])
 }
 ` },
+  { name: "Mappers: addresses on streets that aren't there", code: `// Addresses whose street is the name of no street in town: a typo
+// in the address, or on the street, or a street not mapped yet.
+const town = await ask("Which town?", "Kitchener")
+
+const addresses = await sql\`
+  select tags->>'addr:street' as street, count(*) as n,
+    min(osm) as osm, collect(geom) as geom
+  from pois
+  where tags->>'addr:street' is not null and within(geom, \${town})
+  group by 1\`
+// (And the streets just out of town.)
+const streets = await sql\`
+  select name, tags->>'alt_name' as other, collect(geom) as geom
+  from pois
+  where tags->>'highway' is not null and name is not null
+    and tags->>'highway' not in ('bus_stop', 'platform', 'motorway_junction',
+      'traffic_signals', 'crossing', 'services', 'rest_area')
+    and within(geom, around(outline(\${town}), 500))
+  group by 1, 2\`
+const names = new Set(streets.flatMap(s => [s.name, s.other]))
+
+// "King St E" as "king street east".
+const SHORT = { st: "street", rd: "road", ave: "avenue", dr: "drive",
+  cres: "crescent", crt: "court", ct: "court", pl: "place", blvd: "boulevard",
+  n: "north", s: "south", e: "east", w: "west" }
+const plain = name => name.toLowerCase().split(/[^\\p{L}\\p{N}]+/u)
+  .filter(Boolean).map(w => SHORT[w] ?? w).join(" ")
+
+// How many letters to change to make one the other.
+function apart(a, b) {
+  let row = [...Array(b.length + 1).keys()]
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= b.length; j++)
+      next[j] = Math.min(next[j - 1] + 1, row[j] + 1,
+        row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    row = next
+  }
+  return row[b.length]
+}
+function metres([x1, y1], [x2, y2]) {
+  const across = (x2 - x1) * Math.cos(y1 * Math.PI / 180)
+  return Math.hypot(across, y2 - y1) * 111320
+}
+
+// The street it might mean: one spelled nearly so, and near it.
+function meant({ street, geom }) {
+  const a = plain(street), at = geom.coordinates[0]
+  let best = null
+  for (const s of streets) {
+    const b = plain(s.name)
+    const off = b.startsWith(a + " ") ? 1 : apart(a, b)
+    if (off > 2 || off >= (best?.off ?? 3)) continue
+    if (s.geom.coordinates.some(p => metres(p, at) < 1000)) best = { ...s, off }
+  }
+  return best
+}
+
+const lost = addresses.filter(a => !names.has(a.street))
+  .map(a => ({ ...a, meant: meant(a) }))
+lost.sort((a, b) => !a.meant - !b.meant || b.n - a.n)
+
+say(lost.length ? \`\${lost.length} names in addresses are on no street in \${town}.\`
+  : \`Every address in \${town} is on a street. Nicely mapped!\`)
+for (const [i, a] of lost.entries()) {
+  table({ osm: a.osm, street: a.street, addresses: a.n })
+  say(\`\${i + 1} of \${lost.length}: \${a.street}\` +
+    (a.meant ? \`, or \${a.meant.name}?\` : "? No street near has a name like it."))
+  await map({ geom: a.geom, color: "#dc2626" })
+  if (i < lost.length - 1) await ask("", ["Next"])
+}
+` },
+  { name: "Mappers: the same place mapped twice", code: `// Two things of one kind, with one name, a few steps apart:
+// often a point somebody added inside a building that had it already.
+const town = await ask("Which town?", "Kitchener")
+const METRES = 60
+
+const places = await sql\`
+  select osm, name, geom,
+    coalesce(tags->>'amenity', tags->>'shop', tags->>'leisure',
+      tags->>'tourism') as kind
+  from pois
+  where (tags->>'amenity' is not null or tags->>'shop' is not null
+      or tags->>'leisure' is not null or tags->>'tourism' is not null)
+    and name is not null and within(geom, \${town})\`
+
+function metres({ coordinates: [x1, y1] }, { coordinates: [x2, y2] }) {
+  const across = (x2 - x1) * Math.cos(y1 * Math.PI / 180)
+  return Math.hypot(across, y2 - y1) * 111320
+}
+
+const pairs = []
+const same = Object.groupBy(places, p => p.kind + " " + p.name.toLowerCase())
+for (const list of Object.values(same))
+  list.forEach((a, i) => {
+    for (const b of list.slice(i + 1)) {
+      const apart = Math.round(metres(a.geom, b.geom))
+      if (apart < METRES) pairs.push({ a, b, apart })
+    }
+  })
+pairs.sort((p, q) => p.apart - q.apart)
+
+if (!pairs.length) say(\`None in \${town}. Nicely mapped!\`)
+for (const [i, { a, b, apart }] of pairs.entries()) {
+  table([a, b])
+  say(\`\${i + 1} of \${pairs.length}: \${a.name}, twice, \${apart} m apart?\`)
+  await map([{ ...a, color: "#2563eb" }, { ...b, color: "#dc2626" }])
+  if (i < pairs.length - 1) await ask("", ["Next"])
+}
+` },
+  { name: "Mappers: a piece of street with another name", code: `// A street that has another name, or none, for one piece in its
+// middle, then its own again. (Some bridges really do.)
+const town = await ask("Which town?", "Guelph")
+
+const roads = (await sql\`
+  select osm, name, shape
+  from pois
+  where tags->>'highway' in ('primary', 'secondary', 'tertiary',
+      'unclassified', 'residential', 'living_street')
+    and tags->>'junction' is null
+    and within(geom, \${town})\`).filter(r => r.shape.type === "LineString")
+
+// The roads that end at each spot.
+const ending = {}
+const ends = r => [r.shape.coordinates[0], r.shape.coordinates.at(-1)]
+for (const r of roads) for (const spot of ends(r)) (ending[spot] ??= []).push(r)
+
+const found = []
+for (const r of roads) {
+  const [before, after] = ends(r).map(spot => ending[spot].filter(o => o !== r))
+  if (r.name && [...before, ...after].some(o => o.name === r.name)) continue
+  // The same name goes on from both its ends, and by no other way.
+  const only = (list, name) => list.filter(o => o.name === name).length === 1
+  const a = before.find(o => o.name && only(before, o.name) && only(after, o.name))
+  const b = a && after.find(o => o.name === a.name)
+  if (a && a !== b) found.push({ r, a, b })
+}
+
+if (!found.length) say(\`None in \${town}. Nicely mapped!\`)
+for (const [i, { r, a, b }] of found.entries()) {
+  table([r, a, b])
+  say(\`\${i + 1} of \${found.length}: \${r.name ?? "no name"}, in the middle of \${a.name}?\`)
+  await map([
+    { ...a, color: "#2563eb", width: 4 }, { ...b, color: "#2563eb", width: 4 },
+    { ...r, color: "#dc2626", width: 6 },
+  ])
+  if (i < found.length - 1) await ask("", ["Next"])
+}
+` },
   { name: "Mappers: what's missing near you?", code: `// Things near you that lack a tag. Go and look, then add it.
 const METRES = 700
 

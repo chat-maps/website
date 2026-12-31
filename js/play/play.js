@@ -10,7 +10,7 @@ import { PROGRAMS, WORDS } from "./programs.js";
 import { osmUrl } from "../sqlpage/cells.js";
 
 const MB = 1048576;
-const QUERY = 5 * MB, RUN = 50 * MB; // (the most one query, and one run of a program, may read)
+const QUERY = 10 * MB, RUN = 50 * MB; // (the most one query, and one run of a program, may read)
 const LINES = 200, ROWS = 200; // (said lines kept, and a table's rows shown)
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text ?? "", className: cls ?? "" });
