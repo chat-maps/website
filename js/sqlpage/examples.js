@@ -100,17 +100,18 @@ order by popularity desc limit 10`,
     sql: `select outline('Canada')`,
   },
   {
-    label: "how many homes are within 500 m of each ION station",
-    caption: "`around()` takes a point and a distance: each station's homes are those `within()` its 500 m, and `outline()` draws the circle. The kind of count a city plans new housing by.",
+    label: "grocery stores within 800 m of each ION station",
+    // (Claude's rough draft of the caption, for Colin to rewrite.)
+    caption: "`around()` takes a point and a distance: each station's grocery stores are those `within()` its 800 m, and `outline()` draws the circle. A `left join` keeps the stations with none.",
     shows: "map",
-    budget: 20,
-    sql: `select s.name, count(h.osm) as homes, outline(around(s.geom, 500)) as shape,
-  count(h.osm) as label, 0.3 as opacity
+    sql: `select s.name, count(g.osm) as groceries, outline(around(s.geom, 800)) as shape,
+  count(g.osm) as label, 0.3 as opacity
 from pois s
-join pois h on h.tags ->> 'addr:housenumber' is not null and within(h.geom, around(s.geom, 500))
+left join pois g on g.tags ->> 'shop' in ('supermarket', 'greengrocer')
+  and within(g.geom, around(s.geom, 800))
 where s.tags ->> 'railway' = 'station' and s.tags ->> 'station' = 'light_rail'
   and within(s.geom, 'Region of Waterloo')
-group by s.osm order by homes desc`,
+group by s.osm order by groceries`,
   },
   {
     label: "playgrounds within 200 m of the Iron Horse Trail",
