@@ -552,6 +552,8 @@ test("pois by name and a box, from the name index's rows: the same as by their b
       ["count(*)", `name = 'Bean Café' and ${box}`, [[3]]],
       ["osm, lon", "name = 'Bean Café'", [["n1", -80.48], ["n2", -80.4], ["n3", -80.4795], ["n4", -80.50001], ["w6", -80.465], ["w7", -80.435]]],
       ["name, osm", `name like 'bean%' and ${box}`, [["Bean Café", "n1"], ["Bean Café", "n3"], ["Bean Café", "w6"]]],
+      // (geom: the point, as GeoJSON.)
+      ["osm, json_extract(geom, '$.type')", `name = 'Bean Café' and ${box}`, [["n1", "Point"], ["n3", "Point"], ["w6", "Point"]]],
     ]) {
       const order = cols === "count(*)" ? "" : " order by osm";
       const round = (rows) => rows.map((r) => r.map((v) => (typeof v === "number" && !Number.isInteger(v) ? Math.round(v * 1e5) / 1e5 : v)));
@@ -561,8 +563,9 @@ test("pois by name and a box, from the name index's rows: the same as by their b
     }
     // (Of features that are their rows' own: no block of theirs read.)
     const own = `name = 'Bean Café' and lon between -80.475 and -80.45 and lat between 43.4 and 43.5`;
-    const [by, read] = [await fresh(`select osm, round(lon, 5) from pois where ${own}`), await fresh(`select osm, round(lon, 5) from pois where ${own} and length(tags) > 0`)];
-    assert.deepEqual([by.rows, read.rows], [[["w6", -80.465]], [["w6", -80.465]]]);
+    const [by, read] = [await fresh(`select osm, round(lon, 5), geom from pois where ${own}`), await fresh(`select osm, round(lon, 5), geom from pois where ${own} and length(tags) > 0`)];
+    assert.deepEqual(by.rows, read.rows);
+    assert.deepEqual(by.rows.map((r) => r.slice(0, 2)), [["w6", -80.465]]);
     assert.ok(by.requests < read.requests && by.bytes < read.bytes, `${by.requests} requests, ${by.bytes} bytes; by their blocks ${read.requests}, ${read.bytes}`);
   } finally { b.close(); }
 });

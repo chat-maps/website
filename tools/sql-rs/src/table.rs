@@ -1696,9 +1696,9 @@ impl crate::vtab::Table for Pois {
                 return plan;
             }
         }
-        // (Those and its point and popularity, of a box or a place or nowhere: from the name
-        // index's rows too, &, but those it can't say, #1507.)
-        const POINTED: u64 = 1 << 0 | 1 << OSM | 1 << COUNT | 1 << LON | 1 << LAT | 1 << POPULARITY;
+        // (Those and its point (lon, lat, geom: within()'s too) and popularity, of a box or a place
+        // or nowhere: from the name index's rows too, &, but those it can't say, #1507.)
+        const POINTED: u64 = 1 << 0 | 1 << OSM | 1 << COUNT | 1 << LON | 1 << LAT | 1 << GEOM | 1 << POPULARITY;
         if named && ii.colUsed & !POINTED == 0 && !plan.contains(['s', 'c', 'i', 'a', 'A', 'b', 'B', 'e', 'E', 'q', 't', 'T', 'h', 'M', 'W', 'D']) {
             plan.push('&');
         }
@@ -1772,6 +1772,7 @@ impl crate::vtab::Table for Pois {
                 COUNT => ffi::sqlite3_result_int64(ctx, c.counted.unwrap_or(1)),
                 LON if c.points => ffi::sqlite3_result_double(ctx, r.x as f64 / 1e7),
                 LAT if c.points => ffi::sqlite3_result_double(ctx, r.y as f64 / 1e7),
+                GEOM if c.points => result_text(ctx, &point_json(r.x, r.y)),
                 POPULARITY if c.points => ffi::sqlite3_result_int64(ctx, r.pop),
                 _ => ffi::sqlite3_result_null(ctx),
             }
