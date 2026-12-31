@@ -34,40 +34,39 @@ impl Since {
     }
     fn bytes(&self) -> Vec<u8> {
         let mut o = vec![];
-        fn each<V>(o: &mut Vec<u8>, of: &FxHashMap<u64, Option<V>>, mut f: impl FnMut(&mut Vec<u8>, &V)) {
-            let mut ids: Vec<u64> = of.keys().copied().collect();
-            ids.sort_unstable();
-            put(o, ids.len() as u64);
-            let mut last = 0;
-            for i in ids { put(o, i - last); last = i; o.push(of[&i].is_some() as u8); if let Some(v) = &of[&i] { f(o, v) } }
-        }
-        each(&mut o, &self.nodes, |o, (p, g)| { put(o, zz(p.0 as i64)); put(o, zz(p.1 as i64)); put_tags(o, g) });
-        each(&mut o, &self.ways, |o, w| {
-            put(o, (w.nodes.len() as u64) << 1 | w.area as u64);
-            let mut l = (0, 0, 0);
-            for (n, p) in w.nodes.iter().zip(&w.pts) { let v = (*n as i64, p.0 as i64, p.1 as i64); put(o, zz(v.0 - l.0)); put(o, zz(v.1 - l.1)); put(o, zz(v.2 - l.2)); l = v }
-            put_tags(o, &w.tags);
-        });
-        each(&mut o, &self.rels, put_rel);
+        each(&mut o, self.nodes.iter().map(|(i, v)| (*i, v.as_ref())), put_node);
+        each(&mut o, self.ways.iter().map(|(i, v)| (*i, v.as_ref())), put_way);
+        each(&mut o, self.rels.iter().map(|(i, v)| (*i, v.as_ref())), put_rel);
         o
     }
-    fn read(b: &[u8]) -> Since {
-        let mut p = 0;
-        fn each<V>(b: &[u8], p: &mut usize, f: impl Fn(&mut usize) -> V) -> FxHashMap<u64, Option<V>> {
-            let mut id = 0;
-            (0..get(b, p)).map(|_| { id += get(b, p); *p += 1; (id, (b[*p - 1] == 1).then(|| f(p))) }).collect()
-        }
-        let nodes = each(b, &mut p, |p| ((uz(get(b, p)) as i32, uz(get(b, p)) as i32), get_tags(b, p)));
-        let ways = each(b, &mut p, |p| {
-            let h = get(b, p);
-            let (mut l, mut w) = ((0, 0, 0), Way { nodes: vec![], pts: vec![], tags: vec![], area: h & 1 == 1 });
-            for _ in 0..h >> 1 { l.0 += uz(get(b, p)); l.1 += uz(get(b, p)); l.2 += uz(get(b, p)); w.nodes.push(l.0 as u64); w.pts.push((l.1 as i32, l.2 as i32)) }
-            w.tags = get_tags(b, p);
-            w
-        });
-        let rels = each(b, &mut p, |p| get_rel(b, p));
-        Since { nodes, ways, rels }
-    }
+    fn read(b: &[u8]) -> Since { let p = &mut 0; Since { nodes: read(b, p, get_node), ways: read(b, p, get_way), rels: read(b, p, get_rel) } }
+}
+/// These, by their ids: how many, then of each its id's gap from the last's, whether there's one, and it.
+pub fn each<'a, V: 'a>(o: &mut Vec<u8>, of: impl Iterator<Item = (u64, Option<&'a V>)>, f: impl Fn(&mut Vec<u8>, &V)) {
+    let mut of: Vec<(u64, Option<&V>)> = of.collect();
+    of.sort_unstable_by_key(|v| v.0);
+    put(o, of.len() as u64);
+    let mut last = 0;
+    for (i, v) in of { put(o, i - last); last = i; o.push(v.is_some() as u8); if let Some(v) = v { f(o, v) } }
+}
+pub fn read<V>(b: &[u8], p: &mut usize, f: impl Fn(&[u8], &mut usize) -> V) -> FxHashMap<u64, Option<V>> {
+    let mut id = 0;
+    (0..get(b, p)).map(|_| { id += get(b, p); *p += 1; (id, (b[*p - 1] == 1).then(|| f(b, p))) }).collect()
+}
+pub fn put_node(o: &mut Vec<u8>, (p, g): &((i32, i32), Tags)) { put(o, zz(p.0 as i64)); put(o, zz(p.1 as i64)); put_tags(o, g) }
+pub fn get_node(b: &[u8], p: &mut usize) -> ((i32, i32), Tags) { ((uz(get(b, p)) as i32, uz(get(b, p)) as i32), get_tags(b, p)) }
+pub fn put_way(o: &mut Vec<u8>, w: &Way) {
+    put(o, (w.nodes.len() as u64) << 1 | w.area as u64);
+    let mut l = (0, 0, 0);
+    for (n, p) in w.nodes.iter().zip(&w.pts) { let v = (*n as i64, p.0 as i64, p.1 as i64); put(o, zz(v.0 - l.0)); put(o, zz(v.1 - l.1)); put(o, zz(v.2 - l.2)); l = v }
+    put_tags(o, &w.tags);
+}
+pub fn get_way(b: &[u8], p: &mut usize) -> Way {
+    let h = get(b, p);
+    let (mut l, mut w) = ((0, 0, 0), Way { nodes: vec![], pts: vec![], tags: vec![], area: h & 1 == 1 });
+    for _ in 0..h >> 1 { l.0 += uz(get(b, p)); l.1 += uz(get(b, p)); l.2 += uz(get(b, p)); w.nodes.push(l.0 as u64); w.pts.push((l.1 as i32, l.2 as i32)) }
+    w.tags = get_tags(b, p);
+    w
 }
 
 /// What a layer is of: a GOB (or its state), as edited since.

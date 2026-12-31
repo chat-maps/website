@@ -408,6 +408,10 @@ pub fn main(args: Vec<String>) {
         state::run(&args[2], &args[3]);
         return;
     }
+    if args.len() > 5 && args[1] == "layer" && args[2] == "join" {
+        layer::join(&args[3], &args[4], &args[5..]);
+        return;
+    }
     if (args.len() == 5 || args.len() == 6) && args[1] == "layer" {
         layer::run(&args[2], &args[3], &args[4], args.get(5).map(|s| s.as_str()));
         return;
