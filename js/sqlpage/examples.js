@@ -143,15 +143,6 @@ from pois
 where tags ->> 'piste:type' = 'downhill' and within(geom, 'The Blue Mountains')`,
   },
   {
-    label: "Kitchener's neighbourhoods with the most cafés",
-    sql: `select n.name, count(*) as cafes
-from pois n, pois c
-where n.tags ->> 'boundary' = 'administrative' and n.tags ->> 'admin_level' = '10'
-  and within(n.geom, 'Kitchener') and n.shape ->> 'type' in ('Polygon', 'MultiPolygon')
-  and c.tags ->> 'amenity' = 'cafe' and within(c.geom, n.shape)
-group by n.osm order by cafes desc limit 10`,
-  },
-  {
     label: "Kitchener's neighbourhoods with no playground",
     shows: "map",
     sql: `select n.name, count(p.osm) as playgrounds, n.shape
