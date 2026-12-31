@@ -296,36 +296,6 @@ where h.tags ->> 'amenity' = 'cafe' and within(h.geom, 'Kitchener')
 order by metres`,
   },
   {
-    label: "Kitchener in a grid: how far each spot is from a supermarket",
-    caption: "`with recursive` makes rows that aren't in the data: here, a point every 300 m across Kitchener's box (from its outline), kept if it's inside Kitchener. Each then finds its nearest supermarket. Change the place or the metres in `p`.",
-    shows: "map",
-    sql: `with recursive
-  -- The place, and the grid's cell in metres.
-  p(place, metres) as (select 'Kitchener', 300),
-  -- The place's box, from its outline's corners, and the cell in degrees there.
-  box as (
-    select min(value ->> '$[0]') as w, min(value ->> '$[1]') as s, max(value ->> '$[0]') as e, max(value ->> '$[1]') as n,
-      metres / 111320.0 as dy, metres / 111320.0 / cos(radians(avg(value ->> '$[1]'))) as dx, place
-    from p, json_tree(outline(p.place))
-    where type = 'array' and json_type(value, '$[0]') in ('real', 'integer')
-  ),
-  xs(x) as (select w from box union all select x + dx from xs, box where x < e),
-  ys(y) as (select s from box union all select y + dy from ys, box where y < n),
-  grid as (
-    select x, y, dx, dy, json_object('type', 'Point', 'coordinates', json_array(x, y)) as geom
-    from xs, ys, box
-    where within(json_object('type', 'Point', 'coordinates', json_array(x, y)), place)
-  )
-select round(m.distance) as metres,
-  json_object('type', 'Polygon', 'coordinates', json_array(json_array(
-    json_array(x - dx / 2, y - dy / 2), json_array(x + dx / 2, y - dy / 2), json_array(x + dx / 2, y + dy / 2),
-    json_array(x - dx / 2, y + dy / 2), json_array(x - dx / 2, y - dy / 2)))) as shape,
-  case when m.distance < 1000 then 'under 1 km' when m.distance < 2000 then '1–2 km' else '2 km or more' end as layer,
-  case when m.distance < 1000 then '#16a34a' when m.distance < 2000 then '#fbbf24' else '#dc2626' end as color,
-  0.5 as opacity
-from grid left join nearest('shop=supermarket', grid.geom) m`,
-  },
-  {
     label: "a brewery crawl across the Region of Waterloo, the nearest one next",
     caption: "Fill in your own `:place`. `with recursive` as a loop: start at the westernmost brewery, then each step goes to the nearest not yet visited (`seen`). Nearest-next isn't the shortest tour: see its last legs.",
     shows: "map",
@@ -511,18 +481,6 @@ from tributaries
 order by size desc, km desc`,
   },
   {
-    label: "cafés in each of Kitchener's neighbourhoods, as bubbles",
-    caption: "Each neighbourhood a dot at its `centroid()`, its `size` by how many cafés: the square root, so a dot's area grows with the count.",
-    shows: "map",
-    sql: `select n.name, count(c.osm) as cafes, centroid(n.shape) as shape,
-  4 + 3 * sqrt(count(c.osm)) as size, count(c.osm) as label
-from pois n
-join pois c on c.tags ->> 'amenity' = 'cafe' and within(c.geom, n.shape)
-where n.tags ->> 'boundary' = 'administrative' and n.tags ->> 'admin_level' = '10'
-  and within(n.geom, 'Kitchener') and n.shape ->> 'type' in ('Polygon', 'MultiPolygon')
-group by n.osm order by cafes desc`,
-  },
-  {
     label: "Kitchener's bus routes, in their own colours",
     caption: "Each route's `color` is its OSM `colour` tag; `size` draws the light rail thicker.",
     shows: "map",
@@ -532,24 +490,6 @@ from pois
 where tags ->> 'route' in ('bus', 'light_rail') and intersects(shape, 'Kitchener')
   and tags ->> 'network' in ('Grand River Transit', 'Ion')
 order by size`,
-  },
-  {
-    label: "Kitchener's neighbourhoods, by cafés per square kilometre",
-    caption: "A choropleth of a rate: each area's cafés over its `area()` in km². Big areas with a few cafés fall back.",
-    shows: "map",
-    sql: `with n as (
-  select n.osm, n.name, count(c.osm) as cafes, area(n.shape) / 1e6 as km2, n.shape
-  from pois n
-  left join pois c on c.tags ->> 'amenity' = 'cafe' and within(c.geom, n.shape)
-  where n.tags ->> 'boundary' = 'administrative' and n.tags ->> 'admin_level' = '10'
-    and within(n.geom, 'Kitchener') and n.shape ->> 'type' in ('Polygon', 'MultiPolygon')
-  group by n.osm
-)
-select name, cafes, round(km2, 1) as km2, round(cafes / km2, 1) as per_km2, shape,
-  case when cafes = 0 then '#f3f4f6' when cafes / km2 < 1 then '#fcd34d'
-    when cafes / km2 < 3 then '#f59e0b' else '#b45309' end as color,
-  0.7 as opacity, case when cafes > 0 then round(cafes / km2, 1) end as label
-from n order by per_km2 desc`,
   },
   {
     label: "Waterloo homes, coloured by how far they are from a bus stop",
