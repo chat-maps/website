@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The features OSM's diffs change since a GOB, as a small GOB of their own (#640), for the same build to read:
-//   goblin-rs layer OLD OSC_DIR OUT.gob    (HOURS: of the diffs, the first so many)
+//   goblin-rs layer OLD OSC_DIR OUT.gob [SINCE]    (HOURS: of the diffs, the first so many)
 // OLD: that GOB, or its state (state.rs), whose lookups read only what's asked.
 // (Not routes, borders or groups of relations: fresh, below. A layer leaves those as the full build has them.)
+// SINCE: what the layers before this one were of (since.rs): this is of what these diffs change after those, goes over them,
+// and is added there.
 // OUT.gob: the changed features, and those the build needs to see beside them: a changed relation's
 // members, ways that share a node with a changed one (junctions), its parent relations. Each in the
 // smallest of the old GOB's tiles that holds it. OUT.gob.only: the changed ones (type << 60 | id, u64s:
 // ONLY=… for goblin-rs themed and kinds packs just them); OUT.gob.hide: what of the old build they, or their going, replace.
 use crate::replay::{flag, get, parse, Ev, Tags, Way};
-use crate::state::Old;
+use crate::since::{Old, Since};
 use crate::tile::Str;
 use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -130,7 +132,7 @@ fn seal(b: &[u8]) -> Vec<u8> {
     c.write_all(b).unwrap(); c.finish().unwrap()
 }
 
-pub fn run(old: &str, osc: &str, out: &str) {
+pub fn run(old: &str, osc: &str, out: &str, since: Option<&str>) {
     let p = crate::Phase::start("diffs read");
     let mut files: Vec<_> = std::fs::read_dir(osc).unwrap().map(|e| e.unwrap().path()).collect(); files.sort();
     files.truncate(std::env::var("HOURS").map_or(usize::MAX, |v| v.parse().unwrap()));
@@ -138,7 +140,7 @@ pub fn run(old: &str, osc: &str, out: &str) {
     for c in files.chunks(16) { for ev in c.par_iter().map(|p| parse(p)).collect::<Vec<_>>().into_iter().flatten() { match ev { Ev::Node(i, v) => { dn.insert(i, v); } Ev::Way(i, v) => { dw.insert(i, v); } Ev::Rel(i, v) => { dr.insert(i, v); } } } }
     p.done();
     let p = crate::Phase::start("what changed found");
-    let old = &Old::open(old);
+    let old = &Old::open(old, since);
     let none_of = FxHashSet::default();
     // (A relation edited to be one that's kept fresh, or no more one: that too.)
     let had: FxHashMap<u64, Rel> = old.rels(&dr.keys().copied().collect()).into_iter().collect();
@@ -253,6 +255,16 @@ pub fn run(old: &str, osc: &str, out: &str) {
         if w.area { pts.pop(); ns.pop(); }
         fs.insert(1 << T | i, F { key: 1 << T | i, tags: w.tags, area: w.area, bx: b, pts, nodes: ns, members: vec![], parents: vec![] });
     }
+    let mut edits = Since::default();
+    if since.is_some() {
+        // (A way that isn't here, now or before: another place's, of a cut.)
+        for i in dw.keys() {
+            let w = fs.get(&(1 << T | i)).map(|f| { let (mut nodes, mut pts) = (f.nodes.clone(), f.pts.clone()); if f.area { nodes.push(nodes[0]); pts.push(pts[0]) } Way { nodes, pts, tags: f.tags.clone(), area: f.area } });
+            if w.is_some() || was.contains_key(i) { edits.ways.insert(*i, w); }
+        }
+        edits.rels.extend(dr.iter().filter_map(|(i, v)| if v.is_none() { Some((*i, None)) } else { Some((*i, Some(rs.now.get(i)?.clone()))) }));
+        edits.nodes = dn.clone();
+    }
     let on: Vec<u64> = touch.iter().filter(|n| match dn.get(n) { Some(v) => v.as_ref().is_some_and(|v| !v.1.is_empty()), None => tags.get(n).is_some_and(|t| !t.is_empty()) }).copied().collect();
     let on: FxHashSet<u64> = on.into_iter().collect();
     for n in node_keys.iter().chain(need.iter().filter(|k| *k >> T == 0)).chain(&on) {
@@ -298,6 +310,7 @@ pub fn run(old: &str, osc: &str, out: &str) {
     let mut hide: FxHashSet<u64> = only.clone();
     hide.extend(dn.keys().filter(|i| old_tags.contains_key(i))); hide.extend(dw.keys().filter(|i| was.contains_key(i)).map(|i| 1 << T | i)); hide.extend(dr.keys().filter(|i| rs.was.contains_key(i)).map(|i| 2 << T | i));
     for (name, set) in [("only", &only), ("hide", &hide)] { let mut v: Vec<u64> = set.iter().copied().collect(); v.sort_unstable(); std::fs::write(format!("{out}.{name}"), v.iter().flat_map(|k| k.to_le_bytes()).collect::<Vec<u8>>()).unwrap(); }
+    if let Some(d) = since { edits.add_to(d) }
     p.done();
     old.said();
     println!("{} features, {} of them changed, in {} tiles: {} bytes", fs.len(), only.len(), made.len(), std::fs::metadata(out).unwrap().len());
