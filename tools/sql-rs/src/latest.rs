@@ -126,27 +126,48 @@ pub struct Late {
     pub outline: Mutex<()>,
     hosts: Vec<Arc<dyn Host>>,
 }
+/// A layer: its files, whether there's anything in it (else it only hides), and which of what it's over it has as they were:
+/// 0, the full build; 1, the first layer; and so on (None: all).
+pub struct Layer {
+    pub host: Arc<dyn Host>,
+    pub has: bool,
+    pub old: Option<Vec<usize>>,
+}
+/// What the job that makes them says there is (goblin-rs latest): latest.json.
+#[derive(serde::Deserialize)]
+pub struct Said {
+    /// The full build they're over, and its names.
+    pub build: String,
+    pub names: String,
+    pub layers: Vec<SaidLayer>,
+}
+#[derive(serde::Deserialize)]
+pub struct SaidLayer {
+    pub name: String,
+    pub has: bool,
+    pub old: Vec<usize>,
+}
 /// What a layer replaces of something it's over.
 pub struct Gone {
     host: Arc<dyn Host>,
-    /// Those, as they were.
-    pub was: &'static Engine,
+    /// Those, as they were; None, if it's nothing.
+    pub was: Option<&'static Engine>,
 }
 fn engine(host: Arc<dyn Host>) -> &'static Engine {
     Box::leak(Box::new(Engine::new(host)))
 }
 impl Late {
     /// The layers, over a full build. (Each one's folder has what it replaces: old/, of the full build's; old.1/, of the first layer's; and so on.)
-    pub fn put(full: &'static Engine, layers: Vec<Arc<dyn Host>>) {
-        let all: Vec<&'static Engine> = std::iter::once(full).chain(layers.iter().map(|l| engine(l.clone()))).collect();
-        for (i, e) in all.iter().enumerate() {
+    pub fn put(full: &'static Engine, layers: Vec<Layer>) {
+        let had: Vec<(usize, &'static Engine)> = std::iter::once((0, full)).chain(layers.iter().enumerate().filter(|l| l.1.has).map(|(i, l)| (i + 1, engine(l.host.clone())))).collect();
+        for &(i, e) in &had {
             if i > 0 {
                 let _ = e.under.set(full);
             }
             let old = if i == 0 { "old/".to_string() } else { format!("old.{i}/") };
-            let _ = e.gone.set(layers[i..].iter().map(|l| Gone { host: l.clone(), was: engine(Arc::new(In(l.clone(), old.clone()))) }).collect());
+            let _ = e.gone.set(layers[i..].iter().map(|l| Gone { host: l.host.clone(), was: l.old.as_ref().is_none_or(|o| o.contains(&i)).then(|| engine(Arc::new(In(l.host.clone(), old.clone())))) }).collect());
         }
-        let _ = full.late.set(Late { all, pace: layers.iter().map(|l| Pace { local: l.local(), ..Pace::default() }).collect(), hosts: layers, outline: Mutex::default() });
+        let _ = full.late.set(Late { all: had.into_iter().map(|h| h.1).collect(), pace: layers.iter().map(|l| Pace { local: l.host.local(), ..Pace::default() }).collect(), hosts: layers.into_iter().map(|l| l.host).collect(), outline: Mutex::default() });
     }
     pub fn begins(&self) {
         self.hosts.iter().for_each(|h| h.begins());
@@ -172,9 +193,9 @@ pub type Part<'a> = Box<dyn FnOnce() -> Res<()> + Send + 'a>;
 /// A build's data, or a layer's, without what the layers over it replace.
 pub fn over(gone: &[Gone], open: impl FnOnce() -> Res<Data>) -> Res<Data> {
     let Some((g, more)) = gone.split_first() else { return open() };
-    let (mut d, (hide, _)) = both(|| over(more, open), || both(|| Hide::read(&*g.host), || g.was.data()))?;
+    let (mut d, (hide, _)) = both(|| over(more, open), || both(|| Hide::read(&*g.host), || g.was.map(|w| w.data()).transpose()))?;
     d.hide = d.hide.and(hide);
-    d.old.insert(0, g.was);
+    d.old.splice(0..0, g.was);
     Ok(d)
 }
 /// A folder of a host's.

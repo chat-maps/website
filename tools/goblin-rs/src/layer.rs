@@ -5,7 +5,8 @@
 // (Not routes, borders or groups of relations: fresh, below. A layer leaves those as the full build has them.)
 // SINCE: what the layers before this one were of (since.rs): this is of what these diffs change after those, goes over them,
 // and is added there.
-// OUT.gob.was, with SINCE: the features hidden, as they were in OLD: what furfle-sql counts to take away. (Over another layer: over, below.)
+// OUT.gob.was, with SINCE: the features hidden, as they were just before these diffs: what furfle-sql counts to take away. (Of a build newer
+// than OLD too, so, if the layer's diffs begin where that build's end. Over another layer: over, below.)
 // OUT.gob: the changed features, and those the build needs to see beside them: a changed relation's
 // members, ways that share a node with a changed one (junctions), its parent relations. Each in the
 // smallest of the old GOB's tiles that holds it. OUT.gob.only: the changed ones (type << 60 | id, u64s:
@@ -133,12 +134,45 @@ fn seal(b: &[u8]) -> Vec<u8> {
     c.write_all(b).unwrap(); c.finish().unwrap()
 }
 
-pub fn run(old: &str, osc: &str, out: &str, since: Option<&str>) {
-    let p = crate::Phase::start("diffs read");
+type Edits = (FxHashMap<u64, Option<((i32, i32), Tags)>>, FxHashMap<u64, Option<(Vec<u64>, Tags)>>, FxHashMap<u64, Option<(Vec<(u64, Str)>, Tags)>>);
+/// Diffs' nodes, ways and relations, each as the last has it.
+fn diffs(osc: &str) -> Edits {
     let mut files: Vec<_> = std::fs::read_dir(osc).unwrap().map(|e| e.unwrap().path()).collect(); files.sort();
     files.truncate(std::env::var("HOURS").map_or(usize::MAX, |v| v.parse().unwrap()));
     let (mut dn, mut dw, mut dr) = (FxHashMap::default(), FxHashMap::default(), FxHashMap::default());
     for c in files.chunks(16) { for ev in c.par_iter().map(|p| parse(p)).collect::<Vec<_>>().into_iter().flatten() { match ev { Ev::Node(i, v) => { dn.insert(i, v); } Ev::Way(i, v) => { dw.insert(i, v); } Ev::Rel(i, v) => { dr.insert(i, v); } } } }
+    (dn, dw, dr)
+}
+/// The edits alone, to SINCE, and no layer: to catch up to a build, whose edits are in it.
+///   goblin-rs layer edits OLD OSC_DIR SINCE    (OLD: a whole planet's)
+pub fn edits(old: &str, osc: &str, since: &str) {
+    let p = crate::Phase::start("diffs read");
+    let (dn, dw, mut dr) = diffs(osc);
+    p.done();
+    let p = crate::Phase::start("where their nodes are");
+    let old = Old::open(old, Some(since));
+    let had: FxHashMap<u64, Rel> = old.rels(&dr.keys().copied().collect()).into_iter().collect();
+    dr.retain(|i, v| had.get(i).is_some_and(|r| is_fresh(&r.0, &r.1)) || v.as_ref().is_some_and(|v| is_fresh(&v.0, &v.1)));
+    let pos = old.places(&dw.values().flatten().flat_map(|v| &v.0).filter(|n| !dn.contains_key(n)).copied().collect());
+    let place = |n: &u64| match dn.get(n) { Some(v) => v.as_ref().map(|v| v.0), None => pos.get(n).copied() };
+    let mut all = Since::default();
+    all.ways = dw.into_par_iter().map(|(i, v)| (i, v.and_then(|(ns, tags)| {
+        let mut w = Way { nodes: ns, pts: vec![], tags, area: false };
+        w.area = flag(&w);
+        (w.nodes, w.pts) = w.nodes.iter().filter_map(|n| Some((*n, place(n)?))).unzip();
+        (!w.pts.is_empty()).then_some(w)
+    }))).collect();
+    all.rels = dr.into_iter().map(|(i, v)| (i, v.map(|(ms, tags)| { let area = area_rel(&tags); (ms, tags, area, had.get(&i).and_then(|r| r.3)) }))).collect();
+    all.nodes = dn;
+    all.add_to(since);
+    p.done();
+    old.said();
+}
+fn area_rel(tags: &Tags) -> bool { matches!(get(tags, "type"), Some("multipolygon" | "boundary")) }
+
+pub fn run(old: &str, osc: &str, out: &str, since: Option<&str>) {
+    let p = crate::Phase::start("diffs read");
+    let (dn, dw, mut dr) = diffs(osc);
     p.done();
     let p = crate::Phase::start("what changed found");
     let old = &Old::open(old, since);
@@ -180,7 +214,7 @@ pub fn run(old: &str, osc: &str, out: &str, since: Option<&str>) {
         let before: FxHashSet<u64> = rs.was.get(i).map_or(Default::default(), |r| r.0.iter().map(|m| m.0).collect());
         let after: FxHashSet<u64> = v.as_ref().map_or(Default::default(), |v| v.0.iter().map(|m| m.0).collect());
         kids.extend(before.symmetric_difference(&after));
-        if let Some((ms, tags)) = v { rs.now.insert(*i, (ms.clone(), tags.clone(), matches!(get(tags, "type"), Some("multipolygon" | "boundary")), rs.was.get(i).and_then(|r| r.3))); }
+        if let Some((ms, tags)) = v { rs.now.insert(*i, (ms.clone(), tags.clone(), area_rel(tags), rs.was.get(i).and_then(|r| r.3))); }
     }
     kids.remove(&0);
     let wanted: FxHashSet<u64> = kids.iter().filter(|k| *k >> T == 1).map(|k| k & ((1 << T) - 1)).collect();
@@ -240,7 +274,7 @@ pub fn run(old: &str, osc: &str, out: &str, since: Option<&str>) {
     }
     let (more, pos, tags) = old.both(&touch, &ask, |i| now.contains_key(&i) || dw.contains_key(&i));
     now.extend(more);
-    let replaced = since.map(|_| old.built(&hide));
+    let replaced = since.map(|_| old.whole(&hide));
     old.rest();
     p.done();
 
@@ -278,7 +312,10 @@ pub fn run(old: &str, osc: &str, out: &str, since: Option<&str>) {
     let parts = Parts { ways, nodes, rels: rs.now, whole: seen, only, hide };
     if let Some(mut w) = replaced {
         parts.save(&format!("{out}.parts"));
-        w.only.retain(|k| parts.hide.contains(k));
+        // (A cut's: not another place's nodes, which are among the edits since.)
+        w.only.retain(|k| parts.hide.contains(k) && (k >> T > 0 || here(w.nodes[k].0)));
+        let only = w.only.clone();
+        let w = w.just(only);
         w.save(&format!("{out}.was.parts"));
         w.write(&g, &format!("{out}.was"));
     }
@@ -327,6 +364,13 @@ impl Parts {
         self.nodes.retain(|i, _| has.contains(i)); self.ways.retain(|i, _| has.contains(&(1 << T | i))); self.rels.retain(|i, _| has.contains(&(2 << T | i)));
         self.whole.retain(|i| has.contains(&(2 << T | i)));
         Parts { only: keep, hide: FxHashSet::default(), ..self }
+    }
+    /// An earlier layer's stays as it is: this adds what it hasn't.
+    fn under(&mut self, b: Parts) {
+        for (i, v) in b.ways { self.ways.entry(i).or_insert(v); }
+        for (i, v) in b.nodes { self.nodes.entry(i).or_insert(v); }
+        for (i, v) in b.rels { self.rels.entry(i).or_insert(v); }
+        self.whole.extend(b.whole); self.only.extend(b.only);
     }
     fn save(&self, path: &str) {
         let some = |ids: &FxHashSet<u64>| ids.iter().map(|i| (*i, Some(()))).collect::<FxHashMap<_, _>>();
@@ -399,32 +443,43 @@ impl Parts {
     }
 }
 pub fn join(old: &str, out: &str, of: &[String]) {
-    let p = crate::Phase::start("the layers read");
+    let g = Old::open(old, None).head();
+    let write = |parts: Parts, out: &str| { parts.save(&format!("{out}.parts")); parts.write(&g, out) };
+    // (One, then the other: a day's of the planet are 3 GB each.)
+    let p = crate::Phase::start("the layers joined");
     let mut all = Parts::default();
     for f in of { all.over(Parts::open(&format!("{f}.parts"))) }
-    // (What they replace is of the same build: one that several do is the same in each.)
-    let mut was = Parts::default();
-    for f in of { was.over(Parts::open(&format!("{f}.was.parts"))) }
+    write(all, out);
     p.done();
-    let p = crate::Phase::start("the GOB written");
-    let g = Old::open(old, None).head();
-    for (parts, out) in [(all, out.to_string()), (was, format!("{out}.was"))] { parts.save(&format!("{out}.parts")); parts.write(&g, &out) }
+    // (What they replace: as it was before the first that did.)
+    let p = crate::Phase::start("what they replace joined");
+    let (mut was, mut done) = (Parts::default(), FxHashSet::default());
+    for f in of {
+        let b = Parts::open(&format!("{f}.was.parts"));
+        let keep = b.only.difference(&done).copied().collect();
+        was.under(b.just(keep));
+        done.extend(touched(f));
+    }
+    write(was, &format!("{out}.was"));
     p.done();
 }
+
+fn ids(f: &str) -> FxHashSet<u64> { std::fs::read(f).unwrap_or_else(|e| panic!("{f}: {e}")).chunks_exact(8).map(|b| u64::from_le_bytes(b.try_into().unwrap())).collect() }
+/// What a layer hides or has: new ones too, which aren't what a build before it has.
+fn touched(f: &str) -> FxHashSet<u64> { let mut v = ids(&format!("{f}.hide")); v.extend(ids(&format!("{f}.only"))); v }
 
 /// What a layer replaces of the build, and of each of the layers it's over, as they were there: OUT.gob.old, OUT.gob.old.1, ….
 /// Not what a layer between has replaced already: furfle-sql takes each away once.
 ///   goblin-rs layer over OLD OUT.gob A.gob [B.gob …]    (each over those before it, OUT.gob over them all)
 pub fn over(old: &str, out: &str, under: &[String]) {
     let p = crate::Phase::start("what's under it read");
-    let hides = |f: &str| -> FxHashSet<u64> { let f = format!("{f}.hide"); std::fs::read(&f).unwrap_or_else(|e| panic!("{f}: {e}")).chunks_exact(8).map(|b| u64::from_le_bytes(b.try_into().unwrap())).collect() };
     let g = Old::open(old, None).head();
-    let mut left = hides(out);
+    let mut left = ids(&format!("{out}.hide"));
     let mut made = vec![];
     for (i, f) in under.iter().enumerate().rev() {
         let parts = Parts::open(&format!("{f}.parts"));
         made.push((format!("{out}.old.{}", i + 1), once(parts, &left)));
-        for k in hides(f) { left.remove(&k); }
+        for k in touched(f) { left.remove(&k); }
     }
     made.push((format!("{out}.old"), once(Parts::open(&format!("{out}.was.parts")), &left)));
     p.done();

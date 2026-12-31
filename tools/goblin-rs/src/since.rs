@@ -11,7 +11,7 @@ use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 const T: u32 = 60;
-/// (None: it's gone.)
+/// One run's, to be written. (None: it's gone.)
 #[derive(Default)]
 pub struct Since { pub nodes: FxHashMap<u64, Option<((i32, i32), Tags)>>, pub ways: FxHashMap<u64, Option<Way>>, pub rels: FxHashMap<u64, Option<Rel>> }
 impl Since {
@@ -19,12 +19,6 @@ impl Since {
         let mut v: Vec<_> = std::fs::read_dir(dir).into_iter().flatten().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "since")).collect();
         v.sort();
         v
-    }
-    pub fn open(dir: &str) -> Since {
-        let each: Vec<Since> = Since::files(dir).par_iter().map(|p| Since::read(&zstd::decode_all(std::fs::File::open(p).unwrap()).unwrap())).collect();
-        let mut all = Since::default();
-        for s in each { all.nodes.extend(s.nodes); all.ways.extend(s.ways); all.rels.extend(s.rels) }
-        all
     }
     /// One more file of the folder's. (Whole or not at all: it's given its name last.)
     pub fn add_to(&self, dir: &str) {
@@ -40,7 +34,6 @@ impl Since {
         each(&mut o, self.rels.iter().map(|(i, v)| (*i, v.as_ref())), put_rel);
         o
     }
-    fn read(b: &[u8]) -> Since { let p = &mut 0; Since { nodes: read(b, p, get_node), ways: read(b, p, get_way), rels: read(b, p, get_rel) } }
 }
 /// These, by their ids: how many, then of each its id's gap from the last's, whether there's one, and it.
 pub fn each<'a, V: 'a>(o: &mut Vec<u8>, of: impl Iterator<Item = (u64, Option<&'a V>)>, f: impl Fn(&mut Vec<u8>, &V)) {
@@ -70,16 +63,86 @@ pub fn get_way(b: &[u8], p: &mut usize) -> Way {
     w
 }
 
+/// Past so many numbers, and past tags.
+fn skip(b: &[u8], p: &mut usize, n: u64) { for _ in 0..n { while b[*p] > 127 { *p += 1 } *p += 1 } }
+fn skip_strs(b: &[u8], p: &mut usize, n: u64) { for _ in 0..n { let l = get(b, p) as usize; *p += l } }
+fn skip_tags(b: &[u8], p: &mut usize) { let n = get(b, p); skip_strs(b, p, 2 * n) }
+/// Of a relation, past what's before its members: how many those are.
+fn members(b: &[u8], p: &mut usize) -> u64 { let h = get(b, p); if h & 2 != 0 { skip(b, p, 4) } h >> 2 }
+
+/// All of a folder's, the later over the earlier: as the files have them, and where in them each is. (Unpacked they're 6 GB
+/// after six days of the planet's.)
+#[derive(Default)]
+struct Edits { files: Vec<Vec<u8>>, nodes: At, ways: At, rels: At }
+/// id -> file << 40 | where in it; or GONE.
+type At = FxHashMap<u64, u64>;
+const GONE: u64 = u64::MAX;
+impl Edits {
+    fn open(dir: &str) -> Edits {
+        let read: Vec<(Vec<u8>, [Vec<(u64, u64)>; 3])> = Since::files(dir).par_iter().map(|p| {
+            let mut b = zstd::decode_all(std::fs::File::open(p).unwrap()).unwrap();
+            b.shrink_to_fit();
+            let p = &mut 0;
+            let at = [
+                Edits::list(&b, p, |b, p| { skip(b, p, 2); skip_tags(b, p) }),
+                Edits::list(&b, p, |b, p| { let n = get(b, p) >> 1; skip(b, p, 3 * n); skip_tags(b, p) }),
+                Edits::list(&b, p, |b, p| { for _ in 0..members(b, p) { skip(b, p, 1); skip_strs(b, p, 1) } skip_tags(b, p) }),
+            ];
+            assert_eq!(*p, b.len(), "edits since");
+            (b, at)
+        }).collect();
+        let map = |k: usize| {
+            let mut m = At::default();
+            m.reserve(read.iter().map(|f| f.1[k].len()).max().unwrap_or(0));
+            for (f, (_, at)) in read.iter().enumerate() { m.extend(at[k].iter().map(|&(i, o)| (i, if o == GONE { GONE } else { (f as u64) << 40 | o }))) }
+            m
+        };
+        let (nodes, (ways, rels)) = rayon::join(|| map(0), || rayon::join(|| map(1), || map(2)));
+        Edits { files: read.into_iter().map(|f| f.0).collect(), nodes, ways, rels }
+    }
+    /// Where each of a kind is in a file, as `each` put them.
+    fn list(b: &[u8], p: &mut usize, past: impl Fn(&[u8], &mut usize)) -> Vec<(u64, u64)> {
+        let mut id = 0;
+        (0..get(b, p)).map(|_| { id += get(b, p); *p += 1; if b[*p - 1] == 1 { let o = *p as u64; past(b, p); (id, o) } else { (id, GONE) } }).collect()
+    }
+    fn at(&self, o: u64) -> Option<(&[u8], usize)> { (o != GONE).then(|| (&self.files[(o >> 40) as usize][..], (o & ((1 << 40) - 1)) as usize)) }
+    /// One, if it's been edited and isn't gone.
+    fn one<V>(&self, of: &At, id: u64, f: impl Fn(&[u8], &mut usize) -> V) -> Option<V> { let (b, mut p) = self.at(*of.get(&id)?)?; Some(f(b, &mut p)) }
+    fn node(&self, id: u64) -> Option<((i32, i32), Tags)> { self.one(&self.nodes, id, get_node) }
+    fn place(&self, id: u64) -> Option<(i32, i32)> { self.one(&self.nodes, id, |b, p| (uz(get(b, p)) as i32, uz(get(b, p)) as i32)) }
+    fn way(&self, id: u64) -> Option<Way> { self.one(&self.ways, id, get_way) }
+    fn rel(&self, id: u64) -> Option<Rel> { self.one(&self.rels, id, get_rel) }
+    /// The ways with any of these nodes.
+    fn on(&self, nodes: &FxHashSet<u64>) -> Vec<u64> {
+        if nodes.is_empty() { return vec![] }
+        self.ways.par_iter().filter(|(_, &o)| self.at(o).is_some_and(|(b, mut p)| {
+            let (n, mut id) = (get(b, &mut p) >> 1, 0);
+            (0..n).any(|_| { id += uz(get(b, &mut p)); skip(b, &mut p, 2); nodes.contains(&(id as u64)) })
+        })).map(|(i, _)| *i).collect()
+    }
+    /// Each relation with any of these (type << 60 | id) as a member, and it.
+    fn of(&self, of: &FxHashSet<u64>) -> Vec<(u64, u64)> {
+        self.rels.par_iter().flat_map_iter(|(i, &o)| {
+            let mut got = vec![];
+            if let Some((b, mut p)) = self.at(o) {
+                for _ in 0..members(b, &mut p) { let k = get(b, &mut p); let k = (k & 3) << T | k >> 2; skip_strs(b, &mut p, 1); if of.contains(&k) { got.push((*i, k)) } }
+            }
+            got
+        }).collect()
+    }
+}
+
 /// What a layer is of: a GOB (or its state), as edited since.
-pub struct Old { base: Base, since: Since }
+pub struct Old { base: Base, since: Edits }
 impl Old {
-    pub fn open(path: &str, since: Option<&str>) -> Old { Old { base: Base::open(path), since: since.map(Since::open).unwrap_or_default() } }
+    pub fn open(path: &str, since: Option<&str>) -> Old { Old { base: Base::open(path), since: since.map(Edits::open).unwrap_or_default() } }
     /// The GOB's header, tiles' places and strings.
     pub fn head(&self) -> Archive { self.base.head() }
     /// The GOB's, those edited not among them, their nodes where they are now; and those edited.
     fn over(&self, mut got: FxHashMap<u64, Way>, ids: &FxHashSet<u64>, nodes: &FxHashSet<u64>, skip: impl Fn(u64) -> bool + Sync) -> FxHashMap<u64, Way> {
-        got.par_extend(self.since.ways.par_iter().filter(|(i, _)| !skip(**i)).filter_map(|(i, w)| { let w = w.as_ref()?; (ids.contains(i) || !nodes.is_empty() && w.nodes.iter().any(|n| nodes.contains(n))).then(|| (*i, w.clone())) }));
-        if !self.since.nodes.is_empty() { got.par_iter_mut().for_each(|(_, w)| for (n, p) in w.nodes.iter().zip(&mut w.pts) { if let Some(Some((q, _))) = self.since.nodes.get(n) { *p = *q } }) }
+        let on = self.since.on(nodes);
+        got.par_extend(ids.par_iter().chain(&on).filter(|i| !skip(**i)).filter_map(|i| Some((*i, self.since.way(*i)?))));
+        if !self.since.nodes.is_empty() { got.par_iter_mut().for_each(|(_, w)| for (n, p) in w.nodes.iter().zip(&mut w.pts) { if let Some(q) = self.since.place(*n) { *p = q } }) }
         got
     }
     /// The ways of these ids, and those with any of these nodes; but `skip`'s.
@@ -91,11 +154,17 @@ impl Old {
         let (pos, tags) = self.base.nodes(&self.asked(want));
         self.placed(want, pos, tags)
     }
+    /// Where these nodes are.
+    pub fn places(&self, want: &FxHashSet<u64>) -> Pos {
+        let mut pos = self.base.nodes(&self.asked(want)).0;
+        for n in want { if let Some(p) = self.since.place(*n) { pos.insert(*n, p); } }
+        pos
+    }
     /// (Those edited needn't be looked for.)
     fn asked(&self, want: &FxHashSet<u64>) -> FxHashSet<u64> { want.iter().filter(|n| !self.since.nodes.contains_key(n)).copied().collect() }
     fn placed(&self, want: &FxHashSet<u64>, mut pos: Pos, mut tags: FxHashMap<u64, Tags>) -> (Pos, FxHashMap<u64, Tags>) {
         let s = &self.since;
-        for n in want { if let Some(Some((p, g))) = s.nodes.get(n) { pos.insert(*n, *p); if !g.is_empty() { tags.insert(*n, g.clone()); } } }
+        for n in want { if let Some((p, g)) = s.node(*n) { pos.insert(*n, p); if !g.is_empty() { tags.insert(*n, g); } } }
         if s.nodes.is_empty() && s.rels.is_empty() { return (pos, tags) }
         // (One with no tags is one while it's in a relation.)
         let bare: FxHashSet<u64> = want.iter().filter(|n| pos.contains_key(n) && tags.get(n).is_none_or(|g| g.is_empty())).copied().collect();
@@ -111,34 +180,33 @@ impl Old {
     }
     pub fn rels(&self, ids: &FxHashSet<u64>) -> Vec<(u64, Rel)> {
         let mut got = self.base.rels(&ids.iter().filter(|i| !self.since.rels.contains_key(i)).copied().collect());
-        got.extend(ids.iter().filter_map(|i| Some((*i, self.since.rels.get(i)?.clone()?))));
+        got.extend(ids.iter().filter_map(|i| Some((*i, self.since.rel(*i)?))));
         got
     }
     /// The relations with any of these (type << 60 | id) as a member.
     pub fn parents(&self, of: &FxHashSet<u64>) -> FxHashSet<u64> {
         let mut got: FxHashSet<u64> = self.base.parents(of).into_iter().flat_map(|p| p.1).filter(|i| !self.since.rels.contains_key(i)).collect();
-        got.extend(self.edited().filter(|(_, r)| r.0.iter().any(|m| of.contains(&m.0))).map(|(i, _)| i));
+        got.extend(self.since.of(of).into_iter().map(|v| v.0));
         got
     }
-    fn edited(&self) -> impl Iterator<Item = (u64, &Rel)> { self.since.rels.iter().filter_map(|(i, r)| Some((*i, r.as_ref()?))) }
     /// Which of these are in a relation.
     fn held(&self, of: &FxHashSet<u64>) -> FxHashSet<u64> {
         let mut got: FxHashSet<u64> = self.base.parents(of).into_iter().filter(|p| p.1.iter().any(|i| !self.since.rels.contains_key(i))).map(|p| p.0).collect();
-        got.extend(self.edited().flat_map(|(_, r)| r.0.iter().map(|m| m.0)).filter(|m| of.contains(m)));
+        got.extend(self.since.of(of).into_iter().map(|v| v.1));
         got
     }
-    /// These features (type << 60 | id) as the GOB has them, whatever's been edited since, and what those that are relations are of.
-    pub fn built(&self, ids: &FxHashSet<u64>) -> Parts {
+    /// These features (type << 60 | id), and what those that are relations are of.
+    pub fn whole(&self, ids: &FxHashSet<u64>) -> Parts {
         let of = |t: u64| ids.iter().filter(move |k| *k >> T == t).map(|k| k & ((1 << T) - 1));
         let (mut rels, mut level, none) = (FxHashMap::default(), of(2).collect::<FxHashSet<u64>>(), Default::default());
         for _ in 0..=crate::build::LEVELS {
-            let got = self.base.rels(&level);
+            let got = self.rels(&level);
             level = got.iter().flat_map(|(_, r)| &r.0).filter(|m| m.0 >> T == 2).map(|m| m.0 & ((1 << T) - 1)).filter(|i| !rels.contains_key(i)).collect();
             rels.extend(got);
         }
         let members = |t: u64| rels.values().flat_map(|r: &Rel| &r.0).map(|m| m.0).filter(move |k| k >> T == t).map(|k| k & ((1 << T) - 1));
-        let ways = self.base.ways(&of(1).chain(members(1)).collect(), &none, |_| false);
-        let (pos, tags) = self.base.nodes(&of(0).chain(members(0)).collect());
+        let ways = self.ways(&of(1).chain(members(1)).collect(), &none, |_| false);
+        let (pos, tags) = self.nodes(&of(0).chain(members(0)).collect());
         let nodes: FxHashMap<_, _> = tags.into_iter().filter_map(|(n, g)| Some((n, (*pos.get(&n)?, g)))).collect();
         let only = ids.iter().filter(|k| { let i = *k & ((1 << T) - 1); match *k >> T { 0 => nodes.contains_key(&i), 1 => ways.contains_key(&i), _ => rels.contains_key(&i) } }).copied().collect();
         Parts { whole: rels.keys().copied().collect(), only, ways, nodes, rels, hide: none }
@@ -171,10 +239,13 @@ mod tests {
         b.nodes.insert(1, None);
         b.ways.insert(2, None);
         b.add_to(dir);
-        let got = Since::open(dir);
-        assert!(got.nodes[&1].is_none() && got.nodes[&2].is_none() && got.nodes[&12_000_000_000] == Some(((3, 4), vec![])));
-        assert!(got.ways[&1].as_ref() == Some(&way(1)) && got.ways[&2].is_none());
-        assert!(got.rels[&7].as_ref() == Some(&rel) && got.rels[&8].is_none());
+        let got = Edits::open(dir);
+        assert!(got.nodes[&1] == GONE && got.node(1).is_none() && got.nodes[&2] == GONE && got.node(12_000_000_000) == Some(((3, 4), vec![])) && got.place(12_000_000_000) == Some((3, 4)) && got.node(5).is_none());
+        assert!(got.way(1).as_ref() == Some(&way(1)) && got.ways[&2] == GONE);
+        assert!(got.rel(7).as_ref() == Some(&rel) && got.rels[&8] == GONE);
+        // (Way 2 had it too, and is gone.)
+        assert_eq!((got.on(&[3].into_iter().collect()), got.on(&[4].into_iter().collect())), (vec![1], vec![]));
+        assert_eq!((got.of(&[2 << 60 | 4, 4].into_iter().collect()), got.of(&[4].into_iter().collect())), (vec![(7, 2 << 60 | 4)], vec![]));
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

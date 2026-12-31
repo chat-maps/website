@@ -537,7 +537,7 @@ impl Engine {
     /// those of their blocks with q's words in a name. Else every row's, as matched_rows.
     pub fn matched_count(&self, q: &str, any: bool) -> Res<i64> {
         // (All there are, then without those a layer replaces, as they were.)
-        self.gone().iter().try_fold(self.matched_count_all(q, any)?, |n, g| Ok(n - g.was.matched_count_all(q, any)?))
+        self.gone().iter().try_fold(self.matched_count_all(q, any)?, |n, g| Ok(n - g.was.map_or(Ok(0), |w| w.matched_count_all(q, any))?))
     }
     fn gone(&self) -> &[crate::latest::Gone] {
         self.gone.get().map_or(&[], |g| g)

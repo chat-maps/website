@@ -102,6 +102,10 @@ pub struct Cut {
     asked: std::sync::atomic::AtomicU64,
 }
 impl Cut {
+    /// A layer's folder, which may have only what it hides.
+    pub fn layer(dir: &str) -> Cut {
+        Cut { dir: dir.into(), have: HashMap::new(), read: Default::default(), asked: Default::default() }
+    }
     pub fn open(dir: &str) -> Res<Cut> {
         #[derive(serde::Deserialize)]
         struct Region {
