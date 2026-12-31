@@ -7,6 +7,7 @@ import { start } from "./sandbox.js";
 import { featuresOf, boxOf, boxRound, isShape } from "./shapes.js";
 import { packed, unpacked } from "./link.js";
 import { PROGRAMS, WORDS } from "./programs.js";
+import { osmUrl } from "../sqlpage/cells.js";
 
 const MB = 1048576;
 const QUERY = 5 * MB, RUN = 50 * MB; // (the most one query, and one run of a program, may read)
@@ -51,6 +52,14 @@ function line(node) {
   while ($("said").children.length > LINES) $("said").firstChild.remove();
   $("screen").scrollTop = $("screen").scrollHeight;
 }
+// (An OSM id: a link to it.)
+function cell(v) {
+  const url = osmUrl(v);
+  if (!url) return el("td", v && typeof v === "object" ? JSON.stringify(v).slice(0, 200) : v);
+  const td = el("td");
+  td.append(Object.assign(el("a", v), { href: url, target: "_blank", rel: "noopener" }));
+  return td;
+}
 const status = (what) => { $("status").textContent = what; };
 
 // What the words do, for one run. (Their arguments come from the program: anything.)
@@ -73,7 +82,7 @@ function wordsOf(run) {
       const columns = [...new Set(list.flatMap(Object.keys))].filter((c) => !["color", "width", "label"].includes(c) && !list.some((r) => isShape(r[c])));
       const t = el("table"), head = el("tr");
       head.append(...columns.map((c) => el("th", c)));
-      t.append(head, ...list.map((r) => { const tr = el("tr"); tr.append(...columns.map((c) => el("td", r[c] && typeof r[c] === "object" ? JSON.stringify(r[c]).slice(0, 200) : r[c]))); return tr; }));
+      t.append(head, ...list.map((r) => { const tr = el("tr"); tr.append(...columns.map((c) => cell(r[c]))); return tr; }));
       const box = el("div", "", "rows");
       box.append(t);
       line(box);

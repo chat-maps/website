@@ -42,6 +42,7 @@ function inside() {
     table: (rows) => from("table", [rows]),
     click: () => from("click", []),
     here: () => from("here", []),
+    random: (list) => list[Math.floor(Math.random() * list.length)],
   };
   Object.assign(self, words);
   const failed = (e) => port.postMessage({ failed: String(e?.message ?? e), line: e?.line ?? lineOf(e) });
