@@ -55,14 +55,18 @@ pub struct Live {
 }
 
 impl Live {
-    /// budget: the most bytes a run may read from the network; keep: the most to keep on disk.
-    pub fn open(budget: u64, keep: u64) -> Res<Live> {
+    /// budget: the most bytes a run may read from the network; keep: the most to keep on disk; over: the build the latest is over, if it's asked for.
+    pub fn open(budget: u64, keep: u64, over: Option<[String; 2]>) -> Res<Live> {
         let mut l = Live { builds: Default::default(), cache: None, http: OnceLock::new(), budget: AtomicU64::new(budget), spent: AtomicU64::new(0), kept: AtomicU64::new(0), requests: AtomicU64::new(0), kept_reads: AtomicU64::new(0), had: Default::default(), begun: AtomicBool::new(false) };
         let dir = cache_dir().filter(|_| keep > 0);
         // (A build said, not the live one: not sure, so the cache keeps the others' files.)
         let (live, sure) = match said_builds(std::env::var("FURFLE_BUILD").ok().as_deref())? {
             Some(b) => (b, false),
-            None => l.live_now(dir.as_deref().map(|d| d.join("live.json"))),
+            None => match (over, l.live_now(dir.as_deref().map(|d| d.join("live.json")))) {
+                // (Till its layers are over the live one.)
+                (Some(b), (live, _)) if b != live => (b, false),
+                (_, live) => live,
+            },
         };
         l.builds = live.clone();
         // (Nothing kept on disk, --cache 0 or no home: what a run reads still kept in memory for

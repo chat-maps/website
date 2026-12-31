@@ -54,6 +54,7 @@ mod jsmath;
 mod json;
 mod kinds;
 mod keys;
+mod latest;
 mod layer;
 mod since;
 mod state;
@@ -406,6 +407,17 @@ pub fn main(args: Vec<String>) {
     }
     if args.len() == 4 && args[1] == "state" {
         state::run(&args[2], &args[3]);
+        return;
+    }
+    if args.len() == 5 && args[1] == "latest" {
+        if let Err(e) = latest::run(&args[2], &args[3], &args[4]) {
+            eprintln!("latest: {e}");
+            std::process::exit(1);
+        }
+        return;
+    }
+    if args.len() == 6 && args[1] == "layer" && args[2] == "edits" {
+        layer::edits(&args[3], &args[4], &args[5]);
         return;
     }
     if args.len() > 5 && args[1] == "layer" && args[2] == "over" {

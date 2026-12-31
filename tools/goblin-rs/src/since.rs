@@ -91,6 +91,12 @@ impl Old {
         let (pos, tags) = self.base.nodes(&self.asked(want));
         self.placed(want, pos, tags)
     }
+    /// Where these nodes are.
+    pub fn places(&self, want: &FxHashSet<u64>) -> Pos {
+        let mut pos = self.base.nodes(&self.asked(want)).0;
+        for n in want { if let Some(Some((p, _))) = self.since.nodes.get(n) { pos.insert(*n, *p); } }
+        pos
+    }
     /// (Those edited needn't be looked for.)
     fn asked(&self, want: &FxHashSet<u64>) -> FxHashSet<u64> { want.iter().filter(|n| !self.since.nodes.contains_key(n)).copied().collect() }
     fn placed(&self, want: &FxHashSet<u64>, mut pos: Pos, mut tags: FxHashMap<u64, Tags>) -> (Pos, FxHashMap<u64, Tags>) {
@@ -127,18 +133,18 @@ impl Old {
         got.extend(self.edited().flat_map(|(_, r)| r.0.iter().map(|m| m.0)).filter(|m| of.contains(m)));
         got
     }
-    /// These features (type << 60 | id) as the GOB has them, whatever's been edited since, and what those that are relations are of.
-    pub fn built(&self, ids: &FxHashSet<u64>) -> Parts {
+    /// These features (type << 60 | id), and what those that are relations are of.
+    pub fn whole(&self, ids: &FxHashSet<u64>) -> Parts {
         let of = |t: u64| ids.iter().filter(move |k| *k >> T == t).map(|k| k & ((1 << T) - 1));
         let (mut rels, mut level, none) = (FxHashMap::default(), of(2).collect::<FxHashSet<u64>>(), Default::default());
         for _ in 0..=crate::build::LEVELS {
-            let got = self.base.rels(&level);
+            let got = self.rels(&level);
             level = got.iter().flat_map(|(_, r)| &r.0).filter(|m| m.0 >> T == 2).map(|m| m.0 & ((1 << T) - 1)).filter(|i| !rels.contains_key(i)).collect();
             rels.extend(got);
         }
         let members = |t: u64| rels.values().flat_map(|r: &Rel| &r.0).map(|m| m.0).filter(move |k| k >> T == t).map(|k| k & ((1 << T) - 1));
-        let ways = self.base.ways(&of(1).chain(members(1)).collect(), &none, |_| false);
-        let (pos, tags) = self.base.nodes(&of(0).chain(members(0)).collect());
+        let ways = self.ways(&of(1).chain(members(1)).collect(), &none, |_| false);
+        let (pos, tags) = self.nodes(&of(0).chain(members(0)).collect());
         let nodes: FxHashMap<_, _> = tags.into_iter().filter_map(|(n, g)| Some((n, (*pos.get(&n)?, g)))).collect();
         let only = ids.iter().filter(|k| { let i = *k & ((1 << T) - 1); match *k >> T { 0 => nodes.contains_key(&i), 1 => ways.contains_key(&i), _ => rels.contains_key(&i) } }).copied().collect();
         Parts { whole: rels.keys().copied().collect(), only, ways, nodes, rels, hide: none }

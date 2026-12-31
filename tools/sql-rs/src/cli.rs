@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! The SQL page's queries from a terminal (#726, #1056): on the live planet, or on a region's cut.
 //! furfle-sql (src/main.rs), and furfle sql (tools/furfle).
+use crate::latest::{Layer, Said};
 use crate::{about, host::{Cut, Host}, live::Live, printed::{shows, Format, Printer}, prompt, Res, Rows, Sql};
 use std::sync::Arc;
 use std::time::Instant;
@@ -9,7 +10,7 @@ use std::io::{IsTerminal, Read, Write};
 
 const USAGE: &str = "[options] \"select …\"     (or - : the query from stdin; or none: a prompt)
   --cut DIR             a region's cut on disk, not the live planet
-  --latest DIR          what's changed since that data, over it: a layer on disk; again, for one over that (experimental)
+  --latest DIR          what's changed since that data, over it: a folder of goblin-rs latest's, or a layer's; again, for one over that (experimental)
   --format table|extended|csv|tsv|json|geojson
                         (table on a terminal, else csv; extended: a line a column; json: an object a line)
   --param name=value    a value for :name (again for each)
@@ -113,11 +114,23 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
     let format = format.map(|f| Format::of(&f)).transpose()?;
     a_thread_a_core();
     let t = Instant::now();
+    // (latest.json: which build they're over, and them. Else each is a layer.)
+    let (mut layers, mut over) = (Vec::new(), None);
+    for dir in &latest {
+        let Ok(b) = std::fs::read(format!("{dir}/latest.json")) else {
+            layers.push(Layer { host: Arc::new(Cut::open(dir)?), has: true, old: None });
+            continue;
+        };
+        let said: Said = serde_json::from_slice(&b).map_err(|e| format!("{dir}/latest.json: {e}"))?;
+        for l in said.layers {
+            layers.push(Layer { host: Arc::new(Cut::layer(&format!("{dir}/{}", l.name))), has: l.has, old: Some(l.old) });
+        }
+        over = Some([said.build, said.names]);
+    }
     let host: Arc<dyn Host> = match cut {
         Some(dir) => Arc::new(Cut::open(&dir)?),
-        None => Arc::new(Live::open((budget * 1048576.0) as u64, (keep * 1048576.0) as u64)?),
+        None => Arc::new(Live::open((budget * 1048576.0) as u64, (keep * 1048576.0) as u64, over)?),
     };
-    let layers = latest.iter().map(|dir| Ok(Arc::new(Cut::open(dir)?) as Arc<dyn Host>)).collect::<Res<Vec<_>>>()?;
     let mut s = Session { engine: Sql::open_with(host.clone(), layers)?, host, params, format, was: None };
     if prompt {
         // (Kept whatever --cache says: it's the person's, not the map data's.)

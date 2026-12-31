@@ -1905,7 +1905,7 @@ fn ring_m2(r: &[Pt]) -> f64 {
     (r.windows(2).map(|w| w[0][0] * w[1][1] - w[1][0] * w[0][1]).sum::<f64>() / 2.0).abs() * k
 }
 static TOWNS: OnceLock<Towns> = OnceLock::new();
-static QRANK: OnceLock<Vec<u8>> = OnceLock::new();
+static QRANK: OnceLock<crate::qrank::Ranks> = OnceLock::new();
 fn town_cell(x: i64, y: i64) -> (i32, i32) {
     (libm::floor(lon_u(x) / TOWN_GRID) as i32, libm::floor(lat_u(y) / TOWN_GRID) as i32)
 }
@@ -3526,7 +3526,7 @@ pub fn run(src: &str, out: &str) {
     if let Some(p) = qrank.filter(|p| p != "none") {
         let t = Instant::now();
         let q = crate::qrank::read_qrank(&p);
-        println!("qrank: {} ids in {:.0} s", q.iter().filter(|&&v| v > 0).count(), t.elapsed().as_secs_f64());
+        println!("qrank: {} ids in {:.0} s", crate::qrank::told(&q), t.elapsed().as_secs_f64());
         let _ = QRANK.set(q);
     }
     {
@@ -4400,6 +4400,9 @@ mod tests {
         c.execute_batch("CREATE TABLE qrank(id integer not null primary key, qrank integer not null); INSERT INTO qrank VALUES (64, 1000000), (3, 10);").unwrap();
         drop(c);
         assert_eq!(read_qrank(db.to_str().unwrap()), q);
+        let flat = db.with_extension("bin");
+        crate::qrank::flat(db.to_str().unwrap(), flat.to_str().unwrap());
+        assert_eq!(read_qrank(flat.to_str().unwrap()), q);
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!((qrank_of(&q, "Q64"), qrank_of(&q, "Q3"), qrank_of(&q, "Q5"), qrank_of(&q, "Q999"), qrank_of(&q, "x")), (60, 10, 0, 0, 0));
     }
