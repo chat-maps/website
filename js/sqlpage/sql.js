@@ -25,6 +25,12 @@ import { LIVE_GOBLIN, LIVE_NAMES } from "../shared/live.js";
 import { gone } from "../pages/gone.js";
 const SHEET = "https://sheets.new"; // (Google's: a new sheet of the reader's own)
 const $ = (id) => document.getElementById(id);
+// A dot's white edge: a third of its radius (size, default 6), at most 2 px; and (zoomed) none
+// at zoom 10, all of it by 13, so that a crowd of small dots isn't mostly edge.
+function dotEdge(zoomed = true) {
+  const edge = ["min", 2, ["/", ["coalesce", ["get", "_size"], 6], 3]];
+  return zoomed ? ["interpolate", ["linear"], ["zoom"], 10, 0, 13, edge] : edge;
+}
 const BUDGET = 5; // (MB: the budget input's default, sql.html)
 // (The outline of the shape of the row under the pointer, sql.js light.)
 const LIT = "#f59e0b";
@@ -182,13 +188,16 @@ function start() {
     const color = ["to-color", ["get", "_colour"], DEFAULT];
     // (And its opacity, size and label, where it has them: layers.js rowKnobs.)
     const op = (d) => ["coalesce", ["get", "_op"], d], size = (d) => ["coalesce", ["get", "_size"], d];
+    // (A dot's white edge: a third of its radius, at most 2 px, and none zoomed out, where a crowd
+    // of them was more edge than dot.)
+    const edge = dotEdge();
     map.addLayer({ id: "rows-fill", type: "fill", source: "rows", filter: area, paint: { "fill-color": color, "fill-opacity": op(0.15) } });
     map.addLayer({ id: "rows-line", type: "line", source: "rows", filter: ["any", area, line], paint: { "line-color": color, "line-width": size(2), "line-opacity": ["case", area, 1, op(1)] } });
     // (A big result's points as their density when zoomed out: density() says from where.)
     map.addLayer({ id: "rows-heat", type: "heatmap", source: "heat", filter: ["<", ["zoom"], ["coalesce", ["get", "_z"], 99]], layout: { visibility: "none" }, paint: { "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(37,99,235,0)", 0.08, "rgba(147,197,253,0.55)", 0.3, "rgba(96,165,250,0.8)", 0.6, "#2563eb", 1, "#1e3a8a"] } });
     // (A line or area too small to see at this zoom: a dot too, tiny.js, as a point is drawn.)
-    map.addLayer({ id: "rows-dot", type: "circle", source: "dots", filter: ["<", ["zoom"], ["get", "_z"]], paint: { "circle-radius": size(6), "circle-color": color, "circle-opacity": op(1), "circle-stroke-color": "#fff", "circle-stroke-width": 2, "circle-stroke-opacity": op(1) } });
-    map.addLayer({ id: "rows", type: "circle", source: "rows", filter: point, paint: { "circle-radius": size(6), "circle-color": color, "circle-opacity": op(1), "circle-stroke-color": "#fff", "circle-stroke-width": 2, "circle-stroke-opacity": op(1) } });
+    map.addLayer({ id: "rows-dot", type: "circle", source: "dots", filter: ["<", ["zoom"], ["get", "_z"]], paint: { "circle-radius": size(6), "circle-color": color, "circle-opacity": op(1), "circle-stroke-color": "#fff", "circle-stroke-width": edge, "circle-stroke-opacity": op(1) } });
+    map.addLayer({ id: "rows", type: "circle", source: "rows", filter: point, paint: { "circle-radius": size(6), "circle-color": color, "circle-opacity": op(1), "circle-stroke-color": "#fff", "circle-stroke-width": edge, "circle-stroke-opacity": op(1) } });
     map.addLayer({ id: "rows-label", type: "symbol", source: "rows", filter: ["has", "_text"], layout: { "text-field": ["get", "_text"], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-offset": ["case", point, ["literal", [0, 1.2]], ["literal", [0, 0]]], "text-anchor": ["case", point, "top", "center"], "text-max-width": 10 }, paint: { "text-color": "#111827", "text-halo-color": "#fff", "text-halo-width": 1.5 } });
     // The row under the pointer in the table: its shape, picked out over the rest. (A source of
     // its own: a filter changed on "rows" has MapLibre make all its tiles again, #1210.)
@@ -281,7 +290,7 @@ function start() {
       map.setPaintProperty(id, "circle-opacity", fade(heat ? 0 : op, op));
       map.setPaintProperty(id, "circle-stroke-opacity", fade(0, op));
       map.setPaintProperty(id, "circle-radius", fade(heat ? 0 : 1.5, size));
-      map.setPaintProperty(id, "circle-stroke-width", fade(0, 2));
+      map.setPaintProperty(id, "circle-stroke-width", zoom == null ? dotEdge() : fade(0, dotEdge(false)));
     }
   };
   let shown = null;
