@@ -31,6 +31,9 @@ use std::sync::{Arc, Mutex, OnceLock};
 const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, edited TEXT HIDDEN, version INTEGER HIDDEN, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _length HIDDEN, shared_nodes TEXT HIDDEN, alt_name TEXT HIDDEN, loc_name TEXT HIDDEN, short_name TEXT HIDDEN, official_name TEXT HIDDEN, old_name TEXT HIDDEN, brand TEXT HIDDEN, iata TEXT HIDDEN, icao TEXT HIDDEN, faa TEXT HIDDEN, any_name TEXT HIDDEN, address TEXT HIDDEN, tile TEXT HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
 const OSM: c_int = 1;
 const TAGS: c_int = 2;
+const POPULARITY: c_int = 3;
+/// How many lookups by a name, of one box or place, before a join's reads its box instead (named_rows).
+const JOIN_FEW: usize = 3;
 const LON: c_int = 4;
 const LAT: c_int = 5;
 const GEOM: c_int = 6;
@@ -168,6 +171,18 @@ const FEW_ROWS: usize = 10_000;
 const LIMIT: c_int = ffi::SQLITE_INDEX_CONSTRAINT_LIMIT;
 const OFFSET: c_int = ffi::SQLITE_INDEX_CONSTRAINT_OFFSET;
 /// A read's rows, and which are whose: a join may ask it for each of many ids.
+/// A row of the name index alone (Engine::named_bare): its name and id, and (if asked for) its
+/// point (1e-7°) and popularity.
+#[derive(Clone)]
+pub struct Bare {
+    pub name: Arc<str>,
+    pub t: u8,
+    pub id: i64,
+    pub x: i32,
+    pub y: i32,
+    pub pop: i64,
+}
+
 pub struct Found {
     pub rows: Arc<Vec<Row>>,
     by_id: OnceLock<FxHashMap<(u8, i64), u32>>,
@@ -358,7 +373,7 @@ impl Engine {
             return Ok(None);
         }
         // (A join's inner table after a few: by its box, kept, and every outer row's then.)
-        const FEW: usize = 3;
+        const FEW: usize = JOIN_FEW;
         let whole = bbox.is_none() && place.is_none();
         if !whole {
             let mut by = self.by_names.lock().unwrap();
@@ -603,8 +618,12 @@ impl Engine {
 
     /// Every feature of a name (like: of names starting so), its name and id, from the name
     /// index alone (#1331): those whose name is their name tag's (not an alt_name's, a brand's).
-    /// None: as named_rows'.
-    pub fn named_bare(&self, name: &str, like: bool) -> Res<Option<Vec<(Arc<str>, u8, i64)>>> {
+    /// With `points` (#1507), each one's point and popularity too, and of those in `area` (a box
+    /// and maybe a place) if asked: from its row, if it's a node or a way and its row's own
+    /// feature (its point the tiles' own, to the bit: goblin-rs names' label_of is pois'); else (a
+    /// relation, one its row stands for, or a way whose shape may reach a cut's box though its
+    /// point's outside it) read from its block. None: as named_rows', or too many blocks to read.
+    pub fn named_bare(&self, name: &str, like: bool, points: bool, area: Option<(Option<[f64; 4]>, Option<&str>)>) -> Res<Option<Vec<Bare>>> {
         if self.no_names.load(Relaxed) {
             return Ok(None);
         }
@@ -616,7 +635,35 @@ impl Engine {
         if n.packs.as_deref() != Some(d.packs.as_str()) || !d.about().0.same(&n.source) {
             return Ok(None);
         }
-        let Some(mut found) = crate::named::refs_named(n, name, like, None, usize::MAX)? else { return Ok(None) };
+        // (A join's inner table after a few, of a box or a place: by named_rows' rule, its box
+        // read, kept for every outer row's.)
+        if let Some((bbox, place)) = area {
+            let mut by = self.by_names.lock().unwrap();
+            let k = by.entry((Vec::new(), bbox.map(|b| b.map(f64::to_bits)), place.map(str::to_string))).or_default();
+            *k += 1;
+            if *k > JOIN_FEW {
+                return Ok(None);
+            }
+        }
+        // (Where, if asked: as named_rows' and rows_by_refs' test it.)
+        let within = area.map(|(bbox, place)| self.within(bbox, place)).transpose()?;
+        let near = within.as_ref().map(|(b, _)| {
+            let w = crate::named::STANDS_WITHIN;
+            [b[0] - w, b[1] - w, b[2] + w, b[3] + w]
+        });
+        let had = within.as_ref().map(|(b, _)| d.had_of(Area::round(*b)));
+        let fits = |r: &Row| within.as_ref().is_none_or(|(b, o)| r.in_box(had.as_ref().unwrap(), b) && o.as_ref().is_none_or(|o| o.has([r.x as f64 / 1e7, r.y as f64 / 1e7])));
+        // (A row's point, as Row::in_box tests its feature's: in the box, and its shape in the
+        // cut's, which a point in it is. Some(false): it isn't; None: a way's, outside the cut's
+        // box, its shape not known.)
+        let fits_at = |[x, y]: [i32; 2], t: u8| within.as_ref().map_or(Some(true), |(b, o)| {
+            let (x, y, h) = (x as f64 / 1e7, y as f64 / 1e7, had.as_ref().unwrap());
+            if !(x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3] && o.as_ref().is_none_or(|o| o.has([x, y]))) {
+                return Some(false);
+            }
+            if x >= h[0] && x <= h[2] && y >= h[1] && y <= h[3] { Some(true) } else if t == 0 { Some(false) } else { None }
+        });
+        let Some(mut found) = crate::named::refs_named(n, name, like, near, usize::MAX)? else { return Ok(None) };
         if d.hide.any() {
             d.hide.ready(found.iter().map(|f| f.0.2[0]))?;
             let hidden = found.iter().map(|f| Ok(d.hide.at(f.0.2[0])?.has(f.0.0, f.0.1))).collect::<Res<Vec<bool>>>()?;
@@ -627,19 +674,35 @@ impl Engine {
         if found.iter().any(|f| f.1 == crate::named::UNSAID) {
             return Ok(None);
         }
-        // (Those whose name's written otherwise: their blocks read, for it, if they're few.)
+        // (Its row says all of it: a name as written, and with points, a node's or a way's own,
+        // where it says.)
+        let said = |f: &crate::named::Found| f.1 == crate::named::SAME && (!points || f.0.0 < 2 && f.4.is_some_and(|at| fits_at(at, f.0.0).is_some()));
+        // (The rest, whose name's written otherwise, or whose point the row hasn't: their blocks
+        // read, if they're few.)
         const FEW: usize = 256;
-        let other: Vec<crate::named::Ref> = found.iter().filter(|f| f.1 == crate::named::OTHER).map(|f| f.0).collect();
+        let other: Vec<crate::named::Ref> = found.iter().filter(|f| !said(f) && (f.1 == crate::named::OTHER || points && f.1 == crate::named::SAME)).map(|f| f.0).collect();
         let blocks: std::collections::HashSet<(u64, u64)> = other.iter().map(|r| (r.2[0], r.2[1])).collect();
         if blocks.len() > FEW {
             return Ok(None);
         }
         let mut seen = rustc_hash::FxHashSet::default();
-        let mut out: Vec<(Arc<str>, u8, i64)> = found.into_iter().filter(|(r, tag, _, _)| *tag == crate::named::SAME && seen.insert((r.0, r.1))).map(|(r, _, name, _)| (name, r.0, r.1)).collect();
+        let mut out: Vec<Bare> = Vec::new();
+        for (r, tag, name, pop, at) in found {
+            let f = (r, tag, name, pop, at);
+            if said(&f) && (!points || fits_at(at.unwrap_or_default(), r.0) == Some(true)) && seen.insert((r.0, r.1)) {
+                let at = at.unwrap_or_default();
+                out.push(Bare { name: f.2, t: r.0, id: r.1, x: at[0], y: at[1], pop });
+            }
+        }
         if !other.is_empty() {
+            let mut other = other;
+            other.sort_unstable_by_key(|r| (r.2[0], r.1));
             for r in d.by_refs(&other)? {
+                if !fits(&r) {
+                    continue;
+                }
                 if let Some(name) = r.tile.get(r.rec(), "name").filter(|_| seen.insert((r.rec().t, r.rec().id))) {
-                    out.push((Arc::from(name.as_ref()), r.rec().t, r.rec().id));
+                    out.push(Bare { name: Arc::from(name.as_ref()), t: r.rec().t, id: r.rec().id, x: r.x, y: r.y, pop: crate::few::popularity(&r) });
                 }
             }
         }
@@ -1438,8 +1501,10 @@ pub struct Cursor {
     tested: bool,
     /// Whether it asks nothing of where its rows are (BARE).
     without: bool,
-    /// Or rows of only a name and an id, from the name index (#1331).
-    bare: Option<Vec<(Arc<str>, u8, i64)>>,
+    /// Or rows of only a name and an id (and their points), from the name index (#1331, #1507).
+    bare: Option<Vec<Bare>>,
+    /// Whether its bare rows have their points and popularity (&, #1507).
+    points: bool,
     /// Of a count by the word index's lists (%): its one row's _count.
     counted: Option<i64>,
     /// Of rows by the tag index's counts: the tag they were asked by.
@@ -1628,7 +1693,14 @@ impl crate::vtab::Table for Pois {
             // (And a count's _count: one each.)
             if ii.colUsed & !((1 << 0) | (1 << OSM) | (1 << COUNT)) == 0 {
                 plan.push('#');
+                return plan;
             }
+        }
+        // (Those and its point and popularity, of a box or a place or nowhere: from the name
+        // index's rows too, &, but those it can't say, #1507.)
+        const POINTED: u64 = 1 << 0 | 1 << OSM | 1 << COUNT | 1 << LON | 1 << LAT | 1 << POPULARITY;
+        if named && ii.colUsed & !POINTED == 0 && !plan.contains(['s', 'c', 'i', 'a', 'A', 'b', 'B', 'e', 'E', 'q', 't', 'T', 'h', 'M', 'W', 'D']) {
+            plan.push('&');
         }
         plan
     }
@@ -1677,7 +1749,7 @@ impl crate::vtab::Table for Pois {
     }
     fn rowid(self, c: &Cursor) -> i64 {
         if let Some(b) = &c.bare {
-            return b[c.i].2 * 4 + b[c.i].1 as i64;
+            return b[c.i].id * 4 + b[c.i].t as i64;
         }
         if let Some((s, _)) = c.scan.as_deref() {
             return s.id().id * 4 + s.id().t as i64;
@@ -1693,11 +1765,14 @@ impl crate::vtab::Table for Pois {
     }
     unsafe fn column(self, e: &'static Engine, c: &mut Cursor, ctx: Ctx, col: c_int) -> Res<()> {
         if let Some(b) = &c.bare {
-            let (name, t, id) = &b[c.i];
+            let r = &b[c.i];
             match col {
-                0 => result_text(ctx, name),
-                OSM => result_text(ctx, &format!("{}{id}", LETTER[*t as usize])),
+                0 => result_text(ctx, &r.name),
+                OSM => result_text(ctx, &format!("{}{}", LETTER[r.t as usize], r.id)),
                 COUNT => ffi::sqlite3_result_int64(ctx, c.counted.unwrap_or(1)),
+                LON if c.points => ffi::sqlite3_result_double(ctx, r.x as f64 / 1e7),
+                LAT if c.points => ffi::sqlite3_result_double(ctx, r.y as f64 / 1e7),
+                POPULARITY if c.points => ffi::sqlite3_result_int64(ctx, r.pop),
                 _ => ffi::sqlite3_result_null(ctx),
             }
             return Ok(());
@@ -1794,6 +1869,8 @@ pub struct Sought {
     like: Option<String>,
     names_in: Option<Vec<String>>,
     bare: bool,
+    /// With its points (&, #1507).
+    points: bool,
     counting: bool,
 }
 /// None: no row can be (= NULL).
@@ -1808,7 +1885,8 @@ pub unsafe fn sought(plan: &[u8], args: &[Value]) -> Option<Sought> {
     let mut like = None;
     let mut names_in: Option<Vec<String>> = None;
     // (#, its last: no value of its own.)
-    let bare = plan.last() == Some(&b'#');
+    let points = plan.last() == Some(&b'&');
+    let bare = points || plan.last() == Some(&b'#');
     let counting = plan.last() == Some(&b'%');
     let plan = if bare || counting { &plan[..plan.len() - 1] } else { plan };
     for (l, &v) in plan.iter().zip(args) {
@@ -1841,14 +1919,14 @@ pub unsafe fn sought(plan: &[u8], args: &[Value]) -> Option<Sought> {
             _ => b.and(*l, v),
         }
     }
-    Some(Sought { asked, place, reach, id, name, near, shares, dates, b, limit, has_name, matching, any_name, like, names_in, bare, counting })
+    Some(Sought { asked, place, reach, id, name, near, shares, dates, b, limit, has_name, matching, any_name, like, names_in, bare, points, counting })
 }
 /// The rows of pois sought, in the cursor. (With nothing of SQLite's: on any thread.)
 pub fn seek(e: &'static Engine, c: &mut Cursor, order: c_int, sought: Option<Sought>) -> Res<()> {
     let (without, alike, counted) = (order & BARE != 0, order & ALIKE != 0, order & COUNTED != 0);
     let order = order & !(BARE | ALIKE | COUNTED);
     *c = Cursor { without, keys: e.keys.lock().unwrap().clone(), tested: order & TESTED != 0, ..Cursor::default() };
-    let Some(Sought { asked, place, reach, id, name, near, shares, dates, mut b, mut limit, mut has_name, mut matching, any_name, like, names_in, bare, counting }) = sought else { return Ok(()) };
+    let Some(Sought { asked, place, reach, id, name, near, shares, dates, mut b, mut limit, mut has_name, mut matching, any_name, like, names_in, bare, points, counting }) = sought else { return Ok(()) };
     (c.place, c.reach) = (place.clone(), reach.clone());
     let mut all = false;
     if let Some(with) = shares {
@@ -1914,7 +1992,7 @@ pub fn seek(e: &'static Engine, c: &mut Cursor, order: c_int, sought: Option<Sou
     if let (true, Some(q)) = (counting, matching.as_deref()) {
         let n = e.matched_count(q, any_name).map_err(|err| c.advise(e, err))?;
         e.asks("pois", "a count, by the name index's words".to_string(), false, None, None);
-        c.bare = Some(vec![("".into(), 0, 0)]);
+        c.bare = Some(vec![Bare { name: "".into(), t: 0, id: 0, x: 0, y: 0, pop: 0 }]);
         c.counted = Some(n);
         c.i = 0;
         return Ok(());
@@ -1991,19 +2069,25 @@ pub fn seek(e: &'static Engine, c: &mut Cursor, order: c_int, sought: Option<Sou
     let popular = order & !TESTED == 1 && by_name.as_ref().is_some_and(|ns| ns.len() == 1) && asked.clone().each().len() == 1;
     if let Some(ns) = by_name.filter(|_| id.is_none() && reach.is_none() && near.is_none() && (order & !TESTED == 0 || popular)) {
         // (Its name and osm only, and of every one: the index's rows say them.)
-        if bare && !popular && asked.none() && b.0.is_none() && place.is_none() {
-            let mut all: Option<Vec<(Arc<str>, u8, i64)>> = Some(Vec::new());
+        // (And with points, #1507: of a box or a place, by the popularity they say too.)
+        if bare && (points || !popular && b.0.is_none() && place.is_none()) && asked.none() && !dates.any() {
+            let area = (b.0.is_some() || place.is_some()).then_some((b.0, place.as_deref()));
+            let mut all: Option<Vec<Bare>> = Some(Vec::new());
             for (n, is_like) in &ns {
-                match e.named_bare(n, *is_like).map_err(|err| c.advise(e, err))? {
+                match e.named_bare(n, *is_like, points, area).map_err(|err| c.advise(e, err))? {
                     Some(rows) => all.as_mut().unwrap().extend(rows),
                     None => { all = None; break }
                 }
             }
             if let Some(mut rows) = all {
                 let mut seen = rustc_hash::FxHashSet::default();
-                rows.retain(|r| seen.insert((r.1, r.2)));
-                e.asks("pois", "name and osm, by the name index alone".to_string(), false, None, None);
+                rows.retain(|r| seen.insert((r.t, r.id)));
+                if popular {
+                    rows.sort_by_key(|r| std::cmp::Reverse(r.pop));
+                }
+                e.asks("pois", if points { "name, osm, lon, lat and popularity, by the name index alone" } else { "name and osm, by the name index alone" }.to_string(), area.is_some_and(|a| a.0.is_some()), place.as_deref(), None);
                 c.bare = Some(rows);
+                c.points = points;
                 c.i = 0;
                 return Ok(());
             }

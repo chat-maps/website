@@ -291,8 +291,9 @@ fn plan(n: &Names, w: Which, q: Asked) -> Res<Option<Scan>> {
 pub type Ref = (u8, i64, [u64; 3]);
 /// A feature refs_named found: where its block is, whether its name tag is its row's name as
 /// it's written (goblin-rs names: "=" SAME, "!" OTHER, none NONE: it has no name tag; of an
-/// index from before that was said, UNSAID), and that name.
-pub type Found = (Ref, u8, Arc<str>, i64);
+/// index from before that was said, UNSAID), that name, its row's popularity, and its row's
+/// point (1e-7°) if it's the row's own feature (its first block's), not one it stands for (#1507).
+pub type Found = (Ref, u8, Arc<str>, i64, Option<[i32; 2]>);
 pub const SAME: u8 = 0;
 pub const OTHER: u8 = 1;
 pub const NONE: u8 = 2;
@@ -362,7 +363,7 @@ pub fn refs_named(n: &Names, name: &str, like: bool, bbox: Option<[f64; 4]>, mos
                 let (Some(tag), Some(id), Some(b)) = (tag, id_of(osm), b) else { return Err(format!("the name index: a row's blocks aren't as it writes them: {at}")) };
                 last = Some(b);
                 blocks.insert((b[0], b[1]));
-                out.push(((id.0, id.1, b), tag, said.clone(), pop));
+                out.push(((id.0, id.1, b), tag, said.clone(), pop, (k == 0).then_some([r.x, r.y])));
             }
             if blocks.len() > most {
                 return Ok(None);
