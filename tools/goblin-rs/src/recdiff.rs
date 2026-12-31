@@ -67,7 +67,10 @@ pub fn merged(old: &str, layer: &str, hide: &str, new: &str) {
     let n = x.len();
     for b in std::fs::read(hide).unwrap().chunks_exact(8) { x.remove(&u64::from_le_bytes(b.try_into().unwrap())); }
     println!("{} hidden", n - x.len());
-    let l = records(layer);
+    // (Its sidecar has those beside the changed ones too: LAYER.gob.only says which are.)
+    let only: FxHashSet<u64> = std::fs::read(hide.replace(".hide", ".only")).unwrap().chunks_exact(8).map(|b| u64::from_le_bytes(b.try_into().unwrap())).collect();
+    let mut l = records(layer);
+    l.retain(|k, _| only.contains(k));
     let (mut t, mut good) = (std::collections::BTreeMap::<String, (u64, Vec<String>)>::new(), 0);
     let y = records(new);
     for (k, v) in &y {

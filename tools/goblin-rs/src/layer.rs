@@ -4,7 +4,7 @@
 // OUT.gob: the changed features, and those the build needs to see beside them: a changed relation's
 // members, ways that share a node with a changed one (junctions), its parent relations. Each in the
 // smallest of the old GOB's tiles that holds it. OUT.gob.only: the changed ones (type << 60 | id, u64s:
-// goblin-rs ONLY=… builds just them); OUT.gob.hide: what of the old build they, or their going, replace.
+// ONLY=… for goblin-rs themed and kinds packs just them); OUT.gob.hide: what of the old build they, or their going, replace.
 use crate::archive::Archive;
 use crate::replay::{each_tile, flag, get, parse, sorted, Ev, Tags, Way};
 use crate::tile::{MemberRef, Str};
@@ -185,7 +185,14 @@ pub fn run(old: &str, osc: &str, out: &str) {
     }
     kids.remove(&0);
     let wanted: FxHashSet<u64> = kids.iter().filter(|k| *k >> T == 1).map(|k| k & ((1 << T) - 1)).collect();
+    // (A node that's a feature now, or no more: what has it shares it, or doesn't. And so an untagged way's, in another relation now.)
+    let bare = |w: &Way| w.tags.iter().all(|t| !crate::junctions::is_tag(&t.0));
+    near.extend(ways(old, &|i, _| wanted.contains(&i)).into_values().filter(|w| bare(w)).flat_map(|w| w.nodes));
+    let (_, old_tags) = nodes(old, &dn.keys().chain(&near).copied().collect());
+    near.extend(dn.iter().filter(|(i, v)| old_tags.contains_key(i) != v.as_ref().is_some_and(|v| !v.1.is_empty())).map(|(i, _)| *i));
     let beside = ways(old, &|i, ns| !dw.contains_key(&i) && (wanted.contains(&i) || ns.iter().any(|n| near.contains(n))));
+    // (An untagged one: the relations whose outline it is.)
+    let lines: FxHashSet<u64> = beside.iter().filter(|(_, w)| bare(w)).map(|(i, _)| 1 << T | i).collect();
     for (i, w) in beside { only.insert(1 << T | i); now.entry(i).or_insert(w); }
     let moved = |k: &u64| match k >> T { 0 => dn.contains_key(k), 1 => { let i = k & ((1 << T) - 1); dw.contains_key(&i) || was.contains_key(&i) } _ => false };
     let mut changed: FxHashSet<u64> = dr.keys().filter(|i| old_rels.contains_key(i) || rels.get(i).is_some_and(|r| r.0.iter().any(|m| m.0 >> T == 0 && known(&m.0) || now.contains_key(&(m.0 & ((1 << T) - 1))) && m.0 >> T == 1 || m.0 >> T == 2 && old_rels.contains_key(&(m.0 & ((1 << T) - 1)))))).copied().collect();
@@ -193,15 +200,20 @@ pub fn run(old: &str, osc: &str, out: &str) {
     changed.extend(rels.iter().filter(|(_, r)| r.0.iter().any(|m| moved(&m.0))).map(|(i, _)| *i));
     loop { let more: Vec<u64> = rels.iter().filter(|(i, r)| !changed.contains(i) && r.0.iter().any(|m| m.0 >> T == 2 && changed.contains(&(m.0 & ((1 << T) - 1))))).map(|(i, _)| *i).collect(); if more.is_empty() { break } changed.extend(more); }
     changed.extend(kids.iter().filter(|k| *k >> T == 2).map(|k| k & ((1 << T) - 1)));
+    changed.extend(rels.iter().filter(|(_, r)| r.0.iter().any(|m| lines.contains(&m.0))).map(|(i, _)| *i));
     changed.retain(|i| rels.contains_key(i));
     only.extend(changed.iter().map(|i| 2 << T | i));
-    let node_keys: Vec<u64> = dn.iter().filter(|(_, v)| v.as_ref().is_some_and(|(p, t)| !t.is_empty() && here(*p))).map(|(i, _)| *i).chain(kids.iter().filter(|k| *k >> T == 0).copied()).collect();
+    let node_keys: Vec<u64> = dn.iter().filter(|(_, v)| v.as_ref().is_some_and(|(p, t)| !t.is_empty() && here(*p))).map(|(i, _)| *i).chain(kids.iter().filter(|k| *k >> T == 0).copied())
+        .chain(near.iter().filter(|n| !dn.contains_key(n) && old_tags.contains_key(n)).copied()).collect();
     only.extend(&node_keys);
     // Beside them: what the relations are made of, and the ways that meet the changed ones.
     let mut need: FxHashSet<u64> = FxHashSet::default();
     let mut todo: Vec<u64> = changed.iter().copied().collect(); let mut seen = changed.clone();
     while let Some(i) = todo.pop() { for (m, _) in &rels[&i].0 { let id = m & ((1 << T) - 1); match m >> T { 2 => if rels.contains_key(&id) && seen.insert(id) { todo.push(id) }, _ => { need.insert(*m); } } } }
-    let touch: FxHashSet<u64> = only.iter().filter(|k| *k >> T == 1).flat_map(|k| now[&(k & ((1 << T) - 1))].nodes.iter().copied()).collect();
+    // (And that meet a changed relation's own lines: its ways with no tags.)
+    let own: Vec<u64> = ways(old, &|i, _| !now.contains_key(&i) && need.contains(&(1 << T | i))).into_iter().filter(|(_, w)| bare(w)).flat_map(|(_, w)| w.nodes).collect();
+    let own: Vec<u64> = own.into_iter().chain(now.iter().filter(|(i, w)| need.contains(&(1 << T | **i)) && bare(w)).flat_map(|(_, w)| w.nodes.iter().copied())).collect();
+    let touch: FxHashSet<u64> = own.into_iter().chain(only.iter().filter(|k| *k >> T == 1).flat_map(|k| now[&(k & ((1 << T) - 1))].nodes.iter().copied())).collect();
     for (i, w) in ways(old, &|i, ns| !dw.contains_key(&i) && (need.contains(&(1 << T | i)) || ns.iter().any(|n| touch.contains(n)))) { now.entry(i).or_insert(w); }
     // Where every node is.
     let mut ask: FxHashSet<u64> = dw.keys().filter_map(|i| now.get(i)).flat_map(|w| w.nodes.iter().copied()).filter(|n| !dn.contains_key(n)).collect();
@@ -231,8 +243,11 @@ pub fn run(old: &str, osc: &str, out: &str) {
         let g = match dn.get(n) { Some(v) => v.as_ref().map(|v| v.1.clone()).unwrap_or_default(), None => tags.get(n).cloned().unwrap_or_default() };
         fs.insert(*n, F { key: *n, tags: g, area: false, bx: bx(&[p]), pts: vec![p], nodes: vec![], members: vec![], parents: vec![] });
     }
-    // (Parents: of the changed ones. One not here already: without its members.)
-    for (i, r) in &rels { let k = 2 << T | i; let mut is = false; for (m, _) in &r.0 { if only.contains(m) { if m >> T < 2 { if let Some(f) = fs.get_mut(m) { f.parents.push(k); is = true } } else { is = true } } } if is && !seen.contains(i) { seen.insert(*i); fs.insert(k, F { key: k, tags: r.1.clone(), area: r.2, bx: [0; 4], pts: vec![], nodes: vec![], members: vec![], parents: vec![] }); } }
+    // (Parents: of the changed ones, and of untagged ways, which are theirs to share. One not here already: with those of its members
+    // that are, as a line, which any of an area's ways are.)
+    let line = |g: &Tags, area: bool| if area { g.iter().map(|(k, v)| (k.clone(), if &**k == "type" { Str::from("route") } else { v.clone() })).collect() } else { g.clone() };
+    let plain: FxHashSet<u64> = now.iter().filter(|(_, w)| bare(w)).map(|(i, _)| 1 << T | i).collect();
+    for (i, r) in &rels { let k = 2 << T | i; let mut is = false; for (m, _) in &r.0 { if only.contains(m) { if m >> T < 2 { if let Some(f) = fs.get_mut(m) { f.parents.push(k); is = true } } else { is = true } } else if plain.contains(m) { is = true } } if is && !seen.contains(i) { seen.insert(*i); fs.insert(k, F { key: k, tags: line(&r.1, r.2), area: false, bx: [i64::MAX, i64::MAX, i64::MIN, i64::MIN], pts: vec![], nodes: vec![], members: r.0.clone(), parents: vec![] }); } }
     for i in &seen { let r = &rels[i]; let k = 2 << T | i; let whole = !fs.contains_key(&k); fs.entry(k).or_insert(F { key: k, tags: r.1.clone(), area: r.2, bx: [i64::MAX, i64::MAX, i64::MIN, i64::MIN], pts: vec![], nodes: vec![], members: if whole { r.0.clone() } else { vec![] }, parents: vec![] }); }
     let inside: Vec<u64> = seen.iter().filter(|i| only.contains(&(2 << T | **i))).copied().collect();
     let mut up: FxHashMap<u64, Vec<u64>> = FxHashMap::default();
@@ -240,7 +255,7 @@ pub fn run(old: &str, osc: &str, out: &str) {
     for i in inside { if let Some(ps) = up.get(&(2 << T | i)) { let ps: Vec<u64> = ps.iter().filter(|p| fs.contains_key(p)).copied().collect(); fs.get_mut(&(2 << T | i)).unwrap().parents = ps; } }
     let keys: FxHashSet<u64> = fs.keys().copied().collect();
     // (A cut's: members that aren't here, so its box is at least what it was.)
-    for f in fs.values_mut() { if f.key >> T == 2 && f.members.iter().any(|m| !keys.contains(&m.0)) { if let Some(b) = rels[&(f.key & ((1 << T) - 1))].3 { f.bx = b } } }
+    for f in fs.values_mut() { if f.key >> T == 2 && only.contains(&f.key) && f.members.iter().any(|m| !keys.contains(&m.0)) { if let Some(b) = rels[&(f.key & ((1 << T) - 1))].3 { f.bx = b } } }
     for f in fs.values_mut() { f.members.retain(|m| keys.contains(&m.0)); f.parents.sort(); f.parents.dedup(); }
     // (Relations' boxes: their members', and so on down.)
     for _ in 0..8 { let next: Vec<(u64, [i64; 4])> = fs.values().filter(|f| f.key >> T == 2 && !f.members.is_empty()).map(|f| (f.key, f.members.iter().map(|m| fs[&m.0].bx).filter(|b| b[0] <= b[2]).fold(f.bx, |a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]))).collect(); let mut same = true; for (k, b) in next { let f = fs.get_mut(&k).unwrap(); if f.bx != b { f.bx = b; same = false } } if same { break } }
