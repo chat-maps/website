@@ -45,7 +45,7 @@ onmessage = async ({ data: m }) => {
     try {
       const res = await fetch(new URL("furfle_sql.wasm", import.meta.url));
       if (!res.ok) throw new Error(`furfle_sql.wasm: HTTP ${res.status} (tools/sql-rs/wasm.sh makes it)`);
-      engine = openEngine(await WebAssembly.compileStreaming(res), read, m.build);
+      engine = openEngine(await WebAssembly.compileStreaming(res), read, m.build, m.latest);
     } catch (e) { return void setTimeout(() => { throw e; }); }
     return postMessage({ ready: true });
   }

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A page left open for days reads a planet build that's since been deleted (#1464): its reads
 // start failing, "HTTP 404". When one does, and the site's live build is another by now, the page
-// says so, with a button to reload it.
+// says so, with a button to reload it. With ?latest (#640), the edits' layers are deleted two hours
+// after others replace them: the same is said then.
 import { LIVE_GOBLIN, LIVE_NAMES } from "../shared/live.js";
 
 /** The builds a live.js names, from its text: [the map's data, the name index]. */
@@ -11,11 +12,12 @@ export const buildsOf = (js) => ["LIVE_GOBLIN", "LIVE_NAMES"].map((k) => new Reg
  * What to tell a failed read's error: gone(message). `show` is called, once, if it was a file not
  * there and the site has another live build. (A failure to find out: asked again at the next one,
  * a minute later at the soonest.) mine: the page's own builds. pinned: it was given its build by
- * its address (?goblin=), which reloading wouldn't change.
+ * its address (?goblin=), which reloading wouldn't change; not so of a layer.
  */
 export function goneWatch({ show, fetch = (...a) => globalThis.fetch(...a), mine = [LIVE_GOBLIN, LIVE_NAMES], pinned = false, now = () => Date.now() }) {
   let shown = false, asked = -Infinity;
   return async (message) => {
+    if (!shown && /\.layer: HTTP 404\b/.test(message || "")) { shown = true; return show(); }
     if (shown || pinned || !/\bHTTP 404\b/.test(message || "") || now() - asked < 60_000) return;
     asked = now();
     try {

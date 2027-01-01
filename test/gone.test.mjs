@@ -45,3 +45,12 @@ test("asked again a minute later, not at every failed read", async () => {
   for (const at of [0, 1000, 59_000, 61_000]) { w.at = at; await w.gone("HTTP 404"); }
   assert.equal(w.asked, 2);
 });
+
+test("a layer of the latest edits not there: said, whatever build's live, and however it was given", async () => {
+  for (const message of ["latest/day-20261231b-1.layer: HTTP 404", "goblin: new-20261231b-1.layer: HTTP 404"]) {
+    const w = watch(said(...mine), { pinned: true });
+    await w.gone(message);
+    await w.gone(message);
+    assert.deepEqual([w.shown, w.asked], [1, 0]);
+  }
+});

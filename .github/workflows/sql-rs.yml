@@ -86,10 +86,6 @@ jobs:
           restore-keys: sql-rs-
       - run: cargo build --release --locked
         working-directory: tools/sql-rs
-      - name: With a layer over it (--latest, #640), a build's answers are a full one's
-        run: |
-          tools/goblin/fetch-goblin-rs.sh
-          GOBLIN_RS=$PWD/tools/goblin-rs/target/release/goblin-rs node tools/sql-rs/latest.mjs
       # (The same cut while the live build and what cuts it are the same.)
       - uses: actions/cache@v4
         id: cut
@@ -106,6 +102,10 @@ jobs:
           git worktree add out/before HEAD^1
           node out/before/tools/sql-rs/engine.mjs wait
           node tools/sql-rs/engine.mjs wait || tools/sql-rs/wasm.sh
+      - name: With a layer over it (--latest, and /sql?latest, #640), a build's answers are a full one's
+        run: |
+          tools/goblin/fetch-goblin-rs.sh
+          GOBLIN_RS=$PWD/tools/goblin-rs/target/release/goblin-rs node tools/sql-rs/latest.mjs js/sqlwasm/furfle_sql.wasm
       # (So a change to the name index's format can be compared: names-10, #1152.)
       - name: The cut with the name index of the builder before this
         run: |

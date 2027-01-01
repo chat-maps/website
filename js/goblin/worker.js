@@ -4,7 +4,8 @@
 // js/map/core/data.js sends { id, op, ... } and gets back { id, result }, { id, error }
 // or, while a query runs, { id, progress }. (Many features: some { id, part } before the
 // result, js/shared/pause.js postInParts.)
-//   open {url, bust}  -> { info, extent }
+//   open {url, bust}  -> { info, extent }; with latest (js/shared/latest.js), the build and
+//                        layers that says, not url's
 //   tileCount {bbox}  -> how many tiles the box needs
 //   tileBytes {bbox}  -> how many bytes reading every theme of those tiles takes
 //   queryBytes {bbox, filter} -> how many a query would read (its plan, js/goblin/index.js)
@@ -20,6 +21,7 @@
 
 import "../shared/provenance.js";
 import { openGoblin, shapesAnswer } from "./index.js";
+import { openLatest } from "./latest.js";
 import { hintsOf } from "./themes.js";
 import { filterFor } from "../shared/filters.js";
 import { keepInArea } from "../shared/area.js";
@@ -39,7 +41,7 @@ self.onmessage = async ({ data: m }) => {
   if (m.op === "cancel") return running.get(m.id)?.abort();
   if (m.op === "prefetch") return goblinPromise?.then((g) => g.prefetch(m.bbox), () => {});
   try {
-    if (m.op === "open") goblinPromise ||= openGoblin(m.url, { bust: m.bust, ...(m.columns !== undefined && { columns: m.columns }), ...(m.kinds !== undefined && { kinds: m.kinds }), ...(m.choose !== undefined && { choose: m.choose }) }).catch((err) => { goblinPromise = null; throw err; });
+    if (m.op === "open") goblinPromise ||= (m.latest ? openLatest : openGoblin)(m.latest || m.url, { bust: m.bust, ...(m.columns !== undefined && { columns: m.columns }), ...(m.kinds !== undefined && { kinds: m.kinds }), ...(m.choose !== undefined && { choose: m.choose }) }).catch((err) => { goblinPromise = null; throw err; });
     const goblin = await goblinPromise;
     let result, buffers = [];
     if (m.op === "open") result = { info: goblin.info, extent: goblin.extent };

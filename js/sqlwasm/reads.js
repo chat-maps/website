@@ -13,12 +13,13 @@ const SITE = "https://files.furfle.com/site";
 const NO_NAMES = "names, addresses and crossings need a name index, and this region's cut has none (made with --no-names): make the cut again without --no-names, into the same folder, to add it";
 const mb = (b) => (b < 1048576 ? `${Math.round(b / 1024)} kB` : `${(b / 1048576).toFixed(b < 10485760 ? 1 : 0)} MB`);
 
-let port, ctrl, data, goblin, names, pending = null, sent = 0, rid = 0;
+let port, ctrl, data, goblin, names, latest, pending = null, sent = 0, rid = 0;
 // The query's: a read left from the one before is none of its own.
 let epoch = 0, spent = 0, budget = Infinity, stop = new AbortController();
 
 const urlOf = (file) => {
   if (names === null && file.startsWith("names/")) throw new Error(NO_NAMES);
+  if (file.startsWith("latest/")) return latest.url + file.slice(6);
   return /^(places|boundaries)\//.test(file) ? `${SITE}/${file}` : file.startsWith("names/") ? names + file.slice(5) : `${goblin}/${file}`;
 };
 function spend(n) {
@@ -89,6 +90,7 @@ function ahead() {
   const json = (file) => { const got = get(file, 0, null, none); early.set(file, got); return got.then((r) => JSON.parse(new TextDecoder().decode(r.body))); };
   const start = (file, n) => { const got = get(file, 0, n, none).then(({ body }) => keep(file, 0, body)); got.catch(() => {}); coming.set(file, { n, got }); };
   const whole = (file) => { const got = get(file, 0, null, none); got.catch(() => {}); early.set(file, got); };
+  for (const l of latest?.layers || []) start(`latest/${l.name}.layer`, l.first);
   json("index.json").then((i) => {
     if (i.parts?.file) whole(i.parts.file);
     if (i.region) return;
@@ -190,7 +192,7 @@ function chunk() {
 
 onmessage = async ({ data: m }) => {
   if (m.stop) return stop.abort(new Error("stopped"));
-  ({ port, goblin } = m);
+  ({ port, goblin, latest } = m); // (latest: { url, layers }, js/shared/latest.js)
   names = m.base;
   data = new Uint8Array(m.data);
   ctrl = new Int32Array(m.ctrl);

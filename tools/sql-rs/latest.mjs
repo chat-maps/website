@@ -2,13 +2,14 @@
 // furfle-sql --latest (#640, src/latest.rs): a build with a layer over it answers as a build of all
 // that would, on a few made-up tiles. (goblin-rs: test/goblin.helper.mjs's; FURFLE_SQL, or
 // target/release's: cargo build --release.)
-//   node tools/sql-rs/latest.mjs
+//   node tools/sql-rs/latest.mjs [js/sqlwasm/furfle_sql.wasm]      (and the SQL page's engine, as it reads them)
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { zstdCompressSync } from "node:zlib";
 import { boxOf } from "../../js/goblin/tilesbin.js";
+import { openEngine } from "../../js/sqlwasm/engine.js";
 import { goblinRs, served } from "../../test/goblin.helper.mjs";
 
 const BIN = process.env.FURFLE_SQL || new URL("target/release/furfle-sql", import.meta.url).pathname;
@@ -84,6 +85,12 @@ writeFileSync(`${pub}/latest.json`, JSON.stringify({ build: "planet-1", names: "
 
 const ask = (sql, ...args) => execFileSync(BIN, [...args, "--format", "json", sql], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 const [w, s] = boxes[0].bbox, moved = [...hide].filter((id) => layer.has(id)).slice(0, 3), dead = [...hide].find((id) => !now.has(id));
+// The SQL page's: latest/NAME.layer is read from where latest.json is, the rest of the full build.
+const page = process.argv[2] && openEngine(new WebAssembly.Module(readFileSync(process.argv[2])), (wants) => wants.map(([file, at, n]) => {
+  const b = readFileSync(file.startsWith("latest/") ? `${pub}/${file.slice(7)}` : `${old}/${file}`);
+  return n === null ? b : b.subarray(at, at + n);
+}), "planet-1", JSON.parse(readFileSync(`${pub}/latest.json`, "utf8")));
+const asked = (sql) => { const { columns, rows } = page.query(sql); return rows.map((r) => `${JSON.stringify(Object.fromEntries(columns.map((c, i) => [c, r[i]])))}\n`).join(""); };
 let stale = 0;
 try {
   const all = [
@@ -127,6 +134,7 @@ try {
     assert.equal(ask(sql, "--cut", old, `--latest=${over}`), want, sql);
     assert.equal(ask(sql, "--cut", old, `--latest=${one}`, `--latest=${two}`), want, `two layers: ${sql}`);
     assert.equal(ask(sql, "--cut", old, `--latest=${pub}`), want, `latest.json: ${sql}`);
+    if (page) assert.equal(asked(sql), want, `the page's: ${sql}`);
     stale += ask(sql, "--cut", old) !== want;
   }
   // (Each says something of what's changed, but the last and one of a feature or two.)
@@ -136,7 +144,7 @@ try {
   assert.deepEqual(when(`--latest=${pub}`), { t: "2026-12-31T19:00:00.000Z", r: null });
   assert.ok(!when(`--latest=${over}`).t);
   assert.throws(() => ask("select shared_node_count('w3', 'w6') n", "--cut", old, `--latest=${over}`), /not with --latest yet/);
-  console.log(`${all.length} answers with --latest are a full build's, of one layer and of two; ${stale} aren't without it`);
+  console.log(`${all.length} answers with --latest are a full build's, of one layer and of two${page ? ", and in the SQL page's engine" : ""}; ${stale} aren't without it`);
 } finally {
   built.forEach((x) => x.close());
   for (const d of [pub, none]) rmSync(d, { recursive: true });
