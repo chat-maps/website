@@ -128,6 +128,8 @@ try {
     "select popularity p from pois where name = 'N7' order by popularity desc limit 12",
     "select count(*) n from (select osm from pois where name match 'lion' limit 700)",
     "select count(*) n from pois where popularity > 0",
+    // (By the words' lists alone, where each layer's old/ has only those to take away by: of names, and of other names too.)
+    ...["lion", "red lion", "blue park", "cafe lion 4", "re* lion", "n7", "gone"].flatMap((w) => [`select count(*) from pois where name match '${w}'`, `select count(*) from pois where names match '${w}'`]),
   ];
   for (const sql of all) {
     const want = ask(sql, "--cut", full);
@@ -137,8 +139,8 @@ try {
     if (page) assert.equal(asked(sql), want, `the page's: ${sql}`);
     stale += ask(sql, "--cut", old) !== want;
   }
-  // (Each says something of what's changed, but the last and one of a feature or two.)
-  assert.ok(stale >= all.length - 4, `${stale} of ${all.length} differ without the layer`);
+  // (Each says something of what's changed, but one of popularity, and some of a few features.)
+  assert.ok(stale >= all.length - 6, `${stale} of ${all.length} differ without the layer`);
   // (How recent it is: as latest.json says; not said of a layer by itself.)
   const when = (...args) => JSON.parse(ask("select osm_timestamp t, osm_revision r from meta", "--cut", old, ...args));
   assert.deepEqual(when(`--latest=${pub}`), { t: "2026-12-31T19:00:00.000Z", r: null });

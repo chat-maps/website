@@ -79,8 +79,13 @@ fn put(path: &Path, bytes: &[u8]) -> Res<()> {
 }
 fn all(dir: &Path) -> Vec<PathBuf> { let mut v: Vec<_> = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).collect(); v.sort(); v }
 
+fn wanted(name: &str) -> bool {
+    let Some((_, f)) = name.split_once('/').filter(|(d, _)| *d == "old" || d.starts_with("old.")) else { return true };
+    ["index.json", "tiles.parts.json", "names/index.json"].contains(&f) || f.starts_with("names/words.") || f.starts_with("tagix.")
+}
 /// A layer's folder as one file: how much of it to read first. That's what's small, or read by every query. Not what furfle doesn't read of
-/// a layer: the kinds as JSON (kinds.pieces.bin and kinds.root.bin have them), and what a region's cut is made by.
+/// a layer: the kinds as JSON (kinds.pieces.bin and kinds.root.bin have them), and what a region's cut is made by. And of what it replaces
+/// (old/), only what counts are taken away by: its tag index, and its names' words. (Half of a layer was the rest.)
 pub fn file(dir: &Path, to: &Path) -> Res<u64> {
     let fail = |e: std::io::Error| format!("{}: {e}", to.display());
     let (mut left, mut files) = (vec![dir.to_path_buf()], vec![]);
@@ -89,7 +94,7 @@ pub fn file(dir: &Path, to: &Path) -> Res<u64> {
             if p.is_dir() { left.push(p); continue }
             let (name, len) = (p.strip_prefix(dir).unwrap().to_str().unwrap().replace('\\', "/"), p.metadata().map_err(fail)?.len());
             let last = name.rsplit('/').next().unwrap();
-            if last == "kinds.json" || last.starts_with("kinds.cut.") { continue }
+            if last == "kinds.json" || last.starts_with("kinds.cut.") || !wanted(&name) { continue }
             let first = len <= 8192 || last == "tiles.parts.json" || last == "hide.bin" || last == "index.json" && !name.contains("names/");
             files.push((!first, name, len, p));
         }
@@ -502,6 +507,11 @@ mod tests {
         assert_eq!(again(h(1), &[h(2), h(7)], h(7)), None);
         assert_eq!(again(h(1), &[h(2), h(6)], h(7)), Some((1, h(2))));
         assert_eq!(again(h(1), &[h(2), h(7)], h(8)), Some((0, h(1))));
+    }
+    #[test]
+    fn what_of_a_layer_is_kept() {
+        for f in ["tiles.0.pack", "index.json", "names/names.bin", "old/index.json", "old/tagix.3.bin", "old.2/names/words.post.0.bin", "old.1/names/index.json"] { assert!(wanted(f), "{f}"); }
+        for f in ["old/tiles.0.pack", "old/names/names.bin", "old.1/kinds.0.pack", "old/keycounts.json.zst"] { assert!(!wanted(f), "{f}"); }
     }
     #[test]
     fn a_layer_replaced_stays_a_while() {
