@@ -13,6 +13,7 @@ import { decodeTile } from "./codec.js";
 import { THEMES, PIECE, pieceBit, pieceBits, themesFor } from "./themes.js";
 import { needFromColumns, BIG, decodeBlock } from "./columns.js";
 import { decodeRoot } from "./kindsroot.js";
+import { bucketOf, readSums } from "./kindssums.js";
 import { KINDS_BITS, kindsFor, kindKeysFor, coveredBy, spansKeys } from "./kinds.js";
 import { decodeTiles, decodePiece, pieceBox, blockBox } from "./tilesbin.js";
 import { headOf } from "./heads.js";
@@ -706,7 +707,9 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // (Split, #1512/#1517: the kinds' names, `every` a piece, and where the top refs' first and
     // last names are among them, in order: which pieces a key's names are in.)
     const names = split && { file: split.names, every: Math.max(1, split.every), count, pieces: laid(split.nameLengths), anchors: refs.flatMap((r, i) => [[ends[i][0], r[8][0]], [ends[i][1], r[8][1]]]).sort((x, y) => x[1] - y[1]) };
-    return { files: partsOf(parts, "kinds"), refs, keys, covers, piecesFile, ends, pieces: laid(lengths), names };
+    // (And, version 2, #1549, the summaries by key, all they have: for a filter of no kind's tag.)
+    const sums = split?.version >= 2 && { file: split.sums, pieces: laid([...split.bucketLengths, split.restLength]), parsed: [] };
+    return { files: partsOf(parts, "kinds"), refs, keys, covers, piecesFile, ends, pieces: laid(lengths), names, sums };
   })().catch((err) => { copyDir = null; throw err; }));
   // The theme bits a by-kind query reads from the copy, not the tiles: its own themes'
   // (KINDS_BITS), and each theme it holds some of (covers: buildings, points, roads) for
@@ -766,7 +769,17 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     if (!dir.pieces) return 0;
     const keys = kindKeysFor(filter, dir.keys), split = splitFor(dir, filter, keys);
     if (split) return split.reduce((n, i) => n + (dir.names.pieces[i].got ? 0 : dir.names.pieces[i].length), 0);
+    if (dir.sums && !keys) return sumPieces(dir, filter).reduce((n, i) => n + (dir.sums.pieces[i].got ? 0 : dir.sums.pieces[i].length), 0);
     return pickPieces(dir, within, keys).reduce((n, i) => n + (dir.pieces[i].got ? 0 : dir.pieces[i].length), 0);
+  };
+  // Version 2's summaries (#1549): the keys a filter reads, as mightHave asks, and their
+  // buckets' pieces and the rest's (last).
+  const sumKeys = (filter) => [...new Set(Array.isArray(filter.keys) ? filter.keys.filter((k) => typeof k === "string") : [])];
+  const sumPieces = (dir, filter) => {
+    const keys = Array.isArray(filter.keys) ? sumKeys(filter) : [];
+    if (!keys.length) return [];
+    const n = dir.sums.pieces.length - 1;
+    return [...new Set(keys.map((k) => bucketOf(k, n))), n].sort((a, b) => a - b);
   };
   // Pieces of a file laid out in `pieces` ({ at, length, got }), those of `list` not read yet read
   // now (neighbours, at most GAP apart, in one request, added to `reads`, as `tag`), each's got
@@ -812,6 +825,22 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
         else if (want) for (const j of set) want.add(p * every + j);
       });
       return { files: dir.files, refs: pick.map((i) => dir.refs[i]), want: want && [...want].sort((x, y) => x - y) };
+    }
+    // A filter of no kind's tag, version 2 (#1549): the top refs' summaries, of the keys it reads
+    // and of the rest, from their buckets (none read: a filter of no keys, each may have it).
+    if (dir.sums && !keys) {
+      const list = sumPieces(dir, filter), n = dir.sums.pieces.length - 1;
+      const got = list.length ? await readPieces("kinds sums", dir.sums.file, dir.sums.pieces, list, reads, "ksums", (b) => b) : [];
+      list.forEach((p, k) => { dir.sums.parsed[p] ||= readSums(got[k], p === n); });
+      const rest = list.length && dir.sums.parsed[n], known = new Set(sumKeys(filter));
+      const summary = (i) => {
+        const all = rest && rest.all.get(i);
+        if (!all) return null;
+        const own = {};
+        for (const k of known) { const es = dir.sums.parsed[bucketOf(k, n)]?.get(k)?.get(i); if (es) own[k] = es; }
+        return [all[0], all[1], own, [], rest.entries.get(i) || [], known];
+      };
+      return { files: dir.files, refs: pick.map((i) => { const r = [...dir.refs[i]]; r[3] = summary(i); return r; }), want: undefined };
     }
     const got = await readPieces("kinds pieces", dir.piecesFile, dir.pieces, pick, reads, "kroot", (b) => JSON.parse(new TextDecoder().decode(b)));
     const refs = pick.map((i, k) => { const r = [...dir.refs[i]]; r[3] = got[k][0]; return r; });
@@ -863,7 +892,8 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   const mightHave = (summary, filter) => {
     // (None: a top ref's, where its pieces are split and its summary isn't read, #1517.)
     if (!summary) return true;
-    const [types, themes, own, groups, rest = []] = summary;
+    // (known: of one from kinds.sums.bin, #1549, the keys it has read; of any other, it may.)
+    const [types, themes, own, groups, rest = [], known = null] = summary;
     const keys = new Set(Array.isArray(filter.keys) ? filter.keys.filter((k) => typeof k === "string") : []);
     const entriesOf = (k) => {
       if (Object.hasOwn(own, k)) return own[k];
@@ -874,6 +904,7 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
       const r = needFromColumns(filter, entriesOf, [types, themes], [...keys]);
       if (!r) return true;
       if (!r.missing) return r.need !== 0;
+      if (known && r.missing.some((k) => !known.has(k))) return true;
       for (const k of r.missing) keys.add(k);
     }
   };

@@ -21,6 +21,8 @@ struct Said {
     /// What it has of the other themes: a key ("railway"), or all of one's values but some ("highway!residential").
     #[serde(default)]
     covers: HashMap<String, Vec<String>>,
+    /// Its top refs' pieces' file: none since #1549 (the split has it all).
+    #[serde(default)]
     file: String,
     ends: Vec<(String, String)>,
     #[serde(default)]
@@ -43,12 +45,19 @@ struct SplitSaid {
     names: String,
     sums: String,
     every: u64,
+    /// Its summaries' (kindssplit.mjs): 2, each entry whole (#1549); 1, its value alone.
+    #[serde(default = "one")]
+    version: u64,
+}
+fn one() -> u64 {
+    1
 }
 /// The split's pieces: where each is, and which names are where.
 struct Split {
     names: String,
     sums: String,
     every: u64,
+    version: u64,
     name_at: Vec<(u64, u64)>,
     bucket_at: Vec<(u64, u64)>,
     rest_at: (u64, u64),
@@ -152,7 +161,7 @@ impl Root {
                 let mut anchors: Vec<(String, u64)> = said.ends.iter().zip(&refs).flat_map(|((x, y), r)| { let (lo, hi) = r.names.unwrap_or_default(); [(x.clone(), lo), (y.clone(), hi)] }).collect();
                 anchors.sort_unstable_by_key(|a| a.1);
                 anchors.dedup();
-                Some(Split { names: s.names.clone(), sums: s.sums.clone(), every: s.every.max(1), name_at, bucket_at, rest_at: (b, n), anchors })
+                Some(Split { names: s.names.clone(), sums: s.sums.clone(), every: s.every.max(1), version: s.version, name_at, bucket_at, rest_at: (b, n), anchors })
             }
         };
         Ok(Root { said, starts, refs, pieces, parsed: Default::default(), split, names: Default::default(), sums: Default::default() })
@@ -259,7 +268,7 @@ impl Root {
         let got = read(&want)?;
         let text = |b: &[u8], f: &str| String::from_utf8(b.to_vec()).map_err(|e| format!("{f}: {e}"));
         let parsed_names = names.iter().zip(&got).map(|(&i, b)| Ok((i, std::sync::Arc::new(text(b, &s.names)?.split('\n').map(String::from).collect::<Vec<_>>())))).collect::<Res<Vec<_>>>()?;
-        let parsed_sums = sums.iter().zip(&got[names.len()..]).map(|(&i, b)| Ok((i, std::sync::Arc::new(sums_of(b, i == REST).map_err(|e| format!("{}: {e}", s.sums))?)))).collect::<Res<Vec<_>>>()?;
+        let parsed_sums = sums.iter().zip(&got[names.len()..]).map(|(&i, b)| Ok((i, std::sync::Arc::new(sums_of(b, i == REST, s.version).map_err(|e| format!("{}: {e}", s.sums))?)))).collect::<Res<Vec<_>>>()?;
         let (mut n, mut m) = (self.names.lock().unwrap(), self.sums.lock().unwrap());
         n.extend(parsed_names);
         m.extend(parsed_sums);
@@ -284,14 +293,36 @@ fn bucket_of(key: &str, n: usize) -> usize {
     (h as usize) % n.max(1)
 }
 /// A piece of the split's summaries (kindssplit.mjs): a bucket's, by key, or the rest's (its key "").
-fn sums_of(raw: &[u8], rest: bool) -> Res<HashMap<String, Has>> {
+/// (Version 2, #1549: each entry whole, its value (0: none, 1: some value not named, else the
+/// value's place from 2), types, themes and which "if not"s it has, and them; of these, the
+/// values alone. The rest's, then each ref's types and themes: not read here.)
+fn sums_of(raw: &[u8], rest: bool, version: u64) -> Res<HashMap<String, Has>> {
     let mut r = Bin(raw);
     let list = |r: &mut Bin| -> Res<Has> {
         let values = (0..r.u()?).map(|_| r.str().map(String::from)).collect::<Res<Vec<_>>>()?;
         let (mut out, mut last) = (Has::new(), 0u64);
+        let value = |k: u64, from: u64| -> Res<String> { Ok(values.get((k - from) as usize).ok_or("a value past the piece's")?.clone()) };
         for _ in 0..r.u()? {
             last += r.u()?;
-            let vs = (0..r.u()?).map(|_| Ok(match r.u()? { 0 => None, k => Some(values.get(k as usize - 1).ok_or("a value past the piece's")?.clone()) })).collect::<Res<Vec<_>>>()?;
+            let mut vs = Vec::new();
+            for _ in 0..r.u()? {
+                let k = r.u()?;
+                if version >= 2 {
+                    let (_, _, f) = (r.u()?, r.u()?, r.u()?);
+                    for bit in [1, 2] {
+                        if f & bit != 0 {
+                            r.u()?;
+                        }
+                    }
+                    match k {
+                        0 => {}
+                        1 => vs.push(None),
+                        k => vs.push(Some(value(k, 2)?)),
+                    }
+                } else {
+                    vs.push(match k { 0 => None, k => Some(value(k, 1)?) });
+                }
+            }
             out.insert(last as u32, vs);
         }
         Ok(out)
@@ -531,6 +562,21 @@ fn summed(summary: &Value, tags: &[Tag]) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_bucket_of_version_2_reads_as_version_1s_values() {
+        // (kindssplit.mjs: "shop", values ["bakery"], top ref 3: no value, some value not
+        // named (one "if not"), and bakery (both).)
+        let mut b = vec![1, 4];
+        b.extend(b"shop");
+        b.extend([1, 6]);
+        b.extend(b"bakery");
+        b.extend([1, 3, 3, 0, 1, 1, 0, 1, 1, 1, 1, 5, 2, 1, 1, 3, 5, 6]);
+        let got = super::sums_of(&b, false, 2).unwrap();
+        assert_eq!(got["shop"][&3], vec![None, Some("bakery".to_string())]);
+        // (The rest's: its list, then each ref's types and themes, not read.)
+        let got = super::sums_of(&[0, 1, 0, 1, 0, 7, 3, 0, 1, 0, 7, 3], true, 2).unwrap();
+        assert_eq!(got[""][&0], Vec::<Option<String>>::new());
+    }
     #[test]
     fn a_keys_bucket_as_kindssplit_has_it() {
         // (tools/goblin/kindssplit.mjs bucketOf's, for the same.)
