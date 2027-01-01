@@ -1,0 +1,37 @@
+# Whether the latest edits (#640: what ?latest and furfle --latest read, at patches.furfle.com) are
+# being kept up to date. A timer on Colin's laptop does that, every 5 minutes, and says nothing when it
+# can't: so this fails, and GitHub sends an email, if they're over an hour old or a layer isn't there.
+# On that laptop: journalctl --user -u furfle-latest -n 50
+name: Latest edits
+
+on:
+  schedule:
+    - cron: "23 13 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  recent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Under an hour old, and all there
+        env:
+          AT: https://patches.furfle.com
+          MINUTES: 60
+        run: |
+          set -euo pipefail
+          get() { curl -fsSL --retry 3 --retry-all-errors --max-time 30 "$@"; }
+          said=$(get "$AT/latest.json") || { echo "::error::$AT/latest.json can't be read"; exit 1; }
+          to=$(jq -er .to <<< "$said")
+          old=$(( ($(date +%s) - $(date -d "$to" +%s)) / 60 ))
+          echo "Up to $to, $old minutes ago, over $(jq -er .build <<< "$said")"
+          for name in $(jq -er '.layers[].name' <<< "$said"); do
+            get -I -o /dev/null "$AT/$name.layer" || { echo "::error::$name.layer isn't there"; exit 1; }
+            echo "$name.layer is there"
+          done
+          if [ "$old" -gt "$MINUTES" ]; then
+            echo "::error::The latest edits are $old minutes old. Is the laptop on, and its furfle-latest timer running?"
+            exit 1
+          fi
