@@ -866,10 +866,11 @@ impl Place {
         };
         let more = !parts.points.is_empty() || !parts.lines.is_empty();
         let inside = match &shape {
-            // (A shape's areas together, even-odd; a collection's each its own.)
+            // (Each polygon even-odd, its holes; in any of them is in it, where they overlap too:
+            // collect()'s of several rows' (#1532). A collection's each its own.)
             Shape::Polygon(r) => vec![Outline::new(r)],
-            Shape::Polygons(ps) => vec![Outline::new(&ps.concat())],
-            Shape::Many(gs) => gs.iter().filter_map(|g| match g { Shape::Polygon(r) => Some(Outline::new(r)), Shape::Polygons(ps) => Some(Outline::new(&ps.concat())), _ => None }).collect(),
+            Shape::Polygons(ps) => vec![Outline::of(ps)],
+            Shape::Many(gs) => gs.iter().filter_map(|g| match g { Shape::Polygon(r) => Some(Outline::new(r)), Shape::Polygons(ps) => Some(Outline::of(ps)), _ => None }).collect(),
             _ => Vec::new(),
         };
         let label = match circle {
@@ -1155,7 +1156,7 @@ mod tests {
         let holed = Shape::Polygon(vec![sq(0.0, 0.0, 1.0), sq(0.3, 0.3, 0.4)]);
         let places = [
             holed.clone(),
-            // (Two that overlap: a point in both is in it; within() has it as in neither.)
+            // (Two that overlap: a point in both is in it, as within() has it (#1532).)
             Shape::Polygons(vec![vec![sq(0.0, 0.0, 0.6)], vec![sq(0.3, 0.3, 0.6)]]),
             Shape::Line(vec![[0.0, 0.0], [0.5, 0.9], [1.0, 0.2]]),
             Shape::Points(vec![[0.2, 0.2], [0.7, 0.6]]),
