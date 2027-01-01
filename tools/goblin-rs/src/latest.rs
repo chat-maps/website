@@ -53,7 +53,9 @@ struct At {
     /// The layers of whole hours, as published: their build, and each and up to when.
     #[serde(default)]
     made: Option<(String, Vec<(Piece, Layer)>)>,
-    /// The layers uploaded, and up to when the latest.json is that was.
+    /// Where it's uploaded to; the layers there, and up to when the latest.json there is.
+    #[serde(default)]
+    place: String,
     #[serde(default)]
     sent: Vec<String>,
     #[serde(default)]
@@ -329,6 +331,8 @@ impl Job {
     /// What's in OUT and not where it's uploaded to: the layers, then latest.json, so that it never says one that isn't there; and then those
     /// it hasn't said for KEEP, deleted there.
     fn upload(&mut self, to: &str) -> Res<()> {
+        // (Another place than the last run's: nothing's there yet.)
+        if self.at.place != to { (self.at.place, self.at.sent, self.at.said, self.at.gone) = (to.into(), vec![], None, Default::default()); }
         #[derive(Deserialize)] struct Its { to: String, layers: Vec<Layer> }
         let its: Its = serde_json::from_slice(&std::fs::read(self.out.join("latest.json")).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
         if self.at.said.as_ref() == Some(&its.to) { return Ok(()) }
