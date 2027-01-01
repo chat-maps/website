@@ -77,7 +77,8 @@
     <id>https://www.furfle.com/blog/goblin-mode</id>
     <updated>2026-12-15T00:00:00Z</updated>
     <summary>GOB files are perfect. A little too perfect.</summary>
-    <content type="html">&lt;p&gt;I prototyped Chat Maps using GeoDesk&amp;#39;s awesome GOB format. A planet GOB file is basically full-fidelity OSM-in-a-box, queryable by spatial bbox. Slap an &lt;a href=&quot;https://openfreemap.org/&quot;&gt;OpenFreeMap&lt;/a&gt; basemap underneath it, and you&amp;#39;ve got a flexible mapping app.&lt;/p&gt;
+    <content type="html">&lt;p&gt;&lt;em&gt;Revised Jan 1, 2027: This fever dream experiment of augmenting a database with information for the basemap was ultimately too insane, and is no longer what I do in production.&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;I prototyped Furfle Maps using GeoDesk&amp;#39;s awesome GOB format. A planet GOB file is basically full-fidelity OSM-in-a-box, queryable by spatial bbox. Slap an &lt;a href=&quot;https://openfreemap.org/&quot;&gt;OpenFreeMap&lt;/a&gt; basemap underneath it, and you&amp;#39;ve got a flexible mapping app.&lt;/p&gt;
 &lt;p&gt;It worked, which is super cool.&lt;/p&gt;
 &lt;p&gt;And yet, to be human is to be unhappy with your lot in life.&lt;/p&gt;
 &lt;p&gt;Specifically:&lt;/p&gt;
@@ -132,14 +133,14 @@
 &lt;p&gt;In Goblin mode, it ends up looking like this:&lt;/p&gt;
 &lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/goblin-buildings-stored.84a62e3e45.webp&quot; alt=&quot;Uptown Waterloo with each building coloured by how the goblin sidecar stores it. Blue buildings are stored as a point inside them and drawn from the basemap's outline. Orange ones, labelled with their names (CIBC, BMO, The Waterloo Hotel, Empress of India and others), are buildings that are also places, and ship their own shape. Charts: 94.7% of buildings are points at 3.8 bytes each; 5.3% keep their own shape at 29.3 bytes each.&quot; width=&quot;1812&quot; height=&quot;1128&quot;&gt;&lt;small class=&quot;credit&quot;&gt;Data © &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt; contributors&lt;/small&gt;&lt;/figure&gt;
 &lt;h3 id=&quot;thematic-layers&quot;&gt;Thematic layers&lt;/h3&gt;
-&lt;p&gt;Chat Maps is about building thematic maps. Unsurprisingly, its use of OSM data lends itself well to slicing up the OSM data by theme. If you&amp;#39;re mapping parks, for example, you shouldn&amp;#39;t have to pay to download house outlines.&lt;/p&gt;
+&lt;p&gt;Furfle Maps is about building thematic maps. Unsurprisingly, its use of OSM data lends itself well to slicing up the OSM data by theme. If you&amp;#39;re mapping parks, for example, you shouldn&amp;#39;t have to pay to download house outlines.&lt;/p&gt;
 &lt;p&gt;The goblin sidecar is actually a small convoy of sidecars:&lt;/p&gt;
 &lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/goblin-sidecars-planet.ead3cacc5f.webp&quot; alt=&quot;The planet: the goblin sidecars are 18.6 GB, 25.5% of the 72.8 GB GOB, drawn on the same scale. Zoomed in, by sidecar: roads (roads and rails) 4.34 GB, 23%; land (land and water) 4.27 GB, 23%; buildings (other buildings) 2.80 GB, 15%; poi (places, and buildings that are places) 2.76 GB, 15%; routes (route relations and boundaries) 2.46 GB, 13%; addresses (only address tags) 0.52 GB, 3%; points (unnamed nodes) 0.46 GB, 2%; shared tile indexes and way names 0.95 GB, 5%.&quot; width=&quot;1680&quot; height=&quot;852&quot;&gt;&lt;/figure&gt;
 &lt;p&gt;Compared to the GOB we started with, the sidecars are much smaller. For queries that can be satisfied with only a single sidecar, the working set is even smaller.&lt;/p&gt;
 &lt;p&gt;A small confession: the land and water sidecar is cheating. I made the executive decision to drop geometry for woods, wetlands and streams in many cases. These exist mostly as dots until you zoom in to z14. They can be found by tag queries and we&amp;#39;ve precomputed rough areas and lengths, but complex geometric operations at runtime on them aren&amp;#39;t available.&lt;/p&gt;
 &lt;h2 id=&quot;challenges&quot;&gt;Challenges&lt;/h2&gt;
 &lt;h3 id=&quot;what-s-in-the-basemap&quot;&gt;What&amp;#39;s in the basemap&lt;/h3&gt;
-&lt;p&gt;Since Chat Maps now relies on the basemap not only as background imagery but also for correctness, we need to understand its contents more deeply.&lt;/p&gt;
+&lt;p&gt;Since Furfle Maps now relies on the basemap not only as background imagery but also for correctness, we need to understand its contents more deeply.&lt;/p&gt;
 &lt;p&gt;For example, we need to know what OSM IDs it contains, because not every OSM object makes it into a given tileset&amp;#39;s schema.&lt;/p&gt;
 &lt;p&gt;Both OpenFreeMap and Protomaps encode OSM IDs in their corresponding features:&lt;/p&gt;
 &lt;table&gt;
@@ -193,7 +194,7 @@
 &lt;p&gt;If we squint, this looks like the GOB vs Goblin pattern again! We can get full-fidelity precise answers for a cost; or we can YOLO an approximation for almost free.&lt;/p&gt;
 &lt;p&gt;Well, you know which one we picked, right?&lt;/p&gt;
 &lt;h3 id=&quot;how-fresh-is-the-basemap&quot;&gt;How fresh is the basemap&lt;/h3&gt;
-&lt;p&gt;Chat Maps is a hobby project. As a result, I&amp;#39;m limited on how much $ I want to spend on it. Free would be great. A few bucks a month is ok. $20/month is an extravagance that starts to cut into the avocado toast budget.&lt;/p&gt;
+&lt;p&gt;Furfle Maps is a hobby project. As a result, I&amp;#39;m limited on how much $ I want to spend on it. Free would be great. A few bucks a month is ok. $20/month is an extravagance that starts to cut into the avocado toast budget.&lt;/p&gt;
 &lt;p&gt;Once the basemap forms a core part of the service, then we start to worry about how fresh it is. (Of course, if we were &lt;em&gt;particularly&lt;/em&gt; clever, we could note how stale it was, and ship a sidecar capable of patching the basemap itself to bring it up to date. For now, that&amp;#39;s not on the table.)&lt;/p&gt;
 &lt;p&gt;At a high level, we have two options: use a version hosted by someone else or host our own.&lt;/p&gt;
 &lt;h4&gt;Hosted by someone else&lt;/h4&gt;
