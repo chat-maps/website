@@ -31,9 +31,10 @@ const USAGE: &str = "usage: furfle cut PLACE [FOLDER]
   PLACE       its name (\"Ontario\"), its OSM relation (r68841), its Wikidata item (Q1904),
               or a box: west,south,east,north
   FOLDER      where to put it (the place's name, if left out; a box needs one)
-  --no-names  without its name index: smaller and sooner, with no search by name
-  --build B   a build other than the live one: its name, or its URL (and --names, its name index's)
-Stopped part way, run it again: it goes on from where it was.";
+  --no-names  without its name index: smaller and faster to cut, but can only be searched spatially or by id";
+/// After all of --help: for who works on the data, not who uses it.
+const DEVELOPMENT: &str = "Development environment variables:
+  FURFLE_BUILD=planet-20261231a  read that build, and its names, not the live ones";
 
 /// Where a cut is of: a box, or a place's outline and its parts' boxes.
 pub struct Region {
@@ -209,22 +210,17 @@ struct Options {
     place: String,
     folder: Option<PathBuf>,
     names: bool,
-    build: Option<String>,
-    names_at: Option<String>,
 }
 
-pub fn command(mut args: impl Iterator<Item = String>) -> Res<()> {
-    let (mut o, mut plain) = (Options { place: String::new(), folder: None, names: true, build: None, names_at: None }, Vec::new());
-    while let Some(a) = args.next() {
-        let mut value = || args.next().ok_or_else(|| format!("{a}: of what?"));
+pub fn command(args: impl Iterator<Item = String>) -> Res<()> {
+    let (mut o, mut plain) = (Options { place: String::new(), folder: None, names: true }, Vec::new());
+    for a in args {
         match a.as_str() {
             "--help" | "-h" => {
-                println!("{USAGE}");
+                println!("{USAGE}\n\n{DEVELOPMENT}");
                 return Ok(());
             }
             "--no-names" => o.names = false,
-            "--build" => o.build = Some(value()?),
-            "--names" => o.names_at = Some(value()?),
             _ if a.starts_with("--") => return Err(format!("{a}?\n{USAGE}")),
             _ => plain.push(a),
         }
@@ -304,14 +300,9 @@ fn tag_index(to: &Folder, index: &Value, tiles: &[TileAt], parts: &[u64]) -> Res
 
 fn cut(o: Options) -> Res<()> {
     let began = Instant::now();
-    let (goblin, names) = match (o.build, o.names_at) {
-        (Some(b), Some(n)) => (b, n),
-        (Some(b), None) if !o.names => (b.clone(), b),
-        // (planet-20261219's is planet-names-20261219.)
-        (Some(b), None) => { let (a, z) = b.rsplit_once('-').ok_or("--build: and its --names?")?; (b.clone(), format!("{a}-names-{z}")) }
-        (None, n) => { let live = Live::open(0, 0, None)?; let [g, live_names] = live.builds().clone(); (g, n.unwrap_or(live_names)) }
-    };
-    let url = |b: String| if b.starts_with("http://") || b.starts_with("https://") { b.trim_end_matches('/').to_string() } else { format!("{}/goblin/{b}", site()) };
+    // (The live build, or FURFLE_BUILD's.)
+    let [goblin, names] = Live::open(0, 0, None)?.builds().clone();
+    let url = |b: String| format!("{}/goblin/{b}", site());
     let net = Net::new(url(goblin), url(names))?;
 
     // Where: a box, or a place's outline.

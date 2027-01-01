@@ -86,7 +86,7 @@ export async function cutter(out, { names = null, places = [], outline = null, a
   return {
     asked, site,
     async cut(where, folder, ...options) {
-      const { stdout, stderr } = await promisify(execFile)(furfle(), ["cut", String(where), folder, "--build", "planet-1", ...options], { env: { ...process.env, FURFLE_SITE: site, NO_PROXY: "127.0.0.1", no_proxy: "127.0.0.1" } });
+      const { stdout, stderr } = await promisify(execFile)(furfle(), ["cut", String(where), folder, ...options], { env: { ...process.env, FURFLE_BUILD: "planet-1", FURFLE_SITE: site, NO_PROXY: "127.0.0.1", no_proxy: "127.0.0.1" } });
       return { said: stdout, notes: stderr };
     },
     close() { server.closeAllConnections(); server.close(); },

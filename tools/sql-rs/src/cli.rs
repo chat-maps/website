@@ -11,14 +11,17 @@ use std::io::{IsTerminal, Read, Write};
 
 const USAGE: &str = "[options] \"select …\"     (or - : the query from stdin; or none: a prompt)
   --cut DIR             a region's cut on disk, not the live planet
-  --latest              with what's changed since that data: up to a few minutes ago, but for routes, borders and long rivers (experimental)
-  --latest=DIR          the same, from a folder of goblin-rs latest's, or its URL; or a layer's folder, and again for one over that
+  --latest              use the minutely update changelog
   --format table|extended|csv|tsv|json|geojson
                         (table on a terminal, else csv; extended: a line a column; json: an object a line)
   --param name=value    a value for :name (again for each)
   --budget MB           the most to read from the network (5)
-  --cache MB            the most to keep on disk between runs (1024; 0: nothing kept)
-FURFLE_BUILD=planet-20261231a reads that build, and its names, not the live ones (#1466).";
+  --cache MB            the most to keep on disk between runs (1024; 0: nothing kept)";
+/// After all of --help: for who works on the data, not who uses it (#1466, #640).
+const DEVELOPMENT: &str = "Development environment variables:
+  FURFLE_BUILD=planet-20261231a  read that build, and its names, not the live ones
+  FURFLE_LATEST=DIR              where --latest reads from: a folder of goblin-rs latest's, or its URL;
+                                 or a layer's folder, or several, each over the one before: DIR,DIR";
 
 /// A parameter's value (js/sqlpage/params.js valueOf): none, null; 12 or -1.5, a number; else text.
 fn value_of(s: &str) -> Value {
@@ -74,7 +77,7 @@ fn a_thread_a_core() {
 pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
     let usage = || format!("usage: {name} {USAGE}");
     let (mut budget, mut keep) = (5.0, 1024.0);
-    let (mut cut, mut latest, mut format, mut params, mut sql) = (None, Vec::new(), None, Vec::new(), None);
+    let (mut cut, mut latest, mut format, mut params, mut sql) = (None, false, None, Vec::new(), None);
     let mut args = args;
     while let Some(a) = args.next() {
         let (flag, had) = match a.split_once('=') {
@@ -84,11 +87,11 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
         let mut value = || had.clone().or_else(|| args.next()).ok_or(format!("{flag}: a value"));
         match flag.as_str() {
             "--help" | "-h" => {
-                return print(&format!("{}\n{}", usage(), about::help()));
+                return print(&format!("{}\n{}\n{DEVELOPMENT}\n", usage(), about::help()));
             }
             "--cut" => cut = Some(value()?),
-            // (Its value only after a "=": a query may follow it.)
-            "--latest" => latest.push(had.clone().unwrap_or_else(|| crate::live::LATEST.into())),
+            "--latest" if had.is_some() => return Err("--latest takes no value: FURFLE_LATEST says where it reads from".into()),
+            "--latest" => latest = true,
             "--format" => format = Some(value()?),
             "--budget" => budget = value()?.parse().ok().filter(|n: &f64| *n > 0.0).ok_or("--budget: a number of MB")?,
             "--cache" => keep = value()?.parse().ok().filter(|n: &f64| *n >= 0.0).ok_or("--cache: a number of MB")?,
@@ -117,6 +120,11 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
     let format = format.map(|f| Format::of(&f)).transpose()?;
     a_thread_a_core();
     let t = Instant::now();
+    let latest: Vec<String> = match std::env::var("FURFLE_LATEST").ok().filter(|v| !v.is_empty()) {
+        _ if !latest => Vec::new(),
+        Some(v) => v.split(',').map(|d| d.trim().to_string()).collect(),
+        None => vec![crate::live::LATEST.into()],
+    };
     // (latest.json: which build they're over, and them. Else each is a layer.)
     let (mut layers, mut over, mut to) = (Vec::new(), None, None);
     for dir in &latest {

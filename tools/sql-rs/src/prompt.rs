@@ -80,7 +80,9 @@ pub fn run(mut s: Session, history: Option<PathBuf>) -> Res<()> {
         }
         stop.interrupt();
     }).map_err(|e| e.to_string())?;
-    eprintln!("A query, ended with ; or .help for what there is");
+    // (As psql does. The version: furfle's, of its User-Agent.)
+    let version = crate::live::AGENT.get().and_then(|a| a.split_once(' ')).map(|a| a.1);
+    eprintln!("{}\n\nType \".help\" for help", version.map_or("furfle-sql".into(), |v| format!("furfle ({v})")));
     loop {
         let sql = match ed.readline("sql> ") {
             Ok(l) => l,

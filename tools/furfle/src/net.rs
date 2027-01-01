@@ -203,7 +203,7 @@ impl Folder {
         let mine = |of: &Value, id: &Value| of.as_str() == Some(&net.base) && id == guid;
         let named = |url: &str| url.rsplit('/').next().unwrap_or(url).to_string();
         let other = |of: &Value| match of.as_str() {
-            Some(of) if of != net.base => format!("{} has a cut of {}, and this is {}: remove it, cut to another folder, or go on with that one (--build {})", out.display(), named(of), named(&net.base), if of.starts_with(&site()) { named(of) } else { of.into() }),
+            Some(of) if of != net.base => format!("{} has a cut of {}, and this is {}: remove it, cut to another folder, or go on with that one (FURFLE_BUILD={})", out.display(), named(of), named(&net.base), named(of)),
             _ => format!("{} has a cut of another build: remove it, or cut to another folder", out.display()),
         };
         if said.is_empty() {

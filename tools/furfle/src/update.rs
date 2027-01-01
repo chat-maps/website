@@ -8,7 +8,7 @@ use std::path::Path;
 use std::time::Duration;
 
 const RELEASE: &str = "https://github.com/furflehq/website/releases/download/furfle";
-const USAGE: &str = "usage: furfle update     this furfle, replaced by the newest one, if it isn't that";
+const USAGE: &str = "usage: furfle update     updates the furfle binary in-place to the latest version, if one exists";
 
 /// The release's name of this platform's build: furfle-linux-x86_64, furfle-macos-arm64, …
 fn asset() -> Res<String> {
