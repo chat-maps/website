@@ -20,7 +20,7 @@ Next question: how far is it from Oak Openings to the start of the transit netwo
 
 Google Maps falls down here -- you can't enable the Transit layer at the same time as the Cycling layer.
 
-Chat Maps makes this straightforward, though! Here's Lucas County, with transit routes mapped (excluding Amtrak), bike lanes shown, and Oak Openings pinned for reference:
+Furfle Maps makes this straightforward, though! Here's Lucas County, with transit routes mapped (excluding Amtrak), bike lanes shown, and Oak Openings pinned for reference:
 
 ![A map of Lucas County with transit and bike lanes drawn](https://files.furfle.com/site/blog/lucas-county-transit-bike-map.67a39a6211.webp "osm")
 

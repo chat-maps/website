@@ -31,4 +31,4 @@ The Google Map also has its drawbacks:
 - I don't care about the hospital, Esquimalt Rec Centre, or Abkhazi Gardens!
 - I *really* don't care about Abbeymore Manor Bed & Breakfast Inn. I assume they pay Google, and so I am forced to see them.
 
-I'd love it if Chat Maps could simplify building this kind of map, and make it easy to keep it up-to-date.
+I'd love it if Furfle Maps could simplify building this kind of map, and make it easy to keep it up-to-date.

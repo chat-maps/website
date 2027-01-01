@@ -5,11 +5,11 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Choosing what to map · Furfle</title>
-  <meta name="description" content="How Chat Maps helps you pick the extents of your map." />
+  <meta name="description" content="How Furfle Maps helps you pick the extents of your map." />
   <meta property="og:type" content="article" />
   <meta property="og:site_name" content="Furfle" />
   <meta property="og:title" content="Choosing what to map" />
-  <meta property="og:description" content="How Chat Maps helps you pick the extents of your map." />
+  <meta property="og:description" content="How Furfle Maps helps you pick the extents of your map." />
   <meta property="og:url" content="https://www.furfle.com/blog/choosing-what-to-map" />
   <meta property="og:image" content="https://files.furfle.com/site/blog/kitchener-parks.23e9c5456e.webp" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -25,9 +25,9 @@
 <article>
 <h1>Choosing what to map</h1>
 <p class="date"><time datetime="2026-12-09">2026-12-09</time></p>
-<p>The first step in making a map is defining the area of interest. Chat Maps&#39; goal is to make it easy to tweak the area of interest - just say the first thing that comes to mind, and it&#39;ll guide you to a reasonable choice.</p>
-<p>It matters because Chat Maps is built on <a href="https://docs.geodesk.com/why-geodesk">GeoDesk&#39;s GOB files</a>. These are heavyweight, as they&#39;re essentially raw OSM data with no filtering. Your experience as an author will be best if we err on the side of picking a small area, but make it easy to adjust.</p>
-<p>Chat Maps enables that in a few different ways.</p>
+<p>The first step in making a map is defining the area of interest. Furfle Maps&#39; goal is to make it easy to tweak the area of interest - just say the first thing that comes to mind, and it&#39;ll guide you to a reasonable choice.</p>
+<p>It matters because Furfle Maps is built on <a href="https://docs.geodesk.com/why-geodesk">GeoDesk&#39;s GOB files</a>. These are heavyweight, as they&#39;re essentially raw OSM data with no filtering. Your experience as an author will be best if we err on the side of picking a small area, but make it easy to adjust.</p>
+<p>Furfle Maps enables that in a few different ways.</p>
 <h2 id="basic-usage-map-a-medium-sized-city">Basic usage: map a medium-sized city</h2>
 <p><code>parks in kitchener</code> just plops Kitchener into frame and shows you parks. There&#39;s no performance issue.</p>
 <figure><img src="https://files.furfle.com/site/blog/kitchener-parks.23e9c5456e.webp" alt="Selection_956.png" width="879" height="935"><small class="credit"><a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></small></figure>
@@ -40,7 +40,7 @@
 <p>If you accept the suggestion, your map extent increases, resulting in a correct system map:</p>
 <figure><img src="https://files.furfle.com/site/blog/waterloo-region-transit.7a29dd6490.webp" alt="Selection_958.png" width="593" height="414"><small class="credit"><a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></small></figure>
 <h2 id="large-cities">Large cities</h2>
-<p>Some cities are just sprawling metropolises. When you try to map them, Chat Maps will let you...but first it&#39;ll confirm that&#39;s what you really want, as it does in the case of Toronto:</p>
+<p>Some cities are just sprawling metropolises. When you try to map them, Furfle Maps will let you...but first it&#39;ll confirm that&#39;s what you really want, as it does in the case of Toronto:</p>
 <figure><img src="https://files.furfle.com/site/blog/toronto-prompt.91194e8f33.webp" alt="Selection_961.png" width="318" height="268"></figure>
 <p>Hovering the buttons shows previews to communicate the granularity being proposed.</p>
 <p>For example, if you were to click &quot;5 districts and the rest&quot;, you&#39;d see, roughly, the pre-amalgamation cities, and could pick which to include or exclude:</p>
@@ -55,9 +55,9 @@
 <p>Sometimes, the city has an administrative boundary in OSM that is suitably named -- <code>Downtown</code>, <code>Central Business District</code>, <code>Centre-ville</code> and so on.</p>
 <p><code>downtown victoria</code>, for example, is <a href="https://www.openstreetmap.org/relation/3431131#map=14/48.42473/-123.36232&amp;layers=Y">relation 3431131</a>, so it shows:</p>
 <figure><img src="https://files.furfle.com/site/blog/downtown-victoria.e0b4fbb5bb.webp" alt="Selection_968.png" width="709" height="565"><small class="credit"><a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></small></figure>
-<p>Chicago lacks a clearly labeled downtown, so Chat Maps takes a guess by gluing together some candidate districts based on heuristics. You can adjust its proposal before starting to map, as you might want to do here -- the Loop alone is likely what most people would want:</p>
+<p>Chicago lacks a clearly labeled downtown, so Furfle Maps takes a guess by gluing together some candidate districts based on heuristics. You can adjust its proposal before starting to map, as you might want to do here -- the Loop alone is likely what most people would want:</p>
 <figure><img src="https://files.furfle.com/site/blog/downtown-chicago.3dcff9d530.webp" alt="Selection_969.png" width="1113" height="867"><small class="credit"><a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></small></figure>
-<p>And Seattle, tech utopia that it is, doesn&#39;t have any neighbourhood relations mapped as polygons in OSM. So Chat Maps just takes a stab at a circle around the centre of Seattle, with options to adjust it to be larger or smaller:</p>
+<p>And Seattle, tech utopia that it is, doesn&#39;t have any neighbourhood relations mapped as polygons in OSM. So Furfle Maps just takes a stab at a circle around the centre of Seattle, with options to adjust it to be larger or smaller:</p>
 <figure><img src="https://files.furfle.com/site/blog/downtown-seattle.9f8b480b38.webp" alt="Selection_970.png" width="694" height="594"><small class="credit"><a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></small></figure>
 <h2 id="conclusion">Conclusion</h2>
 <p>These little affordances have built up over time as I used the app. I imagine there are still rough edges to be smoothed out. If you notice one, let me know.</p>

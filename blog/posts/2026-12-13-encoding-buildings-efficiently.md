@@ -14,7 +14,7 @@ They come with a real download cost: in a PBF file covering France, they occupy 
 
 ## Vector tiles
 
-Rather than Chat Maps indexing buildings, could we retrieve them from the basemap?
+Rather than Furfle Maps indexing buildings, could we retrieve them from the basemap?
 
 ### OpenFreeMap
 

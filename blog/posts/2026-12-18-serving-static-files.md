@@ -4,7 +4,7 @@ date: 2026-12-18
 description: "How do you serve a bunch of static files?"
 ---
 
-The core of Chat Maps is slicing and dicing OpenStreetMap data into a bunch of static files that can be used efficiently by arbitrary client applications.
+The core of Furfle Maps is slicing and dicing OpenStreetMap data into a bunch of static files that can be used efficiently by arbitrary client applications.
 
 So, how do you serve those files?
 

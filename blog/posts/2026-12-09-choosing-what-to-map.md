@@ -1,14 +1,14 @@
 ---
 title: Choosing what to map
 date: 2026-12-09
-description: "How Chat Maps helps you pick the extents of your map."
+description: "How Furfle Maps helps you pick the extents of your map."
 ---
 
-The first step in making a map is defining the area of interest. Chat Maps' goal is to make it easy to tweak the area of interest - just say the first thing that comes to mind, and it'll guide you to a reasonable choice.
+The first step in making a map is defining the area of interest. Furfle Maps' goal is to make it easy to tweak the area of interest - just say the first thing that comes to mind, and it'll guide you to a reasonable choice.
 
-It matters because Chat Maps is built on [GeoDesk's GOB files](https://docs.geodesk.com/why-geodesk). These are heavyweight, as they're essentially raw OSM data with no filtering. Your experience as an author will be best if we err on the side of picking a small area, but make it easy to adjust.
+It matters because Furfle Maps is built on [GeoDesk's GOB files](https://docs.geodesk.com/why-geodesk). These are heavyweight, as they're essentially raw OSM data with no filtering. Your experience as an author will be best if we err on the side of picking a small area, but make it easy to adjust.
 
-Chat Maps enables that in a few different ways.
+Furfle Maps enables that in a few different ways.
 
 ## Basic usage: map a medium-sized city
 
@@ -34,7 +34,7 @@ If you accept the suggestion, your map extent increases, resulting in a correct 
 
 ## Large cities
 
-Some cities are just sprawling metropolises. When you try to map them, Chat Maps will let you...but first it'll confirm that's what you really want, as it does in the case of Toronto:
+Some cities are just sprawling metropolises. When you try to map them, Furfle Maps will let you...but first it'll confirm that's what you really want, as it does in the case of Toronto:
 
 ![Selection_961.png](https://files.furfle.com/site/blog/toronto-prompt.91194e8f33.webp "none")
 
@@ -64,11 +64,11 @@ Sometimes, the city has an administrative boundary in OSM that is suitably named
 
 ![Selection_968.png](https://files.furfle.com/site/blog/downtown-victoria.e0b4fbb5bb.webp "osm")
 
-Chicago lacks a clearly labeled downtown, so Chat Maps takes a guess by gluing together some candidate districts based on heuristics. You can adjust its proposal before starting to map, as you might want to do here -- the Loop alone is likely what most people would want:
+Chicago lacks a clearly labeled downtown, so Furfle Maps takes a guess by gluing together some candidate districts based on heuristics. You can adjust its proposal before starting to map, as you might want to do here -- the Loop alone is likely what most people would want:
 
 ![Selection_969.png](https://files.furfle.com/site/blog/downtown-chicago.3dcff9d530.webp "osm")
 
-And Seattle, tech utopia that it is, doesn't have any neighbourhood relations mapped as polygons in OSM. So Chat Maps just takes a stab at a circle around the centre of Seattle, with options to adjust it to be larger or smaller:
+And Seattle, tech utopia that it is, doesn't have any neighbourhood relations mapped as polygons in OSM. So Furfle Maps just takes a stab at a circle around the centre of Seattle, with options to adjust it to be larger or smaller:
 
 ![Selection_970.png](https://files.furfle.com/site/blog/downtown-seattle.9f8b480b38.webp "osm")
 

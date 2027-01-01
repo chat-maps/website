@@ -1,12 +1,12 @@
 ---
-title: Mapping census data in Chat Maps
+title: Mapping census data in Furfle Maps
 date: 2026-12-09T12:00
 description: "Nerding out with data from the Chief Statistician of Canada."
 ---
 
 I've long been fascinated by StatsCan's census data. In 2018, I wrote a [sqlite extension to read parquet files](https://cldellow.com/2018/06/22/sqlite-parquet-vtable.html) just so I could futz around with census data.
 
-Naturally, the next step is expanding that to Chat Maps.
+Naturally, the next step is expanding that to Furfle Maps.
 
 There's not much to say: support is a plugin that exposes [block](https://www12.statcan.gc.ca/census-recensement/2021/ref/dict/az/definition-eng.cfm?ID=geo014)-, [dissemination area](https://www12.statcan.gc.ca/census-recensement/2021/ref/dict/az/definition-eng.cfm?ID=geo021)- and [census tract](https://www12.statcan.gc.ca/census-recensement/2021/ref/dict/az/definition-eng.cfm?ID=geo013)-level data for the [2021 Census](https://www12.statcan.gc.ca/census-recensement/index-eng.cfm).
 

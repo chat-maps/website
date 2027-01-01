@@ -4,7 +4,7 @@ date: 2026-12-10
 description: "Right-click on the map to debug OSM objects."
 ---
 
-Generally, my goal is to interact with Chat Maps via the keyboard.
+Generally, my goal is to interact with Furfle Maps via the keyboard.
 
 Sometimes, though, no matter what you type, you just can't get the right thing to show up. When that happens, you can resort to the mouse  -- zoom and pan to your area of interest, and right-click.
 

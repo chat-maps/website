@@ -11,7 +11,7 @@
   <meta property="og:title" content="Goblin mode" />
   <meta property="og:description" content="GOB files are perfect. A little too perfect." />
   <meta property="og:url" content="https://www.furfle.com/blog/goblin-mode" />
-  <meta property="og:image" content="https://files.furfle.com/site/blog/goblin-mode-before-after.7bc26866d3.webp" />
+  <meta property="og:image" content="https://files.furfle.com/site/blog/goblin-mode-before-after.73677794c8.webp" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="/img/logo.svg" type="image/svg+xml" />
   <link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png" />
@@ -25,7 +25,8 @@
 <article>
 <h1>Goblin mode</h1>
 <p class="date"><time datetime="2026-12-15">2026-12-15</time></p>
-<p>I prototyped Chat Maps using GeoDesk&#39;s awesome GOB format. A planet GOB file is basically full-fidelity OSM-in-a-box, queryable by spatial bbox. Slap an <a href="https://openfreemap.org/">OpenFreeMap</a> basemap underneath it, and you&#39;ve got a flexible mapping app.</p>
+<p><em>Revised Jan 1, 2027: This fever dream experiment of augmenting a database with information from the basemap was ultimately too insane, and is no longer what I do in production.</em></p>
+<p>I prototyped Furfle Maps using GeoDesk&#39;s awesome GOB format. A planet GOB file is basically full-fidelity OSM-in-a-box, queryable by spatial bbox. Slap an <a href="https://openfreemap.org/">OpenFreeMap</a> basemap underneath it, and you&#39;ve got a flexible mapping app.</p>
 <p>It worked, which is super cool.</p>
 <p>And yet, to be human is to be unhappy with your lot in life.</p>
 <p>Specifically:</p>
@@ -37,7 +38,7 @@
 <p>Well.</p>
 <p>Exit GOB mode.</p>
 <p>Enter Goblin mode.</p>
-<figure><img src="https://files.furfle.com/site/blog/goblin-mode-before-after.7bc26866d3.webp" alt="Before: a 72 GB planet GOB feeds Chat Maps; bus routes in Kitchener take 11.2 s and 16.1 MB. After: vector tiles plus 18.6 GB of goblin sidecars, joined by OSM ID or by position; the same query takes 2.8 s and 2.7 MB." width="1720" height="742"></figure>
+<figure><img src="https://files.furfle.com/site/blog/goblin-mode-before-after.73677794c8.webp" alt="Before: a 72 GB planet GOB feeds Furfle Maps; bus routes in Kitchener take 11.2 s and 16.1 MB. After: vector tiles plus 18.6 GB of goblin sidecars, joined by OSM ID or by position; the same query takes 2.8 s and 2.7 MB." width="1720" height="742"></figure>
 <h2 id="about-goblin-mode">About Goblin mode</h2>
 <p>A goblin is &quot;a grotesque creature often depicted as a troublemaker&quot;. Yeah, sounds about right for what we&#39;re going to do.</p>
 <p>The basic premise: how can we make the GOB file worse -- but not too much worse! -- so as to make things faster?</p>
@@ -80,14 +81,14 @@
 <p>In Goblin mode, it ends up looking like this:</p>
 <figure><img src="https://files.furfle.com/site/blog/goblin-buildings-stored.84a62e3e45.webp" alt="Uptown Waterloo with each building coloured by how the goblin sidecar stores it. Blue buildings are stored as a point inside them and drawn from the basemap's outline. Orange ones, labelled with their names (CIBC, BMO, The Waterloo Hotel, Empress of India and others), are buildings that are also places, and ship their own shape. Charts: 94.7% of buildings are points at 3.8 bytes each; 5.3% keep their own shape at 29.3 bytes each." width="1812" height="1128"><small class="credit">Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</small></figure>
 <h3 id="thematic-layers">Thematic layers</h3>
-<p>Chat Maps is about building thematic maps. Unsurprisingly, its use of OSM data lends itself well to slicing up the OSM data by theme. If you&#39;re mapping parks, for example, you shouldn&#39;t have to pay to download house outlines.</p>
+<p>Furfle Maps is about building thematic maps. Unsurprisingly, its use of OSM data lends itself well to slicing up the OSM data by theme. If you&#39;re mapping parks, for example, you shouldn&#39;t have to pay to download house outlines.</p>
 <p>The goblin sidecar is actually a small convoy of sidecars:</p>
 <figure><img src="https://files.furfle.com/site/blog/goblin-sidecars-planet.ead3cacc5f.webp" alt="The planet: the goblin sidecars are 18.6 GB, 25.5% of the 72.8 GB GOB, drawn on the same scale. Zoomed in, by sidecar: roads (roads and rails) 4.34 GB, 23%; land (land and water) 4.27 GB, 23%; buildings (other buildings) 2.80 GB, 15%; poi (places, and buildings that are places) 2.76 GB, 15%; routes (route relations and boundaries) 2.46 GB, 13%; addresses (only address tags) 0.52 GB, 3%; points (unnamed nodes) 0.46 GB, 2%; shared tile indexes and way names 0.95 GB, 5%." width="1680" height="852"></figure>
 <p>Compared to the GOB we started with, the sidecars are much smaller. For queries that can be satisfied with only a single sidecar, the working set is even smaller.</p>
 <p>A small confession: the land and water sidecar is cheating. I made the executive decision to drop geometry for woods, wetlands and streams in many cases. These exist mostly as dots until you zoom in to z14. They can be found by tag queries and we&#39;ve precomputed rough areas and lengths, but complex geometric operations at runtime on them aren&#39;t available.</p>
 <h2 id="challenges">Challenges</h2>
 <h3 id="what-s-in-the-basemap">What&#39;s in the basemap</h3>
-<p>Since Chat Maps now relies on the basemap not only as background imagery but also for correctness, we need to understand its contents more deeply.</p>
+<p>Since Furfle Maps now relies on the basemap not only as background imagery but also for correctness, we need to understand its contents more deeply.</p>
 <p>For example, we need to know what OSM IDs it contains, because not every OSM object makes it into a given tileset&#39;s schema.</p>
 <p>Both OpenFreeMap and Protomaps encode OSM IDs in their corresponding features:</p>
 <table>
@@ -141,7 +142,7 @@
 <p>If we squint, this looks like the GOB vs Goblin pattern again! We can get full-fidelity precise answers for a cost; or we can YOLO an approximation for almost free.</p>
 <p>Well, you know which one we picked, right?</p>
 <h3 id="how-fresh-is-the-basemap">How fresh is the basemap</h3>
-<p>Chat Maps is a hobby project. As a result, I&#39;m limited on how much $ I want to spend on it. Free would be great. A few bucks a month is ok. $20/month is an extravagance that starts to cut into the avocado toast budget.</p>
+<p>Furfle Maps is a hobby project. As a result, I&#39;m limited on how much $ I want to spend on it. Free would be great. A few bucks a month is ok. $20/month is an extravagance that starts to cut into the avocado toast budget.</p>
 <p>Once the basemap forms a core part of the service, then we start to worry about how fresh it is. (Of course, if we were <em>particularly</em> clever, we could note how stale it was, and ship a sidecar capable of patching the basemap itself to bring it up to date. For now, that&#39;s not on the table.)</p>
 <p>At a high level, we have two options: use a version hosted by someone else or host our own.</p>
 <h4>Hosted by someone else</h4>

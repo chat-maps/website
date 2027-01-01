@@ -4,7 +4,9 @@ date: 2026-12-15
 description: "GOB files are perfect. A little too perfect."
 ---
 
-I prototyped Chat Maps using GeoDesk's awesome GOB format. A planet GOB file is basically full-fidelity OSM-in-a-box, queryable by spatial bbox. Slap an [OpenFreeMap](https://openfreemap.org/) basemap underneath it, and you've got a flexible mapping app.
+*Revised Jan 1, 2027: This fever dream experiment of augmenting a database with information from the basemap was ultimately too insane, and is no longer what I do in production.*
+
+I prototyped Furfle Maps using GeoDesk's awesome GOB format. A planet GOB file is basically full-fidelity OSM-in-a-box, queryable by spatial bbox. Slap an [OpenFreeMap](https://openfreemap.org/) basemap underneath it, and you've got a flexible mapping app.
 
 It worked, which is super cool.
 
@@ -23,7 +25,7 @@ Exit GOB mode.
 
 Enter Goblin mode.
 
-![Before: a 72 GB planet GOB feeds Chat Maps; bus routes in Kitchener take 11.2 s and 16.1 MB. After: vector tiles plus 18.6 GB of goblin sidecars, joined by OSM ID or by position; the same query takes 2.8 s and 2.7 MB.](https://files.furfle.com/site/blog/goblin-mode-before-after.7bc26866d3.webp "none")
+![Before: a 72 GB planet GOB feeds Furfle Maps; bus routes in Kitchener take 11.2 s and 16.1 MB. After: vector tiles plus 18.6 GB of goblin sidecars, joined by OSM ID or by position; the same query takes 2.8 s and 2.7 MB.](https://files.furfle.com/site/blog/goblin-mode-before-after.73677794c8.webp "none")
 
 ## About Goblin mode
 
@@ -104,7 +106,7 @@ In Goblin mode, it ends up looking like this:
 
 ### Thematic layers
 
-Chat Maps is about building thematic maps. Unsurprisingly, its use of OSM data lends itself well to slicing up the OSM data by theme. If you're mapping parks, for example, you shouldn't have to pay to download house outlines.
+Furfle Maps is about building thematic maps. Unsurprisingly, its use of OSM data lends itself well to slicing up the OSM data by theme. If you're mapping parks, for example, you shouldn't have to pay to download house outlines.
 
 The goblin sidecar is actually a small convoy of sidecars:
 
@@ -118,7 +120,7 @@ A small confession: the land and water sidecar is cheating. I made the executive
 
 ### What's in the basemap
 
-Since Chat Maps now relies on the basemap not only as background imagery but also for correctness, we need to understand its contents more deeply.
+Since Furfle Maps now relies on the basemap not only as background imagery but also for correctness, we need to understand its contents more deeply.
 
 For example, we need to know what OSM IDs it contains, because not every OSM object makes it into a given tileset's schema.
 
@@ -153,7 +155,7 @@ Well, you know which one we picked, right?
 
 ### How fresh is the basemap
 
-Chat Maps is a hobby project. As a result, I'm limited on how much $ I want to spend on it. Free would be great. A few bucks a month is ok. $20/month is an extravagance that starts to cut into the avocado toast budget.
+Furfle Maps is a hobby project. As a result, I'm limited on how much $ I want to spend on it. Free would be great. A few bucks a month is ok. $20/month is an extravagance that starts to cut into the avocado toast budget.
 
 Once the basemap forms a core part of the service, then we start to worry about how fresh it is. (Of course, if we were _particularly_ clever, we could note how stale it was, and ship a sidecar capable of patching the basemap itself to bring it up to date. For now, that's not on the table.)
 

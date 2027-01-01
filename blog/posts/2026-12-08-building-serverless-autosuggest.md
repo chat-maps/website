@@ -12,7 +12,7 @@ Similarly, the autosuggest needs to convert `sa`, `san`, `san f` into a series o
 
 OSM provides a source of place names in its administrative boundaries. The problem is how to package them up for consumption by the client.
 
-One of the goals with Chat Maps is to not have a server component. Servers cost money, need maintenance, fall over under load, etc, etc.
+One of the goals with Furfle Maps is to not have a server component. Servers cost money, need maintenance, fall over under load, etc, etc.
 
 How can we drive autosuggest without a server?
 

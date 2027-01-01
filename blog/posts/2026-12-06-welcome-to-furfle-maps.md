@@ -1,10 +1,10 @@
 ---
-title: Welcome to Chat Maps
+title: Welcome to Furfle Maps
 date: 2026-12-06
-description: The motivation for Chat Maps.
+description: The motivation for Furfle Maps.
 ---
 
-*The motivation for Chat Maps.*
+*The motivation for Furfle Maps.*
 
 Zoomed out, my Google Map looks like this:
 
@@ -20,4 +20,4 @@ Chat-based interfaces are all the rage.
 
 But what about that classic standby, the ball-of-mud regex chat app? Does it still have a place in today's modern world?
 
-I think so. And thus, Chat Maps was born.
+I think so. And thus, Furfle Maps was born.
