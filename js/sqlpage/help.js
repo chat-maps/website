@@ -241,7 +241,7 @@ const GUIDES = {
   addresses: {
     title: "By address",
     lede: "<code>address match</code> finds a feature by its address.",
-    examples: ["an address", "every address on a street", "every 10 King Street in Toronto"],
+    examples: ["an address", "what's at 1 Ferry Building, San Francisco", "every address on a street"],
   },
   connections: {
     title: "How features connect",
@@ -270,7 +270,7 @@ export const PAGE_EXAMPLES = {
   ...Object.fromEntries(Object.entries(GUIDES).map(([g, d]) => [g, d.examples])),
   functions: ["Drawing the shape of Canada", "grocery stores within 800 m of each ION station", "playgrounds within 200 m of the Iron Horse Trail", "Kitchener's neighbourhoods with no playground", "Waterloo homes, coloured by how far they are from a bus stop"],
   styling: ["cafés in each Paris arrondissement", "parks and bus stops in the Region of Waterloo", "Kitchener's bus routes, in their own colours", "dams and weirs on the Grand River"],
-  advanced: ["what drains into the Grand River", "Kitchener in a grid: which spots have a school, a grocery store, a café, a pub and a park within 800 m", "Kitchener's busiest bus corridors", "a brewery crawl across the Region of Waterloo, the nearest one next", "how far you can bike from home without crossing a busy road", "Waterloo addresses with nonexistent streets"],
+  advanced: ["what drains into the Grand River", "Kitchener in a grid: which spots have a school, a grocery store, a café, a pub and a park within 800 m", "Metro Vancouver's busiest bus corridors", "a brewery crawl across the Region of Waterloo, the nearest one next", "how far you can bike from home without crossing a busy road", "Waterloo addresses with nonexistent streets"],
   relations: ["a TGV line by its OSM id", "...then its members: the TGV line's two routes", "ION's stops, in order", "the routes that serve Kitchener's Central Station, by its parents"],
   params: ["fast food in the map's view", "homes in a place more than a walk from a bus stop"],
   meta: ["how recent the data is"],
