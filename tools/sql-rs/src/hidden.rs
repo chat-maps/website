@@ -4,7 +4,7 @@
 //!   tags ->> 'key', json_extract(tags, '$.key')   as  (+_t0), of the keys returned
 //!   area(shape)                                    as  _area: a column, so one to sort by
 //!   line_length(shape)                             as  _length: the same
-//!   road_length(shape), hull(shape), …             as  road_length(_shape_bin), …
+//!   hull(shape), centroid(shape), …                as  hull(_shape_bin), …
 //!   json_extract(shape, '$.type')                  as  shape_type(_shape_bin)
 //! SQLite says which columns a query reads, not what for: hence by its text, and only where that
 //! tags or shape can be nothing but pois' own. Any other is left as it is.
@@ -14,7 +14,7 @@ use crate::tagsql::{conditions, is_name, is_word, tag_value, tokens, unquote, To
 pub const KEYS: usize = 8;
 /// (simplify() has its own, tagsql.rs.)
 /// The functions that take a shape in their first argument (FIRST), or in their first two.
-const FIRST: &[&str] = &["line_length", "road_length", "area", "centroid", "hull", "collect", "intersects"];
+const FIRST: &[&str] = &["line_length", "area", "centroid", "hull", "collect", "intersects"];
 const EITHER: &[&str] = &["distance", "dwithin"];
 /// What starts a clause after a from, and what may come after a table that's no alias of it.
 const CLAUSES: &[&str] = &["where", "group", "order", "limit", "having", "window", "returning"];
@@ -682,7 +682,7 @@ mod tests {
             ("select sum(area(shape)), hull(collect(p.shape)) from pois p", "select sum(_area), hull(collect(p._shape_bin)) from pois p", ""),
             ("select *, AREA( p.shape ) a from pois p where area(shape) > 5 order by area(\"shape\") desc", "select *, p._area a from pois p where _area > 5 order by _area desc", ""),
             ("select area(n.shape) from pois p join nearest('a=b', p.geom) n on area(p.shape) > 1", "select n._area from pois p join nearest('a=b', p.geom) n on p._area > 1", ""),
-            ("select line_length(shape) / 1000 km, road_length(shape) from pois order by line_length(shape) desc", "select _length / 1000 km, road_length(_shape_bin) from pois order by _length desc", ""),
+            ("select line_length(shape) / 1000 km, hull(shape) from pois order by line_length(shape) desc", "select _length / 1000 km, hull(_shape_bin) from pois order by _length desc", ""),
             ("select line_length(p.shape), line_length(n.shape) from pois p join nearest('a=b', p.geom) n", "select p._length, n._length from pois p join nearest('a=b', p.geom) n", ""),
             ("select JSON_EXTRACT(shape, '$.type'), intersects(shape, 'K') from pois", "select shape_type(_shape_bin), intersects(_shape_bin, 'K') from pois", ""),
             ("select distance(a.shape, b.shape), dwithin(a.geom, b.shape, 5) from pois a, pois b", "select distance(a._shape_bin, b._shape_bin), dwithin(a.geom, b._shape_bin, 5) from pois a, pois b", ""),

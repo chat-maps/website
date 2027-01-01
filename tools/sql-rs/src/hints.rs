@@ -17,7 +17,6 @@ pub const FUNCTIONS: &[(&str, &str, &str)] = &[
     ("distance", "distance(a, b)", "metres between two points or shapes"),
     ("dwithin", "dwithin(a, b, metres)", "whether they're that near"),
     ("line_length", "line_length(shape)", "a line's metres"),
-    ("road_length", "road_length(collect(shape))", "the same, a divided road's two sides counted once"),
     ("area", "area(shape)", "square metres"),
     ("centroid", "centroid(shape)", "its middle, a point"),
     ("hull", "hull(shape)", "the smallest convex shape round it"),

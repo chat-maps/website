@@ -5,7 +5,6 @@ use crate::geometry::{polygons_area, Pt};
 use crate::jsmath::{self, hypot, round};
 use crate::outline::{Outline, Square};
 use serde::de::{Deserialize, Deserializer, SeqAccess, Visitor};
-use std::collections::HashMap;
 use std::f64::consts::PI;
 
 pub const R: f64 = 6371008.8;
@@ -532,55 +531,6 @@ impl Shape {
         }
         ring.push(ring[0]);
         Some(Shape::Polygon(vec![ring]))
-    }
-    /// Metres along a road's lines, a stretch drawn twice side by side counted once:
-    /// its pieces of about STEP metres, one running alongside another of its lines (near parallel,
-    /// overlapping it along the road, TWIN_MAX metres across at most) a half; two, a third.
-    pub fn road_length(&self) -> f64 {
-        const STEP: f64 = 10.0;
-        const TWIN_MAX: f64 = 40.0;
-        struct Piece { x: f64, y: f64, ux: f64, uy: f64, m: f64, line: usize, len: f64 }
-        let twin_cos = cos((30.0 * PI) / 180.0);
-        let g = Parts::of(self);
-        let Some([lon0, lat0]) = g.all().next().and_then(|l| l.first()).copied() else { return 0.0 };
-        let (kx, ky) = (111320.0 * cos((lat0 * PI) / 180.0), 110540.0);
-        let mut pieces = Vec::new();
-        for (line, l) in g.all().enumerate() {
-            for w in l.windows(2) {
-                let (x0, y0, x1, y1) = ((w[0][0] - lon0) * kx, (w[0][1] - lat0) * ky, (w[1][0] - lon0) * kx, (w[1][1] - lat0) * ky);
-                let d = hypot(x1 - x0, y1 - y0);
-                if d == 0.0 {
-                    continue;
-                }
-                let n = (d / STEP).ceil();
-                let m = step(&w[0], &w[1]) / n;
-                for k in 0..n as usize {
-                    let t = (k as f64 + 0.5) / n;
-                    pieces.push(Piece { x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t, ux: (x1 - x0) / d, uy: (y1 - y0) / d, m, line, len: d / n });
-                }
-            }
-        }
-        let cell = |p: &Piece| ((p.x / TWIN_MAX).floor() as i64, (p.y / TWIN_MAX).floor() as i64);
-        let mut grid: HashMap<(i64, i64), Vec<&Piece>> = HashMap::new();
-        for p in &pieces {
-            grid.entry(cell(p)).or_default().push(p);
-        }
-        let mut twins = Vec::new();
-        pieces.iter().fold(0.0, |total, p| {
-            let (cx, cy) = cell(p);
-            twins.clear();
-            for q in (-1..=1).flat_map(|i| (-1..=1).map(move |j| (cx + i, cy + j))).filter_map(|c| grid.get(&c)).flatten() {
-                if q.line == p.line || twins.contains(&q.line) || (p.ux * q.ux + p.uy * q.uy).abs() < twin_cos {
-                    continue;
-                }
-                let (dx, dy) = (q.x - p.x, q.y - p.y);
-                let (along, across) = ((dx * p.ux + dy * p.uy).abs(), (dy * p.ux - dx * p.uy).abs());
-                if along < (p.len + q.len) / 2.0 - 0.5 && across <= TWIN_MAX {
-                    twins.push(q.line);
-                }
-            }
-            total + p.m / (1 + twins.len()) as f64
-        })
     }
     /// Shapes as one: all of a kind, a Multi of it; else a collection.
     pub fn collect(gs: Vec<Shape>) -> Option<Shape> {

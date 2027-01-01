@@ -4,12 +4,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EXAMPLES } from "../js/sqlpage/examples.js";
 import { PAGE_EXAMPLES, NEAREST, READS, readSpans } from "../js/sqlpage/help.js";
+import { STRIP } from "../js/sqlpage/strip.js";
 
 test("every example is on exactly one of the help's pages", () => {
   const pages = [...Object.values(PAGE_EXAMPLES).flat(), NEAREST.example];
   const twice = pages.filter((l, i) => pages.indexOf(l) !== i);
   assert.deepEqual([...new Set(twice)], []);
-  assert.deepEqual(EXAMPLES.map((e) => e.label).filter((l) => !pages.includes(l)), []);
+  // (Or on none, if it's in the strip instead: a showcase, sqlstrip.test.mjs.)
+  const strip = new Set(STRIP.map((e) => e.label));
+  assert.deepEqual(EXAMPLES.map((e) => e.label).filter((l) => !pages.includes(l) && !strip.has(l)), []);
 });
 
 test("every example the help names is one (renamed, it would drop out of the help unsaid)", () => {
@@ -21,7 +24,7 @@ const marked = (sql) => readSpans(sql).map(([a, b]) => sql.slice(a, b));
 test("readSpans: a table's pushed columns, within(), has_tag(), nearest() and lon/lat ranges", () => {
   assert.deepEqual(marked(`select * from pois where tags ->> 'amenity' = 'cafe' and within(geom, around(x, 3)) and json_extract(tags, '$.a') = 'b'`), ["tags ->> 'amenity' = 'cafe'", "within(geom, around(x, 3))", "json_extract(tags, '$.a') = 'b'"]);
   assert.deepEqual(marked(`select * from pois where has_tag(tags, 'brand=X') and tags ->> 'a' = 'b' and name = 'Y'`), ["has_tag(tags, 'brand=X')", "tags ->> 'a' = 'b'", "name = 'Y'"]);
-  assert.deepEqual(marked(`select * from pois where name match 'tim hort*' and any_name match 'yyz' and address match '35 dekay' and tags ->> 'a' = 'b'`), ["name match 'tim hort*'", "any_name match 'yyz'", "address match '35 dekay'", "tags ->> 'a' = 'b'"]);
+  assert.deepEqual(marked(`select * from pois where name match 'tim hort*' and names match 'yyz' and address match '35 dekay' and tags ->> 'a' = 'b'`), ["name match 'tim hort*'", "names match 'yyz'", "address match '35 dekay'", "tags ->> 'a' = 'b'"]);
   // (Not in a comment.)
   assert.deepEqual(marked(`-- within(geom, 'x') from names\nselect * from pois where tags ->> 'a' = 'b'`), ["tags ->> 'a' = 'b'"]);
   // (A comma in the select list, then from: the table still found.)
@@ -32,6 +35,12 @@ test("readSpans: intersects() with pois' shape first (#719); the other way round
   assert.deepEqual(marked(`select * from pois r, pois n where r.tags ->> 'a' = 'b' and intersects(r.shape, outline(n.osm))`), ["r.tags ->> 'a' = 'b'", "intersects(r.shape, outline(n.osm))"]);
   assert.deepEqual(marked(`select * from pois where tags ->> 'a' = 'b' and intersects(outline('K'), shape)`), ["tags ->> 'a' = 'b'"]);
   assert.deepEqual(marked(`select * from pois where tags ->> 'a' = 'b' and intersects(geom, 'K')`), ["tags ->> 'a' = 'b'"]);
+});
+test("readSpans: distance() under a number, either way round, and dwithin(), of a table's geom or shape (#1394)", () => {
+  assert.deepEqual(marked("select 1 from pois a, pois b where distance(a.geom, b.geom) < 300"), ["distance(a.geom, b.geom) < 300"]);
+  assert.deepEqual(marked("select 1 from pois c where 200 >= distance(c.geom, :at)"), ["200 >= distance(c.geom, :at)"]);
+  assert.deepEqual(marked("select 1 from pois d where dwithin(d.geom, :r, 100)"), ["dwithin(d.geom, :r, 100)"]);
+  assert.deepEqual(marked("select distance(a.geom, b.geom) from pois a, pois b where distance(a.geom, b.geom) > 10"), []);
 });
 test("readSpans: in a join, each column by its table's alias", () => {
   assert.deepEqual(marked(`select * from pois n, pois c where n.name = 'X' and within(n.geom, 'K') and c.name match 'y' and n.popularity = 1`),
@@ -59,19 +68,20 @@ test("readSpans: in a subquery or a union, the one table's", () => {
     ["h.tags ->> 'a' = 'b'", "s.tags ->> 'c' = 'd'", "within(s.geom, around(h.geom, 8))"]);
 });
 
-test("every example is on a help page (else no one sees it)", () => {
-  const shown = new Set([...Object.values(PAGE_EXAMPLES).flat(), NEAREST.example]);
+test("every example is on a help page or in the strip (else no one sees it)", () => {
+  const shown = new Set([...Object.values(PAGE_EXAMPLES).flat(), NEAREST.example, ...STRIP.map((e) => e.label)]);
   assert.deepEqual(EXAMPLES.map((e) => e.label).filter((l) => !shown.has(l)), []);
 });
 
-test("examples: a label each, once; shows is map or chart; a map one selects a shape, geom, or lon and lat", () => {
+test("examples: a label each, once; shows is map; a map one selects a shape, geom, lon and lat, or an outline()", () => {
   const labels = EXAMPLES.map((e) => e.label);
   assert.equal(new Set(labels).size, labels.length);
   for (const e of EXAMPLES) {
     assert.ok(e.label && e.sql, e.label);
-    if (e.shows) assert.ok(["map", "chart"].includes(e.shows), e.label);
-    // (geom only as selected, before a from: every within(geom, …) has it.)
-    if (e.shows === "map") assert.match(e.sql.replace(/--[^\n]*/g, ""), /\bshape\b|\bgeom\b[^]*\bfrom\b|\blon\b[^]*\blat\b/, e.label);
+    if (e.shows) assert.equal(e.shows, "map", e.label);
+    // (geom only as selected, before a from: every within(geom, …) has it. Or an outline(), drawn
+    // whatever its column's called. Or select *: pois's columns, its shape among them.)
+    if (e.shows === "map") assert.match(e.sql.replace(/--[^\n]*/g, ""), /\bshape\b|\bgeom\b[^]*\bfrom\b|\blon\b[^]*\blat\b|^select\s+outline\(|^select\s+\*\s+from\s+pois\b/, e.label);
   }
 });
 
@@ -81,7 +91,7 @@ test("the styling page names each column the map reads (js/sqlpage/layers.js)", 
   assert.deepEqual(STYLING.map(([c]) => c).sort(), ["layer", "color", ...Object.keys(KNOBS), "label"].sort());
 });
 
-test("every example that shows a map or chart has its picture (tools/sqlthumbs.mjs), each its own", async () => {
+test("every example that shows a map has its picture (tools/sqlthumbs.mjs), each its own", async () => {
   const { existsSync } = await import("node:fs");
   const { thumbOf } = await import("../js/sqlpage/examples.js");
   const pics = [...EXAMPLES, READS].filter((e) => e.shows).map(thumbOf);
@@ -106,4 +116,13 @@ test("the help as a page of its own (/sql/help) is made by help.js, as the modal
   const { readFileSync } = await import("node:fs");
   assert.match(readFileSync(new URL("../sql/help.html", import.meta.url), "utf8"), /<script type="module" src="\/js\/sqlpage\/helppage\.js"><\/script>/);
   assert.match(readFileSync(new URL("../js/sqlpage/helppage.js", import.meta.url), "utf8"), /renderHelpPage\(/);
+});
+
+test("what's checked after the read: each other condition, in yellow; a like from a wildcard is one", async () => {
+  const { afterSpans } = await import("../js/sqlpage/help.js");
+  const after = (sql) => afterSpans(sql).map(([a, b]) => sql.slice(a, b));
+  assert.deepEqual(marked("select name from pois where tags ->> 'a' = 'b' and name like '%coffee%'"), ["tags ->> 'a' = 'b'"]);
+  assert.deepEqual(after("select name from pois where tags ->> 'a' = 'b' and name like '%coffee%'"), ["name like '%coffee%'"]);
+  assert.deepEqual(after("select 1 from pois where popularity between 1 and 2 or (lon > 3 and tags is not null) group by name having count(*) > 1 order by 1"), ["popularity between 1 and 2", "(lon > 3 and tags is not null)", "count(*) > 1"]);
+  assert.deepEqual(after("select 1 from pois a join pois b on shared_node_count(a.osm, b.osm) > 0 and a.lat > b.lat -- and x = 'where y'"), ["a.lat > b.lat"]);
 });

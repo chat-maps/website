@@ -8,44 +8,33 @@
 import { thumbOf } from "./examples.js";
 import { linkHashOf } from "./params.js";
 
-// Each table: its columns, [name, what it is, whether it decides what's read], and what a
-// query on it needs. (test/sqlhelp.test.mjs: the same columns as tables.js, and pushed ones.)
+// Each table: its columns, [name, what it is, whether it decides what's read].
+// (test/sqlhelp.test.mjs: the same columns as tables.js, and pushed ones.)
 export const TABLES = {
   pois: {
-    blurb: "Every feature in the map's data, indexed by each of its tags. Cafés, parks, bus stops, ski runs, boundaries: anything OSM maps.",
-    // TODO(Colin, review): the no-box line below promises more than it gives (#789). A
-    // draft, from the issue:
-    //   has_tag without a kind can silently return only some of the rows. The tag index
-    //   covers only the by-kind copy: the poi, land and routes themes, plus rare keys
-    //   from roads, buildings and points. A tag on roads, buildings, addresses or most
-    //   points isn't in it. Without a box, a tag that's also on roads, buildings or
-    //   points returns the copy's rows only, with no warning. (With a box it's now
-    //   complete when the box's tiles fit the read limit, #791; else the index's, and
-    //   partial.) Fix planned: the build counts, per key, the records outside the copy;
-    //   if there are any, the page asks for a box or a kind rather than answering in part.
-    needs: "<b>Best with a tag and a box.</b> <code>tags ->> 'amenity' = 'cafe'</code> (or <code>in ('cafe', 'bar')</code>, or <code>is not null</code> for any value), and <code>within(geom, …)</code> or <code>lon</code>/<code>lat</code> ranges.<br>Can be used without a tag, will read every feature in the box limited only by the <a href=\"#\" data-go=\"budget\">read limit</a>.<br>Can be used without a box when a tag or a name is present.<br><code>has_tag(tags, 'amenity=cafe')</code> and <code>has_tag(tags, 'amenity')</code> work the same way, and are always read by their tag, however the rest of the query is written.",
+    blurb: "The <code>pois</code> table has every feature in the map's data: cafes, parks, bus routes, boundaries, whatever OSM mappers have mapped. You can query by name, address, tags or location.",
     cols: [
-      ["name", "Its <code>name</code> tag, if any. <code>name = 'Tim Hortons'</code>, <code>name like 'tim hort%'</code> and <code>name match 'tim hortons'</code> limit network data. <code>match</code> finds every word, in any order, ignoring case and accents. A last word ending in <code>*</code> matches its start: <code>name match 'tim hort*'</code>.", "read"],
-      ["any_name", "All its names, <code>;</code>-separated: its <code>name</code>, <code>alt_name</code>, <code>loc_name</code>, <code>short_name</code>, <code>official_name</code>, <code>old_name</code> and <code>brand</code>, and an airport's <code>iata</code>, <code>icao</code> and <code>faa</code>. <code>any_name match 'yyz'</code> finds Toronto Pearson. Each of those tags is a column too (<code>alt_name</code>, <code>brand</code>, …). Not in <code>select *</code>.", "read"],
-      ["address", "Its address: house number, street, <code>addr:city</code>, and the town and region it's in, as <code>35 Dekay Street, Kitchener, Ontario</code>. <code>address match '35 dekay st kitchener'</code> limits network data: every word, in any order; <code>st</code> is <code>street</code>, <code>w</code> is <code>west</code>, and so on.", "read"],
-      ["osm", "Its OSM id, <code>w45</code>: links to openstreetmap.org, and <code>within()</code> takes it.", "read"],
-      ["tags", "All its tags, as JSON. <code>tags ->> 'brand' = 'Tim Hortons'</code> (or <a href=\"#\" data-go=\"functions\"><code>has_tag(tags, 'brand=Tim Hortons')</code></a>) limits network data. For a quick summary of what a feature is, use <a href=\"#\" data-go=\"functions\"><code>osm_summary(tags)</code></a>: <code>amenity=cafe</code>, <code>highway=residential</code>…", "has_tag"],
+      ["name", "Its <code>name</code> tag, if any. <code>name = 'Tim Hortons'</code>, <code>name like 'tim hort%'</code> and <code>name match 'tim hortons'</code> limit network data.<p><code>match</code> finds every word, in any order, ignoring case and accents. A last word ending in <code>*</code> matches its start: <code>name match 'tim hort*'</code>.</p>", "read"],
+      ["names", "All its names, <code>;</code>-separated: its <code>name</code>, <code>alt_name</code>, <code>loc_name</code>, <code>short_name</code>, <code>official_name</code>, <code>old_name</code> and <code>brand</code>, and an airport's <code>iata</code>, <code>icao</code> and <code>faa</code>.<p>Each of those tags is a column too (<code>alt_name</code>, <code>brand</code>, ...).</p><p>Not in <code>select *</code>.</p>", "read"],
+      ["address", "Its address: house number, street, city, and region it's in.<p><code>address match '35 dekay st kitchener'</code> limits network data and requires every word to be present, in any order.</p>", "read"],
+      ["osm", "Its OSM id, e.g. <code>n54</code>, <code>w5013364</code> or <code>r7444</code>.", "read"],
+      ["tags", "All its tags, as JSON. <code>tags ->> 'brand' = 'Tim Hortons'</code> limits network data.<p>For a quick summary of what a feature is, use <a href=\"#\" data-go=\"functions\"><code>osm_summary(tags)</code></a>: <code>amenity=cafe</code>, <code>highway=residential</code>...</p>", "has_tag"],
       ["popularity", "How well known it is based on <a href=\"https://qrank.wmcloud.org/\" target=\"_blank\" rel=\"noopener\">QRank</a>. Bigger numbers are more popular."],
       ["lon, lat, geom", "Its point for nodes, or a point in/on the shape for ways/relations. <code>geom</code> is the same point as GeoJSON", "box"],
       ["shape", "Its GeoJSON: point, line or outline. For <code>line_length()</code>, <code>area()</code>, <code>within(x.geom, n.shape)</code>, etc. For speed, prefer <code>geom</code> if you don't need the full shape."],
-      ["members", "A relation's members, as JSON: <code>[{\"osm\": \"n123\", \"role\": \"platform\"}, …]</code>. Empty for nodes and ways. Use <code>json_each(members)</code> to join them."],
-      ["parents", "The relations it's a member of, as JSON: <code>[\"r123\", …]</code>."],
-      ["shared_nodes", "The points it shares with other features, as JSON: <code>[[lon, lat], …]</code>. Use <code>json_each(shared_nodes)</code> to join them. Not in <code>select *</code>."],
-      ["edited", "When it was last edited: <code>2026-12-26T04:22:18Z</code> if within 30 days of the data, else the day, <code>2022-04-17</code>. Null if not known. Not in <code>select *</code>."],
-      ["version", "Its OSM version as of that edit. Not in <code>select *</code>."],
+      ["members", "A relation's members, as JSON: <code>[{\"osm\": \"n123\", \"role\": \"platform\"}, ...]</code>. Empty for nodes and ways. Use <code>json_each(members)</code> to join them."],
+      ["parents", "The relations it's a member of, as JSON: <code>[\"r123\", ...]</code>."],
+      ["shared_nodes", "The points it shares with other features, as JSON: <code>[[lon, lat], ...]</code>. Use <code>json_each(shared_nodes)</code> to join them.<p>Not in <code>select *</code>.</p>"],
+      ["edited", "When it was last edited: <code>2026-12-26T04:22:18Z</code> if within 30 days of the data, else the day, <code>2022-04-17</code>.<p>Not in <code>select *</code>.</p>"],
+      ["version", "Its OSM version as of that edit.<p>Not in <code>select *</code>.</p>"],
     ],
-    examples: ["an address", "every address on a street", "every street that crosses Weber", "every 10 King Street in Toronto", "Waterloo's biggest parks", "ski runs in The Blue Mountains, by ski area and difficulty", "Waterloo's longest streets", "Paris cafés with outdoor seating", "dead ends in Waterloo", "where roads cross railways in Kitchener", "a name", "Canadian Tire in Ontario, by kind", "Kitchener's Tim Hortons, the slow way", "Kitchener's Tim Hortons, the quick way", "any five Tim Hortons", "public libraries in the Region of Waterloo", "the best-known Waterloos"],
+    examples: [],
   },
 };
 
 // The tables in two groups: those looked up by a name (or a number) in the name index, and
 // those read from the map's data by a tag in a place. (The sidebar's sections, and Start here's.)
-const CARD = { pois: "map features" };
+const CARD = { pois: "table schema" };
 const TAG = { read: ["k", "limits network data"], box: ["k", "limits network data"], has_tag: ["k", "limits network data"] };
 
 // The table meta's page: not one of TABLES, as there's nothing to look for in it. [column,
@@ -66,18 +55,15 @@ export const META = [
 // (true, or "sometimes": intersects(), with pois' shape first, #719)]].
 const FUNCTIONS = [
   ["Choosing what's read", [
-    ["within(geom, place)", "Keeps the rows inside a place, and reads only the areas its outline touches. A place is a name (<code>'Kitchener'</code>), an OSM id (<code>'r2062153'</code>), a circle (<code>around()</code>) or a shape (<code>n.shape</code>).<br>Consider <code>intersects</code> when testing linear features.", true],
-    ["around(geom, metres)", "A circle, for <code>within()</code>: <code>within(a.geom, around(n.geom, 300))</code>, within 300 m of each <code>n</code>. Reads only the circle's box.", true],
-    ["outline(place)", "The outline <code>within()</code> uses for a place, as a shape, to draw it: <code>select outline('Kitchener') as shape</code>."],
+    ["within(geom, place)", "Keeps the rows inside a place, and reads only the areas its outline touches. A place is a name (<code>'Kitchener'</code>), an OSM id (<code>'r2062153'</code>), a circle (<code>around()</code>) or a shape (<code>n.shape</code>).<p>Consider <code>intersects</code> when testing linear features.</p>", true],
+    ["around(geom, metres)", "A circle, for <code>within()</code>: <code>within(a.geom, around(n.geom, 300))</code>, within 300 m of each <code>n</code>.<p>Reads only the circle's box.</p>", true],
+    ["outline(place)", "The outline <code>within()</code> uses for a place, returned as a GeoJSON shape."],
     ["osm_id(place)", "Returns the OSM id of the given place, e.g. <code>osm_id('Canada') = 'r1428125'</code>"],
-    ["has_tag(tags, 'key=value')", "<code>pois</code>: whether a feature has the tag (or <code>'key'</code>, any value). Reads only what has it. The same as <code>tags ->> 'key' = 'value'</code> (or <code>tags ->> 'key' is not null</code>).", true],
     ["intersects(a, b)", "Whether two shapes touch. The second argument can additionally take the same kind of arguments as <code>within</code>, in which case it limits network data.", "sometimes"],
   ]],
   ["Measuring", [
-    ["distance(a, b)", "Metres between two points, or shapes (a line's or an area's nearest edge)."],
-    ["dwithin(a, b, metres)", "Whether two points, or shapes, are within <code>metres</code> of each other. For speed, prefer <code>within(a.geom, around(b.geom, metres))</code>."],
+    ["distance(a, b)", "Metres between two points, or shapes (a line's or an area's nearest edge).", "sometimes"],
     ["line_length(shape)", "Metres along a line."],
-    ["road_length(collect(shape))", "The same, but a divided road's two sides once."],
     ["area(shape)", "Square metres."],
     ["centroid(shape)", "Its middle, as a point."],
     ["hull(shapes)", "returns the smallest convex polygon that contains every point of the input"],
@@ -91,7 +77,7 @@ const FUNCTIONS = [
 // The map's styling columns (js/sqlpage/layers.js): [column, what it does].
 export const STYLING = [
   ["layer", "Groups rows: each value gets its own colour and a line in the legend. To draw several things at once, join one query per layer with <code>union all</code>."],
-  ["color", "A row's own colour: <code>'green'</code>, <code>'#16a34a'</code>, any CSS colour. A layer takes the first one its rows give."],
+  ["color", "<code>'green'</code>, <code>'#16a34a'</code>, any CSS colour. All objects in a layer must share the same colour."],
   ["opacity", "0 to 1: how solid an area's fill, a line or a point is. Areas are 0.15 unless set."],
   ["size", "In pixels: a point's radius (6 unless set), or a line's or an outline's width (2)."],
   ["label", "Text drawn by the shape."],
@@ -144,21 +130,38 @@ export function readSpans(sql) {
   const tableOf = (q) => (q ? tables.get(q) : named.size === 1 ? [...named][0] : undefined);
   const spans = [];
   const lit = String.raw`(?:'(?:[^']|'')*'|[:@$]\w+)`;
-  const cond = new RegExp(String.raw`\b(?:(\w+)\.)?(\w+)\s*(?:=|like|in|match)\s*(?:${lit}|\((?:\s*${lit}\s*,?)+\))`, "gi");
-  for (const m of code.matchAll(cond)) if (PUSHED[tableOf(m[1])]?.includes(m[2].toLowerCase())) spans.push([m.index, m.index + m[0].length]);
+  const cond = new RegExp(String.raw`\b(?:(\w+)\.)?(\w+)\s*(=|like|in|match)\s*(${lit}|\((?:\s*${lit}\s*,?)+\))`, "gi");
+  // (A like that starts with a wildcard, '%coffee%', reads what it would without it.)
+  for (const m of code.matchAll(cond)) if (PUSHED[tableOf(m[1])]?.includes(m[2].toLowerCase()) && !(/^like$/i.test(m[3]) && /^'[%_]/.test(m[4]))) spans.push([m.index, m.index + m[0].length]);
   // (A tag test, pois': tags ->> 'k', bracketed or as json_extract, = a
   // value or :param, in a list, or is not null: what the read's by, tageq.js.)
   const tag = String.raw`(?:\(\s*(?:(\w+)\.)?tags\s*->>\s*'[^']*'\s*\)|(?:(\w+)\.)?tags\s*->>\s*'[^']*'|json_extract\(\s*(?:(\w+)\.)?tags\s*,\s*'\$\.[^']*'\s*\))`;
   const test = new RegExp(String.raw`${tag}\s*(?:=\s*${lit}|in\s*\((?:\s*${lit}\s*,?)+\)|is\s+not\s+null)`, "gi");
   for (const m of code.matchAll(test)) if (tableOf(m[1] || m[2] || m[3]) === "pois") spans.push([m.index, m.index + m[0].length]);
   for (const m of code.matchAll(/\b(?:(\w+)\.)?(?:lon|lat)\s+between\s+[-\d.]+\s+and\s+[-\d.]+/gi)) if (tableOf(m[1])) spans.push([m.index, m.index + m[0].length]);
-  for (const m of code.matchAll(/\b(within|has_tag|nearest|intersects)\(\s*(?:(\w+)\.)?(\w*)/gi)) {
+  for (const m of code.matchAll(/\b(within|has_tag|nearest|intersects|shared_node_count)\(\s*(?:(\w+)\.)?(\w*)/gi)) {
     const f = m[1].toLowerCase();
-    if (f !== "nearest" && !tableOf(m[2])) continue;
+    // (shared_node_count: read by if either is a table's osm, the other a feature's.)
+    const args = f === "shared_node_count" ? [...code.slice(m.index).matchAll(/(?:\(|,)\s*(?:(\w+)\.)?(\w+)/g)].slice(0, 2) : [];
+    if (f === "shared_node_count" ? !args.some((x) => x[2].toLowerCase() === "osm" && tableOf(x[1])) : f !== "nearest" && !tableOf(m[2])) continue;
     if (f === "intersects" && !(tableOf(m[2]) === "pois" && m[3].toLowerCase() === "shape")) continue;
     let depth = 0, i = m.index + m[1].length;
     for (; i < code.length; i++) { if (code[i] === "(") depth++; else if (code[i] === ")" && --depth === 0) break; }
     spans.push([m.index, i + 1]);
+  }
+  // (distance(…) < m, <= m, or m > it, and dwithin(…, m), of a table's geom or shape: read
+  // by a circle, hidden.rs near_as_circle, #1394.)
+  const num = String.raw`(?:[-\d.]+|[:@$]\w+)`;
+  for (const m of code.matchAll(/\b(distance|dwithin)\(/gi)) {
+    let depth = 0, i = m.index + m[1].length;
+    for (; i < code.length; i++) { if (code[i] === "(") depth++; else if (code[i] === ")" && --depth === 0) break; }
+    const inner = code.slice(m.index + m[0].length, i);
+    if (![...inner.matchAll(/(?:^|,)\s*(?:(\w+)\.)?(geom|shape)\b/gi)].some((x) => tableOf(x[1]))) continue;
+    if (m[1].toLowerCase() === "dwithin") { spans.push([m.index, i + 1]); continue; }
+    const after = code.slice(i + 1).match(new RegExp(String.raw`^\s*<=?\s*${num}`));
+    const before = code.slice(0, m.index).match(new RegExp(String.raw`${num}\s*>=?\s*$`));
+    if (after) spans.push([m.index, i + 1 + after[0].length]);
+    else if (before) spans.push([m.index - before[0].length, i + 1]);
   }
   // (Sorted, and none inside another: has_tag()'s literal inside within()'s, say.)
   const kept = [];
@@ -182,34 +185,93 @@ function notHaving(sql) {
   }
   return out.join("");
 }
+// The conditions of a where, an on or a having that aren't read by (readSpans): each of
+// those an and or an or joins, as [start, end], none inside another or round a read one.
+export function afterSpans(sql, reads = readSpans(sql)) {
+  // (Comments and strings blanked: no keyword in them.)
+  const code = sql.replace(/--[^\n]*/g, (c) => " ".repeat(c.length)).replace(/'(?:[^']|'')*'/g, (q) => "'" + " ".repeat(q.length - 2) + "'");
+  const ends = /^(?:group\s+by|order\s+by|limit|window|union|except|intersect|join|left|right|inner|outer|cross|natural|where|select|from|on|having)\b/i;
+  const parts = [];
+  for (const m of code.matchAll(/\b(?:where|on|having)\b/gi)) {
+    let depth = 0, from = m.index + m[0].length, between = false, i = from;
+    const part = (to) => { const t = code.slice(from, to); const a = from + t.length - t.trimStart().length, b = to - (t.length - t.trimEnd().length); if (b > a) parts.push([a, b]); };
+    for (; i < code.length; i++) {
+      const c = code[i];
+      if (c === "(") depth++;
+      else if (c === ")" && --depth < 0) break;
+      else if (depth || !/\W/.test(code[i - 1] || " ")) continue;
+      else if (i > from && ends.test(code.slice(i))) break;
+      else if (/^between\b/i.test(code.slice(i))) between = true;
+      else if (/^(?:and|or)\b/i.test(code.slice(i))) {
+        if (between && /^and\b/i.test(code.slice(i))) { between = false; continue; }
+        part(i);
+        from = i + (/^and/i.test(code.slice(i)) ? 3 : 2);
+      } else if (c === ";") break;
+    }
+    part(Math.min(i, code.length));
+  }
+  const kept = [];
+  for (const sp of parts.filter(([a, b]) => !reads.some(([x, y]) => x < b && a < y)).sort((x, y) => x[0] - y[0] || y[1] - x[1])) if (!kept.length || sp[0] >= kept.at(-1)[1]) kept.push(sp);
+  return kept;
+}
+
 function highlight(sql) {
-  const spans = readSpans(sql);
+  const reads = readSpans(sql);
+  const spans = [...reads.map((s) => [...s, "read"]), ...afterSpans(sql, reads).map((s) => [...s, "after"])].sort((x, y) => x[0] - y[0]);
   let out = "", at = 0;
-  for (const [a, b] of spans) { out += colour(sql.slice(at, a)) + `<span class="read">${colour(sql.slice(a, b))}</span>`; at = b; }
+  for (const [a, b, cls] of spans) { out += colour(sql.slice(at, a)) + `<span class="${cls}">${colour(sql.slice(a, b))}</span>`; at = b; }
   return out + colour(sql.slice(at));
 }
 
 // The pages, in the sidebar's order: [id, its label, its section].
+// The ways to find things in pois, each a page of examples, one building on the last; then
+// how features connect. (Their titles, ledes and roadmap lines: Claude's rough draft, for
+// Colin to rewrite.)
+const GUIDES = {
+  tags: {
+    title: "By tag and place",
+    lede: "Many queries pick features by a tag and a place.",
+    examples: ["Waterloo's biggest parks", "public libraries in the Region of Waterloo", "Paris cafés with outdoor seating", "ski runs in Colorado, by ski area and difficulty"],
+  },
+  names: {
+    title: "By name",
+    lede: "Features can be efficiently queried by name using <code>match</code> or <code>=</code>.",
+    examples: ["a name", "the best-known Perths", "Kitchener's Tim Hortons, the slow way", "Kitchener's Tim Hortons, the quick way", "Canadian Tire in Toronto, by kind"],
+  },
+  addresses: {
+    title: "By address",
+    lede: "<code>address match</code> finds a feature by its address.",
+    examples: ["an address", "every address on a street", "every 10 King Street in Toronto"],
+  },
+  connections: {
+    title: "How features connect",
+    lede: "Roads, railways and paths meet where they share an OSM node. <code>intersects()</code> says whether two shapes touch; <code>shared_nodes</code> says where they're joined.",
+    examples: ["where streets meet Weber", "where roads cross railways in Kitchener", "dead ends in Waterloo"],
+  },
+};
 const PAGES = [
   ["start", "Start here"],
   ...Object.keys(TABLES).map((t) => [t, t]),
+  ...["tags", "names", "addresses"].map((g) => [g, GUIDES[g].title]),
+  ["connections", GUIDES.connections.title, "Going further"],
   ["relations", "Relations", "Going further"], ["functions", "Places & geometry", "Going further"], ["styling", "Map styling", "Going further"], ["advanced", "Advanced examples", "Going further"],
-  ["osm", "Finding things in OSM", "Reference"], ["params", "Parameters", "Reference"], ["budget", "The read budget", "Reference"], ["meta", "About the data", "Reference"],
+  ["params", "Parameters", "Reference"], ["budget", "The read budget", "Reference"], ["meta", "About the data", "Reference"],
 ];
 // Start here's roadmap: its steps after the tables, each its pages, with a line each.
 // (Claude's rough draft of the headings and lines, for Colin to rewrite.)
 const ROADMAP = [
-  ["Go further", [["relations", "Routes, boundaries and what they're made of."], ["functions", "Lengths, areas, distances, and what's inside what."], ["styling", "Colours, labels and widths on the map."], ["advanced", "Bigger queries, built up a step at a time."]]],
-  ["When you're stuck", [["osm", "What OSM calls the thing you're after."], ["params", "Inputs for a query: :place."], ["budget", "Why a query stopped, and how to let it read more."], ["meta", "How recent the data is, and where it's from."]]],
+  ["Finding things", [["tags", "Features by what they are and where."], ["names", "Features by name."], ["addresses", "Features by address."]]],
+  ["Go further", [["connections", "Where roads and paths meet."], ["relations", "Routes, boundaries and what they're made of."], ["functions", "Lengths, areas, distances, and what's inside what."], ["styling", "Colours, labels and widths on the map."], ["advanced", "Bigger queries, built up a step at a time."]]],
+  ["When you're stuck", [["params", "Inputs for a query: :place."], ["budget", "Why a query stopped, and how to let it read more."], ["meta", "How recent the data is, and where it's from."]]],
 ];
 // Each page's examples, by label (examples.js's: test/sqlhelp.test.mjs).
 export const PAGE_EXAMPLES = {
   ...Object.fromEntries(Object.entries(TABLES).map(([t, d]) => [t, d.examples])),
-  osm: ["Kitchener's commonest amenities", "…then list one of them: Kitchener's places of worship", "what tags Kitchener's cafés have", "Kitchener's cafés, by cuisine", "every tag of each thing named Kitchener City Hall"],
-  functions: ["Drawing the shape of Canada", "how many homes are within 500 m of each ION station", "playgrounds within 200 m of the Iron Horse Trail", "Kitchener's neighbourhoods with the most cafés", "Kitchener's neighbourhoods with no playground", "Waterloo homes, coloured by how far they are from a bus stop"],
-  styling: ["Kitchener's parks, on the map", "the London Underground", "cafés in each Paris arrondissement", "ski runs in The Blue Mountains, on the map", "Kitchener's parks and bus stops, in its boundary", "Kitchener's neighbourhoods, coloured by their playgrounds", "Kitchener's bus routes, in their own colours", "dams and weirs on the Grand River", "Kitchener's libraries, 1 km around each, and the schools inside"],
-  advanced: ["what drains into the Grand River", "Waterloo's parks, their nearest bus stops, and the routes that stop there", "cafés in each of Kitchener's neighbourhoods, as bubbles", "Kitchener's neighbourhoods, by cafés per square kilometre", "how far Waterloo homes are from a bus stop, as a chart", "Kitchener in a grid: how far each spot is from a supermarket", "Kitchener in a grid: which spots have a supermarket, a pharmacy and a school within 800 m", "Kitchener's busiest bus corridors", "a brewery crawl across the Region of Waterloo, the nearest one next", "how far you can bike from home without crossing a busy road", "Waterloo addresses with nonexistent streets"],
-  relations: ["a TGV line by its OSM id, with no box", "…then its members: the TGV line's two routes", "ION's stops, in order", "the bus routes that stop at Kitchener's Central Station", "the routes that serve Kitchener's Central Station, by its parents", "Switzerland, from its boundary"],
+  ...Object.fromEntries(Object.entries(GUIDES).map(([g, d]) => [g, d.examples])),
+  functions: ["Drawing the shape of Canada", "grocery stores within 800 m of each ION station", "playgrounds within 200 m of the Iron Horse Trail", "Kitchener's neighbourhoods with no playground", "Waterloo homes, coloured by how far they are from a bus stop"],
+  styling: ["cafés in each Paris arrondissement", "parks and bus stops in the Region of Waterloo", "Kitchener's bus routes, in their own colours", "dams and weirs on the Grand River"],
+  advanced: ["what drains into the Grand River", "Kitchener in a grid: which spots have a school, a grocery store, a café, a pub and a park within 800 m", "Kitchener's busiest bus corridors", "a brewery crawl across the Region of Waterloo, the nearest one next", "how far you can bike from home without crossing a busy road", "Waterloo addresses with nonexistent streets"],
+  relations: ["a TGV line by its OSM id", "...then its members: the TGV line's two routes", "ION's stops, in order", "the routes that serve Kitchener's Central Station, by its parents"],
   params: ["fast food in the map's view", "homes in a place more than a walk from a bus stop"],
   meta: ["how recent the data is"],
 };
@@ -244,7 +306,7 @@ function card(ex, { tryIt, current } = {}) {
   if (tryIt) b.addEventListener("click", (e) => { if (!elsewhere(e)) { e.preventDefault(); tryIt(ex); } });
   h.append(b);
   c.append(h);
-  // (Its picture, a map's or a chart's: tools/sqlthumbs.mjs makes them. Read only when
+  // (Its picture, a map's: tools/sqlthumbs.mjs makes them. Read only when
   // its page is shown.)
   const pic = thumbOf(ex);
   if (pic) c.append(Object.assign(document.createElement("img"), { className: "help-ex-pic", src: pic, alt: "", width: 240, height: 140, loading: "lazy" }));
@@ -261,23 +323,24 @@ function pageParts(id, { byLabel, cardOf }) {
   const card = cardOf;
   const parts = [];
 const examplesOf = (id) => (PAGE_EXAMPLES[id] || []).map((l) => byLabel.get(l)).filter(Boolean).map(card);
-const legend = () => el("p", "help-legend", `<span class="read">Green</span>: limits how much data is sent over the network. The more of your conditions are green, the less is downloaded.`);
+const legend = () => el("p", "help-legend", `<span class="read">Green</span>: limits how much data is sent over the network. The more of your conditions are green, the less is downloaded. <span class="after">Yellow</span>: checked after the data is fetched.`);
   if (id === "start") {
     parts.push(el("h3", "", "Query OpenStreetMap using SQL"));
     // A roadmap: how a query reads, then the rest. (Its step headings and
     // lines: Claude's rough draft, for Colin to rewrite.)
     const label = (p) => PAGES.find(([q]) => q === p)[1];
     const link = (p, line) => { const a = el("a", "help-card help-mini", `<b>${esc(label(p))}</b><p>${esc(line)}</p>`); a.dataset.go = p; return a; };
-    parts.push(el("p", "help-lede", "Only the data used by your query is fetched. Its <code>where</code> clause informs which slices of the planet are needed."));
-    const pre = el("pre", "", highlight(READS.sql).replace(/(&#39;|')cafe'<\/span>(<\/span>)?/, "$&<sup class=\"n\">2</sup>").replace(/Paris, France'<\/span>\)<\/span>/, "$&<sup class=\"n\">3</sup>").replace(/'%coffee%'<\/span>/, "$&<sup class=\"n\">4</sup>").replace('<span class="kw">from</span> pois', '<span class="kw">from</span> <span class="read">pois</span><sup class="n">1</sup>'));
+    parts.push(el("p", "help-lede", "With a typical client-server app, you send your query, the server does computations and returns the answer."));
+    parts.push(el("p", "help-lede", "Furfle SQL is not like that."));
+    parts.push(el("p", "help-lede", "Instead, your computer uses your query to determine which pieces of data are needed. It fetches those pieces from Furfle and does its own computations to produce the answer. This means it is important to filter your queries so that the least amount of data needs to be fetched."));
+    const pre = el("pre", "", highlight(READS.sql).replace(/(&#39;|')cafe'<\/span>(<\/span>)?/, "$&<sup class=\"n\">2</sup>").replace(/Paris, France'<\/span>\)<\/span>/, "$&<sup class=\"n\">3</sup>").replace(/'%coffee%'<\/span>/, "$&<sup class=\"n\">4</sup>").replace('<span class="kw">from</span> pois', '<span class="kw">from</span> pois<sup class="n">1</sup>'));
     const ex = card(READS); ex.querySelector("pre").replaceWith(pre);
-    const grid = el("div", "help-split");
-    grid.append(el("ol", "help-anno",
+    // (The example first, then its notes below it.)
+    parts.push(ex, el("ol", "help-anno",
       "<li><b>The table:</b> <a href=\"#\" data-go=\"pois\"><code>pois</code></a> has every feature on the map.</li>" +
-      "<li><b>What:</b> a tag picks which features are read: only cafés.</li>" +
-      "<li><b>Where:</b> <code>within()</code> (or <code>intersects()</code>) limits results to only those inside of a named administrative boundary. <code>lon</code> and <code>lat</code> ranges can do the same for a box.</li>" +
-      "<li><b>Checked after:</b> other <code>where</code> clauses are evaluated after the data is fetched, they don't help to limit network reads.</li>"), ex);
-    parts.push(grid, el("p", "help-lede", "Without a filter to limit its size, the query will stop and ask for one."));
+      "<li><b>What:</b> a tag picks which features are read: only cafés. See <a href=\"https://wiki.openstreetmap.org/wiki/Map_features\" target=\"_blank\" rel=\"noopener\">Map features</a> on the wiki for popular tags.</li>" +
+      "<li><b>Where:</b> <code>within()</code> limits results to only those inside of a named administrative boundary.</li>" +
+      "<li><b>Checked after:</b> other <code>where</code> clauses are evaluated after the data is fetched, they don't help to limit network reads.</li>"));
     parts.push(el("p", "help-lede", "Results are streamed until the query is complete or the <a href=\"#\" data-go=\"budget\">configurable data read limit</a> is reached."));
     ROADMAP.forEach(([h, pages]) => {
       const g = el("div", "help-cards help-grid");
@@ -286,13 +349,17 @@ const legend = () => el("p", "help-legend", `<span class="read">Green</span>: li
     });
   } else if (TABLES[id]) {
     const d = TABLES[id];
-    parts.push(el("h3", "", `<code>${id}</code> ${esc(CARD[id])}`), el("p", "help-lede", d.blurb), el("div", "help-need", d.needs));
+    parts.push(el("h3", "", `<code>${id}</code> ${esc(CARD[id])}`), el("p", "help-lede", d.blurb));
     if (d.note) parts.push(el("div", "help-note", d.note));
     const t = el("table", "help-cols", "<thead><tr><th>Column</th><th>What it is</th><th></th></tr></thead>");
     const tb = el("tbody");
     for (const [c, what, tag] of d.cols) tb.append(el("tr", "", `<td>${esc(c)}</td><td>${what}</td><td>${tag ? `<span class="help-tag k">${TAG[tag][1]}</span>` : `<span class="help-tag f">checked after</span>`}</td>`));
     t.append(tb);
-    parts.push(t, el("h5", "", "Examples"), legend(), ...examplesOf(id));
+    parts.push(t);
+    if (examplesOf(id).length) parts.push(el("h5", "", "Examples"), legend(), ...examplesOf(id));
+  } else if (GUIDES[id]) {
+    const d = GUIDES[id];
+    parts.push(el("h3", "", esc(d.title)), el("p", "help-lede", d.lede), legend(), ...examplesOf(id));
   } else if (id === "functions") {
     parts.push(el("h3", "", "Places & geometry"));
     parts.push(el("p", "help-lede", "<code>pois</code> has <code>geom</code>, its row's point as GeoJSON, and <code>shape</code>, its outline or line. So what can you do with them?"));
@@ -319,7 +386,7 @@ const legend = () => el("p", "help-legend", `<span class="read">Green</span>: li
     for (const [c, what] of STYLING) tb.append(el("tr", "", `<td>${esc(c)}</td><td>${what}</td>`));
     t.append(tb);
     // (Claude's rough draft, for Colin to rewrite.)
-    parts.push(t, el("p", "help-lede", "To also draw something your query only uses, name its CTE <code>layer_…</code>: <code>with layer_river as (…)</code> draws the river under the results."));
+    parts.push(t, el("p", "help-lede", "To also draw something your query only uses, name its CTE <code>layer_...</code>: <code>with layer_river as (...)</code> draws the river under the results."));
     parts.push(el("p", "help-lede", "To draw a place's boundary, select <a href=\"#\" data-go=\"functions\"><code>outline('Kitchener')</code></a> as a row's shape."));
     parts.push(el("h5", "", "Examples"), legend(), ...examplesOf(id));
   } else if (id === "advanced") {
@@ -330,10 +397,6 @@ const legend = () => el("p", "help-legend", `<span class="read">Green</span>: li
     // (Claude's rough draft, for Colin to rewrite.)
     parts.push(el("h3", "", "Relations"));
     parts.push(el("p", "help-lede", 'Routes, boundaries and multipolygons are <a href="https://wiki.openstreetmap.org/wiki/Relation" target="_blank" rel="noopener">relations</a>: OSM\'s way of grouping other features. In <a href="#" data-go="pois"><code>pois</code></a>, a relation\'s <code>members</code> lists what\'s in it, and every feature\'s <code>parents</code> lists the relations it\'s in. A relation can be found by its id anywhere, with no box: <code>osm = \'r5936749\'</code>.'));
-    parts.push(legend(), ...examplesOf(id));
-  } else if (id === "osm") {
-    parts.push(el("h3", "", "Finding things in OSM"));
-    parts.push(el("p", "help-lede", 'Not sure what OpenStreetMap calls something? Wiki\'s <a href="https://wiki.openstreetmap.org/wiki/Map_features" target="_blank" rel="noopener">map features</a> page is a good starting point.'));
     parts.push(legend(), ...examplesOf(id));
   } else if (id === "params") {
     parts.push(el("h3", "", "Parameters"));

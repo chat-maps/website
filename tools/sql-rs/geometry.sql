@@ -1,7 +1,7 @@
 -- The geometry functions (compare.mjs), on a cut of Kitchener or live.
-select osm, line_length(shape) m, road_length(shape) r from pois where tags ->> 'highway' = 'primary' and within(geom, 'Kitchener')
+select osm, line_length(shape) m from pois where tags ->> 'highway' = 'primary' and within(geom, 'Kitchener')
 
-select sum(line_length(shape)), road_length(collect(shape)) from pois where tags ->> 'highway' = 'secondary' and within(geom, 'Kitchener')
+select sum(line_length(shape)), count(*) from pois where tags ->> 'highway' = 'secondary' and within(geom, 'Kitchener')
 
 select osm, area(shape), centroid(shape), hull(shape) from pois where tags ->> 'leisure' = 'park' and within(geom, 'Kitchener')
 

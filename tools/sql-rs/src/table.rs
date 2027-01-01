@@ -28,7 +28,7 @@ use std::hash::{Hash, Hasher};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 
-const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, edited TEXT HIDDEN, version INTEGER HIDDEN, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _length HIDDEN, shared_nodes TEXT HIDDEN, alt_name TEXT HIDDEN, loc_name TEXT HIDDEN, short_name TEXT HIDDEN, official_name TEXT HIDDEN, old_name TEXT HIDDEN, brand TEXT HIDDEN, iata TEXT HIDDEN, icao TEXT HIDDEN, faa TEXT HIDDEN, any_name TEXT HIDDEN, address TEXT HIDDEN, tile TEXT HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
+const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, edited TEXT HIDDEN, version INTEGER HIDDEN, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _length HIDDEN, shared_nodes TEXT HIDDEN, alt_name TEXT HIDDEN, loc_name TEXT HIDDEN, short_name TEXT HIDDEN, official_name TEXT HIDDEN, old_name TEXT HIDDEN, brand TEXT HIDDEN, iata TEXT HIDDEN, icao TEXT HIDDEN, faa TEXT HIDDEN, names TEXT HIDDEN, address TEXT HIDDEN, tile TEXT HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
 const OSM: c_int = 1;
 const TAGS: c_int = 2;
 const POPULARITY: c_int = 3;
@@ -63,8 +63,8 @@ pub const LENGTH: c_int = 19;
 pub const NODES: c_int = 20;
 /// A feature's other names, each a tag's value (#1331): alt_name to brand, then an airport's codes.
 const ALIASES: c_int = 21;
-/// All its names, ';' between (wordsearch.rs names_of): for `any_name match '…'`.
-pub const ANY_NAME: c_int = 30;
+/// All its names, ';' between (wordsearch.rs names_of): for `names match '…'`.
+pub const ALL_NAMES: c_int = 30;
 /// Its address, "35 Dekay Street Kitchener" (goblin-rs names.rs address_text): for `address match '…'`.
 pub const ADDRESS: c_int = 31;
 /// Where it was read from (#1461, Data::place_of): its tile, "zoom/column/row", or its block.
@@ -532,7 +532,7 @@ impl Engine {
         let rows: Vec<Row> = d.by_named_blocks(&blocks, &keys, &named, false)?.into_iter().filter(|r| seen.insert((r.rec().t, r.rec().id)) && keep(r) && name_fits(&ws, any, r)).collect();
         Ok(Some(self.reaching(rows, &place)?))
     }
-    /// `select count(*) from pois where name match q` (any: any_name match), from the lists
+    /// `select count(*) from pois where name match q` (any: names match), from the lists
     /// (#1331): of features whose words are all of one name tag's, how many; of the others,
     /// those of their blocks with q's words in a name. Else every row's, as matched_rows.
     pub fn matched_count(&self, q: &str, any: bool) -> Res<i64> {
@@ -1640,7 +1640,7 @@ impl crate::vtab::Table for Pois {
                 // (name match, #1331: by the name index's words; SQLite tests it too, so a read
                 // that isn't by them keeps only what it says.)
                 0 if op == ffi::SQLITE_INDEX_CONSTRAINT_MATCH as c_int && !plan.contains(['M', 'W', 'D']) => { matched = Some(i); ('M', false) }
-                ANY_NAME if op == ffi::SQLITE_INDEX_CONSTRAINT_MATCH as c_int && !plan.contains(['M', 'W', 'D']) => { matched = Some(i); ('W', false) }
+                ALL_NAMES if op == ffi::SQLITE_INDEX_CONSTRAINT_MATCH as c_int && !plan.contains(['M', 'W', 'D']) => { matched = Some(i); ('W', false) }
                 // (address match: by the lists of its own words, words::address_words; SQLite tests it too.)
                 ADDRESS if op == ffi::SQLITE_INDEX_CONSTRAINT_MATCH as c_int && !plan.contains(['M', 'W', 'D']) => { matched = Some(i); ('D', false) }
                 0 if [LIKE, ffi::SQLITE_INDEX_CONSTRAINT_GLOB as c_int, ffi::SQLITE_INDEX_CONSTRAINT_ISNOTNULL as c_int].contains(&op) && !plan.contains(['N', 'L']) => ('N', false),
@@ -1694,7 +1694,7 @@ impl crate::vtab::Table for Pois {
         }
         // (A count of a match and nothing more: from the word index's lists, %, #1331; SQLite
         // doesn't test it then, there being no row of each.)
-        if let Some(m) = matched.filter(|_| (plan == "M" || plan == "W" || plan == "D") && !others && ii.nOrderBy == 0 && ii.colUsed & (1 << COUNT) != 0 && ii.colUsed & !((1 << 0) | (1 << ANY_NAME) | (1 << ADDRESS) | (1 << COUNT)) == 0) {
+        if let Some(m) = matched.filter(|_| (plan == "M" || plan == "W" || plan == "D") && !others && ii.nOrderBy == 0 && ii.colUsed & (1 << COUNT) != 0 && ii.colUsed & !((1 << 0) | (1 << ALL_NAMES) | (1 << ADDRESS) | (1 << COUNT)) == 0) {
             (*ii.aConstraintUsage.add(m)).omit = 1;
             ii.estimatedCost = 1.0;
             ii.estimatedRows = 1;
@@ -1888,7 +1888,7 @@ pub struct Sought {
     limit: Option<usize>,
     has_name: bool,
     matching: Option<String>,
-    any_name: bool,
+    all_names: bool,
     like: Option<String>,
     names_in: Option<Vec<String>>,
     bare: bool,
@@ -1904,7 +1904,7 @@ pub unsafe fn sought(plan: &[u8], args: &[Value]) -> Option<Sought> {
     let (mut near, mut shares) = (None, None);
     let mut dates = Dates::default();
     let (mut b, mut limit, mut has_name) = (Bounds::default(), None, false);
-    let (mut matching, mut any_name): (Option<String>, bool) = (None, false);
+    let (mut matching, mut all_names): (Option<String>, bool) = (None, false);
     let mut like = None;
     let mut names_in: Option<Vec<String>> = None;
     // (#, its last: no value of its own.)
@@ -1922,8 +1922,8 @@ pub unsafe fn sought(plan: &[u8], args: &[Value]) -> Option<Sought> {
             b'k' => {}
             b'N' => has_name = true,
             b'M' => matching = text(v),
-            b'W' => { matching = text(v); any_name = true }
-            b'D' => { matching = text(v).map(|t| format!("{}{t}", crate::words::ADDRESS)); any_name = true }
+            b'W' => { matching = text(v); all_names = true }
+            b'D' => { matching = text(v).map(|t| format!("{}{t}", crate::words::ADDRESS)); all_names = true }
             b'L' => { has_name = true; like = Some(v).filter(|&v| ffi::sqlite3_value_type(v) == ffi::SQLITE_TEXT).and_then(|v| text(v)) }
             // (Not text: SQLite's to compare.)
             b'e' | b'E' | b'q' => if let Some(s) = Some(v).filter(|&v| ffi::sqlite3_value_type(v) == ffi::SQLITE_TEXT).and_then(|v| text(v)) {
@@ -1942,14 +1942,14 @@ pub unsafe fn sought(plan: &[u8], args: &[Value]) -> Option<Sought> {
             _ => b.and(*l, v),
         }
     }
-    Some(Sought { asked, place, reach, id, name, near, shares, dates, b, limit, has_name, matching, any_name, like, names_in, bare, points, counting })
+    Some(Sought { asked, place, reach, id, name, near, shares, dates, b, limit, has_name, matching, all_names, like, names_in, bare, points, counting })
 }
 /// The rows of pois sought, in the cursor. (With nothing of SQLite's: on any thread.)
 pub fn seek(e: &'static Engine, c: &mut Cursor, order: c_int, sought: Option<Sought>) -> Res<()> {
     let (without, alike, counted) = (order & BARE != 0, order & ALIKE != 0, order & COUNTED != 0);
     let order = order & !(BARE | ALIKE | COUNTED);
     *c = Cursor { without, keys: e.keys.lock().unwrap().clone(), tested: order & TESTED != 0, ..Cursor::default() };
-    let Some(Sought { asked, place, reach, id, name, near, shares, dates, mut b, mut limit, mut has_name, mut matching, any_name, like, names_in, bare, points, counting }) = sought else { return Ok(()) };
+    let Some(Sought { asked, place, reach, id, name, near, shares, dates, mut b, mut limit, mut has_name, mut matching, all_names, like, names_in, bare, points, counting }) = sought else { return Ok(()) };
     (c.place, c.reach) = (place.clone(), reach.clone());
     let mut all = false;
     if let Some(with) = shares {
@@ -1994,7 +1994,7 @@ pub fn seek(e: &'static Engine, c: &mut Cursor, order: c_int, sought: Option<Sou
             return Err(EACH.into());
         }
         (matching, limit) = (None, None);
-        has_name |= !any_name;
+        has_name |= !all_names;
     }
     if let Some(q) = matching.as_deref().map(crate::wordsearch::Query::of) {
         if q.ws.is_empty() && q.prefix.is_some() && e.words()?.too_short(&q)? {
@@ -2005,7 +2005,7 @@ pub fn seek(e: &'static Engine, c: &mut Cursor, order: c_int, sought: Option<Sou
                 return Err(crate::wordsearch::too_short(q.prefix.as_deref().unwrap_or("")));
             }
             (matching, limit) = (None, None);
-            has_name |= !any_name;
+            has_name |= !all_names;
         }
     }
     if matching.is_some() {
@@ -2013,7 +2013,7 @@ pub fn seek(e: &'static Engine, c: &mut Cursor, order: c_int, sought: Option<Sou
         c.asked.matched = true;
     }
     if let (true, Some(q)) = (counting, matching.as_deref()) {
-        let n = e.matched_count(q, any_name).map_err(|err| c.advise(e, err))?;
+        let n = e.matched_count(q, all_names).map_err(|err| c.advise(e, err))?;
         e.asks("pois", "a count, by the name index's words".to_string(), false, None, None);
         c.bare = Some(vec![Bare { name: "".into(), t: 0, id: 0, x: 0, y: 0, pop: 0 }]);
         c.counted = Some(n);
@@ -2028,7 +2028,7 @@ pub fn seek(e: &'static Engine, c: &mut Cursor, order: c_int, sought: Option<Sou
             let each = asked.clone().each();
             let tags: Vec<Tag> = each.iter().flat_map(|e| e.0.iter().cloned()).collect();
             let keep = |r: &Row| each.iter().any(|(tags, _)| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v))));
-            e.matched_reaching(q, any_name, to, &tags, &keep).map_err(|err| c.advise(e, err))?
+            e.matched_reaching(q, all_names, to, &tags, &keep).map_err(|err| c.advise(e, err))?
         }
         _ => None,
     };
@@ -2076,7 +2076,7 @@ pub fn seek(e: &'static Engine, c: &mut Cursor, order: c_int, sought: Option<Sou
             None => name.clone().map(|n| (n, false)).or(like.clone().map(|l| (l, true))).into_iter().collect(),
         };
         let ws = crate::wordsearch::Query::of(q);
-        let matches = |r: &Row| keep(r) && name_fits(&ws, any_name, r);
+        let matches = |r: &Row| keep(r) && name_fits(&ws, all_names, r);
         let by_name = |most: u64, few: bool| if names.is_empty() { Ok(None) } else { e.named_for_match(&names, b.0, place.as_deref(), most, few, &matches) };
         let by_named = std::cell::Cell::new(false);
         let less = |most: u64| -> Res<Option<Vec<Row>>> {
@@ -2091,7 +2091,7 @@ pub fn seek(e: &'static Engine, c: &mut Cursor, order: c_int, sought: Option<Sou
         };
         let rows = match by_name(WORTH, true).map_err(|err| c.advise(e, err))? {
             Some(rows) => { by_named.set(true); rows }
-            None => e.matched_rows(q, any_name, b.0, place.as_deref(), limit, &keep, &less).map_err(|err| c.advise(e, err))?,
+            None => e.matched_rows(q, all_names, b.0, place.as_deref(), limit, &keep, &less).map_err(|err| c.advise(e, err))?,
         };
         let how = if by_named.get() { "by its name, not the name index's words: less" } else if by_tagged.get() { "by the tags, not the name index's words: less" } else { "by the name index's words" };
         e.asks("pois", format!("{} {how}", key_of(&each)), b.0.is_some(), place.as_deref(), None);
@@ -2407,7 +2407,7 @@ unsafe fn give_edit(ctx: Ctx, col: c_int, m: Option<crate::edited::Meta>) {
     }
 }
 
-/// Whether a row's name (any: its any_name) fits a match, as SQLite's match_fn would say.
+/// Whether a row's name (any: its names) fits a match, as SQLite's match_fn would say.
 /// Its address, words::address_text's. None: no number and street.
 fn address_of(get: &dyn Fn(&str) -> Option<String>) -> Option<String> {
     crate::words::address_text(get)
@@ -2450,7 +2450,7 @@ pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> 
             None => ffi::sqlite3_result_null(ctx),
         },
         1 => result_text(ctx, &format!("{}{}", LETTER[rec.t as usize], rec.id)),
-        ALIASES..ANY_NAME => {
+        ALIASES..ALL_NAMES => {
             let k = crate::wordsearch::NAMES.iter().skip(1).chain(crate::wordsearch::CODES.iter()).nth((col - ALIASES) as usize).unwrap();
             match r.tile.get(rec, k).filter(|n| !n.is_empty()) {
                 Some(n) => result_text(ctx, &n),
@@ -2461,7 +2461,7 @@ pub unsafe fn pois_column(e: &Engine, r: &Row, ctx: Ctx, col: c_int) -> Res<()> 
             Some(a) => result_text(ctx, &a),
             None => ffi::sqlite3_result_null(ctx),
         },
-        ANY_NAME => {
+        ALL_NAMES => {
             let all = crate::wordsearch::names_of(&|k| r.tile.get(rec, k).map(|v| v.to_string()));
             if all.is_empty() { ffi::sqlite3_result_null(ctx) } else { result_text(ctx, &all.join(";")) }
         }
@@ -2635,11 +2635,11 @@ unsafe fn result(ctx: *mut ffi::sqlite3_context, v: Res<Option<String>>) {
         Err(e) => result_error(ctx, &e),
     }
 }
-/// line_length, road_length, area: which, the function's own data.
+/// line_length, area: which, the function's own data.
 unsafe extern "C" fn measure_fn(ctx: *mut ffi::sqlite3_context, _: c_int, argv: *mut *mut ffi::sqlite3_value) {
     let which = ffi::sqlite3_user_data(ctx) as usize;
     let g = shape_at(*argv);
-    match caught(|| Ok(g.map(|g| match which { 0 => g.length(), 1 => g.road_length(), _ => g.area() }))) {
+    match caught(|| Ok(g.map(|g| match which { 0 => g.length(), _ => g.area() }))) {
         Ok(v) => number(ctx, v),
         Err(e) => result_error(ctx, &e),
     }
@@ -2796,7 +2796,7 @@ pub fn add(db: &rusqlite::Connection, e: &'static Engine) -> Res<()> {
         rc |= func(c"has_tag", 2, std::ptr::null_mut(), has_tag_fn);
         rc |= func(c"tag_is", 2, 1 as *mut c_void, has_tag_fn);
         rc |= func(c"osm_id", 1, e, osm_id_fn);
-        for (which, name) in [c"line_length", c"road_length", c"area"].into_iter().enumerate() {
+        for (which, name) in [c"line_length", c"area"].into_iter().enumerate() {
             rc |= func(name, 1, which as *mut c_void, measure_fn);
         }
         let none = std::ptr::null_mut();

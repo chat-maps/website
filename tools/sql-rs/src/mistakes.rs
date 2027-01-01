@@ -11,7 +11,7 @@ const EQUAL: &[&str] = &["=", "==", "!=", "<>"];
 /// What binds tighter than a comparison: a side with one isn't just what's beside the comparison.
 const TIGHTER: &[&str] = &["+", "-", "*", "/", "%", "||", "&", "|", "<<", ">>", "~", "->", "->>", "."];
 /// Functions of a shape that are 0 of a point, and so of any geom.
-const OF_SHAPES: &[&str] = &["area", "line_length", "road_length"];
+const OF_SHAPES: &[&str] = &["area", "line_length"];
 
 fn op_of(k: Option<&Token>, ops: &[&str]) -> bool {
     k.is_some_and(|k| k.t == K::Op && ops.contains(&k.s))

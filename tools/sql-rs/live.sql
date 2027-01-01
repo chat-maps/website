@@ -82,7 +82,7 @@ select b.osm, count(*) from pois b, pois a where b.tags ->> 'aeroway' = 'aerodro
 
 select osm, line_length(shape) from pois where tags ->> 'route' = 'ferry' and intersects(shape, 'Vancouver')
 
-select sum(line_length(shape)), sum(road_length(shape)), count(*) from pois where tags ->> 'highway' = 'motorway' and within(geom, 'Toronto')
+select sum(line_length(shape)), count(*) from pois where tags ->> 'highway' = 'motorway' and within(geom, 'Toronto')
 
 select area(outline('Ontario')), centroid(outline('Ontario')), area(hull(outline('Canada')))
 
@@ -91,8 +91,8 @@ select osm, name, lon, lat from pois where name = 'Tim Hortons' and within(geom,
 
 select count(*) from pois where name = 'Tim Hortons' and within(geom, 'Canada')
 
--- differs: any_name and match, new (#1331)
-select name, any_name, osm from pois where any_name match 'moma' order by osm
+-- differs: names and match, new (#1331)
+select name, names, osm from pois where names match 'moma' order by osm
 
 select name, osm, popularity from pois where name like 'eiffel tower%' order by popularity desc, osm
 

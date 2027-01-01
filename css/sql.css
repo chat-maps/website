@@ -127,12 +127,6 @@ button.link:hover { color: #1d4ed8; }
 .params label { font: 12px ui-monospace, monospace; color: #4b5563; display: inline-flex; align-items: center; gap: 4px; }
 .params input { width: 12em; padding: 3px 6px; border: 1px solid #d1d5db; border-radius: 6px; font: 13px system-ui, sans-serif; }
 .params .viewport { padding: 3px 6px; border: 1px dashed #d1d5db; border-radius: 6px; font: 13px system-ui, sans-serif; color: #6b7280; }
-.chart { position: relative; margin: 4px 0 10px; max-width: 560px; }
-.chart-legend { display: flex; gap: 12px; font-size: 12px; color: #191919; margin-bottom: 2px; }
-.chart-legend span, .chart-tip div { display: inline-flex; align-items: center; gap: 5px; }
-.chart .key { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
-.chart-tip { position: absolute; pointer-events: none; background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; padding: 4px 8px; font-size: 12px; color: #191919; box-shadow: 0 2px 6px rgba(0,0,0,.08); white-space: nowrap; }
-.chart-tip div { display: flex; }
 
 /* The bar: one line. The status under it: one line, its details below on asking. */
 .bar { flex-wrap: nowrap; }
@@ -178,10 +172,10 @@ button.help-x { background: none; border: 0; color: #6b7280; font-size: 22px; li
 .help-card:hover { border-color: #93c5fd; background: #f8fbff; }
 .help-card b { font: 600 17px ui-monospace, monospace; }
 .help-card p { margin: 6px 0 8px; color: #4b5563; font-size: 15px; }
-.help-need { background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 10px 14px; margin: 0 0 16px; }
 table.help-cols { margin: 6px 0 10px; font-size: 13px; }
 table.help-cols th { background: #f9fafb; color: #6b7280; font-size: 12px; padding: 6px 10px; border-bottom: 1px solid #e5e7eb; position: static; }
 table.help-cols td { padding: 7px 10px; white-space: normal; vertical-align: top; }
+table.help-cols td p { margin: 8px 0 0; }
 table.help-cols td:first-child { font: 600 13px ui-monospace, monospace; white-space: nowrap; }
 table.help-cols td:last-child { width: 1%; white-space: nowrap; }
 table.help-cols.help-two td:last-child { width: auto; white-space: normal; }
@@ -210,7 +204,7 @@ table.help-cols.help-two td:last-child { width: auto; white-space: normal; }
 .help-ex-h span { font-weight: 600; }
 .help-ex-h em { font-style: normal; color: #6b7280; font-size: 12px; margin-left: 8px; font-weight: 400; }
 .help-shows { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; border-radius: 999px; padding: 1px 8px; margin-left: 8px; vertical-align: 1px; }
-.help-shows.map { background: #dbeafe; color: #1e40af; } .help-shows.chart { background: #ede9fe; color: #5b21b6; }
+.help-shows.map { background: #dbeafe; color: #1e40af; }
 .help-ex-pic { float: right; width: 180px; height: auto; aspect-ratio: 12 / 7; margin: 10px 12px 6px 14px; border: 1px solid #e5e7eb; border-radius: 6px; background: #f3f4f6; }
 .help-ex-cap { margin: 0; padding: 8px 14px 0; font-size: 13.5px; line-height: 1.5; color: #374151; }
 .help-ex-cap code { font-size: 12.5px; }
@@ -219,8 +213,8 @@ a.help-try { padding: 3px 12px; font-size: 13px; flex-shrink: 0; border-radius: 
 .help-ex pre { margin: 0; padding: 10px 14px; font: 12.5px/1.55 ui-monospace, monospace; white-space: pre-wrap; }
 .help .kw { color: #7c3aed; } .help .st { color: #047857; } .help .fn { color: #1d4ed8; } .help .cm { color: #6b7280; }
 .help .read { background: #dcfce7; border-radius: 3px; padding: 0 2px; box-shadow: 0 0 0 1px #86efac; }
-.help-split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; margin: 6px 0 14px; }
-.help-anno { margin: 0; padding-left: 22px; color: #374151; }
+.help .after { background: #fef9c3; border-radius: 3px; padding: 0 2px; box-shadow: 0 0 0 1px #fde047; }
+.help-anno { margin: 10px 0 14px; padding-left: 22px; color: #374151; }
 .help-anno li { margin: 0 0 10px; }
 .help-anno li::marker { color: #2563eb; font-weight: 700; }
 sup.n { background: #2563eb; color: #fff; border-radius: 50%; font: 600 9px system-ui, sans-serif; padding: 1px 4px; margin-left: 2px; }
@@ -233,7 +227,6 @@ sup.n { background: #2563eb; color: #fff; border-radius: 50%; font: 600 9px syst
   .help-nav h4, .help-nav a small { display: none; }
   .help-nav a { white-space: nowrap; flex-shrink: 0; }
   .help-body { padding: 16px; }
-  .help-split { grid-template-columns: 1fr; }
   /* A column's row: its name and tag on a line, what it is under them. */
   table.help-cols thead { display: none; }
   table.help-cols tr { display: grid; grid-template-columns: auto 1fr; border-bottom: 1px solid #f3f4f6; }
