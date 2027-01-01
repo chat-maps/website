@@ -83,7 +83,8 @@ writeFileSync(`${none}/hide.bin`, zstdCompressSync(Buffer.from([])));
 const layers = [["day", one, true, [0]], ["new", two, true, [0, 1]], ["none", none, false, []]].map(([name, dir, has, old]) => ({ name, has, old, first: Number(execFileSync(goblinRs(), ["layer", "file", dir, `${pub}/${name}.layer`], { encoding: "utf8" })) }));
 writeFileSync(`${pub}/latest.json`, JSON.stringify({ build: "planet-1", names: "planet-names-1", to: "2026-12-31T19:00:00Z", layers }));
 
-const ask = (sql, ...args) => execFileSync(BIN, [...args, "--format", "json", sql], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+// (Each of `over`: a layer's folder, or one with a latest.json.)
+const ask = (sql, cut, ...over) => execFileSync(BIN, ["--cut", cut, ...(over.length ? ["--latest"] : []), "--format", "json", sql], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, FURFLE_LATEST: over.join(",") } });
 const [w, s] = boxes[0].bbox, moved = [...hide].filter((id) => layer.has(id)).slice(0, 3), dead = [...hide].find((id) => !now.has(id));
 // The SQL page's: latest/NAME.layer is read from where latest.json is, the rest of the full build.
 const page = process.argv[2] && openEngine(new WebAssembly.Module(readFileSync(process.argv[2])), (wants) => wants.map(([file, at, n]) => {
@@ -132,20 +133,20 @@ try {
     ...["lion", "red lion", "blue park", "cafe lion 4", "re* lion", "n7", "gone"].flatMap((w) => [`select count(*) from pois where name match '${w}'`, `select count(*) from pois where names match '${w}'`]),
   ];
   for (const sql of all) {
-    const want = ask(sql, "--cut", full);
-    assert.equal(ask(sql, "--cut", old, `--latest=${over}`), want, sql);
-    assert.equal(ask(sql, "--cut", old, `--latest=${one}`, `--latest=${two}`), want, `two layers: ${sql}`);
-    assert.equal(ask(sql, "--cut", old, `--latest=${pub}`), want, `latest.json: ${sql}`);
+    const want = ask(sql, full);
+    assert.equal(ask(sql, old, over), want, sql);
+    assert.equal(ask(sql, old, one, two), want, `two layers: ${sql}`);
+    assert.equal(ask(sql, old, pub), want, `latest.json: ${sql}`);
     if (page) assert.equal(asked(sql), want, `the page's: ${sql}`);
-    stale += ask(sql, "--cut", old) !== want;
+    stale += ask(sql, old) !== want;
   }
   // (Each says something of what's changed, but one of popularity, and some of a few features.)
   assert.ok(stale >= all.length - 6, `${stale} of ${all.length} differ without the layer`);
   // (How recent it is: as latest.json says; not said of a layer by itself.)
-  const when = (...args) => JSON.parse(ask("select osm_timestamp t, osm_revision r from meta", "--cut", old, ...args));
-  assert.deepEqual(when(`--latest=${pub}`), { t: "2026-12-31T19:00:00.000Z", r: null });
-  assert.ok(!when(`--latest=${over}`).t);
-  assert.throws(() => ask("select shared_node_count('w3', 'w6') n", "--cut", old, `--latest=${over}`), /not with --latest yet/);
+  const when = (over) => JSON.parse(ask("select osm_timestamp t, osm_revision r from meta", old, over));
+  assert.deepEqual(when(pub), { t: "2026-12-31T19:00:00.000Z", r: null });
+  assert.ok(!when(over).t);
+  assert.throws(() => ask("select shared_node_count('w3', 'w6') n", old, over), /not with --latest yet/);
   console.log(`${all.length} answers with --latest are a full build's, of one layer and of two${page ? ", and in the SQL page's engine" : ""}; ${stale} aren't without it`);
 } finally {
   built.forEach((x) => x.close());

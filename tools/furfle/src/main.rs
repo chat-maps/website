@@ -11,9 +11,10 @@ mod reach;
 mod trim;
 mod update;
 
-const USAGE: &str = "usage: furfle cut PLACE [FOLDER]     a region of the planet, on your disk
-       furfle sql \"select …\"           what's in it (--cut FOLDER), or anywhere, live
-       furfle update                   this furfle, replaced by the newest one
+const USAGE: &str = "usage: furfle cut PLACE [FOLDER]     download an extract of the planet to your local disk
+       furfle sql \"select …\"           execute the given query
+       furfle update                   updates the furfle binary in-place to the latest version, if one exists
+
 furfle cut --help and furfle sql --help say more.";
 
 /// The commit it's built from (build.rs).
