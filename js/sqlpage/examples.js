@@ -277,7 +277,7 @@ order by address`,
   {
     label: "Kitchener's cafés, each with its nearest bus stop and its routes",
     sql: `select h.name, h.osm, n.name as stop, n.tags ->> 'route_ref' as routes,
-  round(n.distance) as metres
+  n.distance as metres
 from pois h left join nearest('highway=bus_stop', h.geom) n
 where h.tags ->> 'amenity' = 'cafe' and within(h.geom, 'Kitchener')
 order by metres`,
@@ -473,7 +473,7 @@ order by size`,
     shows: "map",
     sql: `select
   (h.tags ->> 'addr:housenumber') || ' ' || (h.tags ->> 'addr:street') as address,
-  round(n.distance) as metres,
+  n.distance as metres,
   h.geom as shape,
   case
     when n.distance < 200 then 'under 200 m'
