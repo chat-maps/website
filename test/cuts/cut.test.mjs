@@ -3,14 +3,14 @@
 // build, with a query's box cut to the region's.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, writeFileSync, readFileSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, writeFileSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openGoblin } from "../../js/goblin/index.js";
 import { boxOf } from "../../js/goblin/tilesbin.js";
 import { searchPlaces } from "../../js/lib/data-places.js";
 import { goblin, folderFetch } from "../goblin.helper.mjs";
-import { built, cutter, namesIn } from "./cut.helper.mjs";
+import { built, cutter, furfle, namesIn } from "./cut.helper.mjs";
 
 const json = (...f) => JSON.parse(readFileSync(join(...f), "utf8"));
 const tileOf = (records, z, x, y, tip = 1) => ({ tip, zoom: z, bbox: boxOf(z, x, y), records });
@@ -202,6 +202,16 @@ test("cut: a read tried again after a dropped connection, a 503, or a range answ
   const missing = await serve(out, { answer: (path, range, res) => path.endsWith("/tiles.0.pack") && !!res.writeHead(404).end() });
   await assert.rejects(missing.cut(region, join(dir, "none"), "--no-names"), /tiles\.0\.pack: HTTP 404/);
   assert.equal(existsSync(join(dir, "none/region.json")), false, "no cut");
+}));
+
+// (As furfle update does it, run while a cut goes: its later steps are furfle again.)
+test("cut: goes on when furfle is replaced meanwhile", () => within(async (dir, serve) => {
+  const out = await built(dir, [tileOf(parks(1, -80.55, 43.35), 8, 70, 93)]), program = join(dir, "furfle"), newer = join(dir, "newer");
+  for (const f of [program, newer]) copyFileSync(furfle(), f);
+  const c = await serve(out, { program, answer: () => { if (existsSync(newer)) renameSync(newer, program); } });
+  await c.cut([-80.6, 43.3, -80.4, 43.5], join(dir, "cut"));
+  assert.equal(existsSync(newer), false);
+  assert.ok(existsSync(join(dir, "cut/region.json")));
 }));
 
 // A cut stopped part way (here, its files gone after some reads) and run again: it reads

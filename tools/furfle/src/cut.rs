@@ -57,7 +57,8 @@ impl Region {
 
 /// One of goblin-rs's steps, in a process of its own: it reads its settings from its environment.
 pub fn step(args: &[&str], env: &[(&str, &str)]) -> Res<()> {
-    let me = std::env::current_exe().map_err(|e| format!("this program's own file: {e}"))?;
+    // (On Linux, the program that's running, even if its file's been replaced since: furfle update.)
+    let me = if cfg!(target_os = "linux") { "/proc/self/exe".into() } else { std::env::current_exe().map_err(|e| format!("this program's own file: {e}"))? };
     let done = std::process::Command::new(me).arg(STEP).args(args).envs(env.iter().copied()).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).status();
     match done {
         Ok(s) if s.success() => Ok(()),
@@ -506,7 +507,7 @@ fn cut(o: Options) -> Res<()> {
     if let Some(c) = &copy {
         eprintln!("({} blocks of its copy by kind.)", c.blocks);
     }
-    println!("Ask it: furfle sql --cut {folder} \"select tags ->> 'name' from pois where has_tag(tags, 'amenity=cafe') limit 5\"");
+    println!("Ask it: furfle sql --cut {folder} \"select name from pois where tags->>'amenity' = 'cafe' limit 5\"");
     Ok(())
 }
 

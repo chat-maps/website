@@ -13,7 +13,7 @@ import { boundaryFiles } from "../boundaryfiles.mjs";
 import { goblin, cellFile, folderFetch, published } from "../goblin.helper.mjs";
 
 let bin = process.env.FURFLE;
-function furfle() {
+export function furfle() {
   if (!bin) {
     // (From its folder: its .cargo/config.toml. Without the release's slow last step.)
     const cwd = new URL("../../tools/furfle", import.meta.url).pathname;
@@ -62,8 +62,8 @@ function outlineFiles({ osm, name, geometry }) {
  *  cut: { said, notes }, what it printed, once it's done; an error with its stderr if it fails.
  *  asked: [path, range, user agent] of each request. names: its name index's folder (else one with nothing
  *  in it); places: the place index's lines; outline: { osm, name, geometry }, the one place with
- *  an outline; answer(path, range, res): answers a request itself if it returns true. */
-export async function cutter(out, { names = null, places = [], outline = null, answer = () => false } = {}) {
+ *  an outline; answer(path, range, res): answers a request itself if it returns true; program: the furfle to run. */
+export async function cutter(out, { names = null, places = [], outline = null, answer = () => false, program = furfle() } = {}) {
   const asked = [], bounds = outline ? outlineFiles(outline) : boundaryFiles().files;
   const made = {
     "/places/latest.json": Buffer.from(JSON.stringify({ url: "https://h/places/places-1.bin", cells: "cells-1.bin", source: "osm", timestamp: "t" })),
@@ -86,7 +86,7 @@ export async function cutter(out, { names = null, places = [], outline = null, a
   return {
     asked, site,
     async cut(where, folder, ...options) {
-      const { stdout, stderr } = await promisify(execFile)(furfle(), ["cut", String(where), folder, ...options], { env: { ...process.env, FURFLE_BUILD: "planet-1", FURFLE_SITE: site, NO_PROXY: "127.0.0.1", no_proxy: "127.0.0.1" } });
+      const { stdout, stderr } = await promisify(execFile)(program, ["cut", String(where), folder, ...options], { env: { ...process.env, FURFLE_BUILD: "planet-1", FURFLE_SITE: site, NO_PROXY: "127.0.0.1", no_proxy: "127.0.0.1" } });
       return { said: stdout, notes: stderr };
     },
     close() { server.closeAllConnections(); server.close(); },
