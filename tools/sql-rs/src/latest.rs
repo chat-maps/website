@@ -125,6 +125,8 @@ pub struct Late {
     /// Held while an outline's read.
     pub outline: Mutex<()>,
     hosts: Vec<Arc<dyn Host>>,
+    /// Up to when what they're of is, if that's said.
+    pub to: Option<String>,
 }
 /// A layer: its files, whether there's anything in it (else it only hides), and which of what it's over it has as they were:
 /// 0, the full build; 1, the first layer; and so on (None: all).
@@ -139,6 +141,8 @@ pub struct Said {
     /// The full build they're over, and its names.
     pub build: String,
     pub names: String,
+    /// Up to when it is: 2026-12-31T19:00:00Z.
+    pub to: String,
     pub layers: Vec<SaidLayer>,
 }
 #[derive(serde::Deserialize)]
@@ -158,7 +162,7 @@ fn engine(host: Arc<dyn Host>) -> &'static Engine {
 }
 impl Late {
     /// The layers, over a full build. (Each one's folder has what it replaces: old/, of the full build's; old.1/, of the first layer's; and so on.)
-    pub fn put(full: &'static Engine, layers: Vec<Layer>) {
+    pub fn put(full: &'static Engine, layers: Vec<Layer>, to: Option<String>) {
         let had: Vec<(usize, &'static Engine)> = std::iter::once((0, full)).chain(layers.iter().enumerate().filter(|l| l.1.has).map(|(i, l)| (i + 1, engine(l.host.clone())))).collect();
         for &(i, e) in &had {
             if i > 0 {
@@ -167,7 +171,7 @@ impl Late {
             let old = if i == 0 { "old/".to_string() } else { format!("old.{i}/") };
             let _ = e.gone.set(layers[i..].iter().map(|l| Gone { host: l.host.clone(), was: l.old.as_ref().is_none_or(|o| o.contains(&i)).then(|| engine(Arc::new(In(l.host.clone(), old.clone())))) }).collect());
         }
-        let _ = full.late.set(Late { all: had.into_iter().map(|h| h.1).collect(), pace: layers.iter().map(|l| Pace { local: l.host.local(), ..Pace::default() }).collect(), hosts: layers.into_iter().map(|l| l.host).collect(), outline: Mutex::default() });
+        let _ = full.late.set(Late { all: had.into_iter().map(|h| h.1).collect(), pace: layers.iter().map(|l| Pace { local: l.host.local(), ..Pace::default() }).collect(), hosts: layers.into_iter().map(|l| l.host).collect(), outline: Mutex::default(), to });
     }
     pub fn begins(&self) {
         self.hosts.iter().for_each(|h| h.begins());
