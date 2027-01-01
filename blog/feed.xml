@@ -13,7 +13,7 @@
     <id>https://www.furfle.com/blog/serving-static-files</id>
     <updated>2026-12-18T00:00:00Z</updated>
     <summary>How do you serve a bunch of static files?</summary>
-    <content type="html">&lt;p&gt;The core of Chat Maps is slicing and dicing OpenStreetMap data into a bunch of static files that can be used efficiently by arbitrary client applications.&lt;/p&gt;
+    <content type="html">&lt;p&gt;The core of Furfle Maps is slicing and dicing OpenStreetMap data into a bunch of static files that can be used efficiently by arbitrary client applications.&lt;/p&gt;
 &lt;p&gt;So, how do you serve those files?&lt;/p&gt;
 &lt;h2 id=&quot;cloud-providers&quot;&gt;Cloud providers&lt;/h2&gt;
 &lt;p&gt;The big cloud providers offer bucket storage that excels at serving files, with infinitely scalable storage and bandwidth.&lt;/p&gt;
@@ -77,7 +77,7 @@
     <id>https://www.furfle.com/blog/goblin-mode</id>
     <updated>2026-12-15T00:00:00Z</updated>
     <summary>GOB files are perfect. A little too perfect.</summary>
-    <content type="html">&lt;p&gt;&lt;em&gt;Revised Jan 1, 2027: This fever dream experiment of augmenting a database with information for the basemap was ultimately too insane, and is no longer what I do in production.&lt;/em&gt;&lt;/p&gt;
+    <content type="html">&lt;p&gt;&lt;em&gt;Revised Jan 1, 2027: This fever dream experiment of augmenting a database with information from the basemap was ultimately too insane, and is no longer what I do in production.&lt;/em&gt;&lt;/p&gt;
 &lt;p&gt;I prototyped Furfle Maps using GeoDesk&amp;#39;s awesome GOB format. A planet GOB file is basically full-fidelity OSM-in-a-box, queryable by spatial bbox. Slap an &lt;a href=&quot;https://openfreemap.org/&quot;&gt;OpenFreeMap&lt;/a&gt; basemap underneath it, and you&amp;#39;ve got a flexible mapping app.&lt;/p&gt;
 &lt;p&gt;It worked, which is super cool.&lt;/p&gt;
 &lt;p&gt;And yet, to be human is to be unhappy with your lot in life.&lt;/p&gt;
@@ -90,7 +90,7 @@
 &lt;p&gt;Well.&lt;/p&gt;
 &lt;p&gt;Exit GOB mode.&lt;/p&gt;
 &lt;p&gt;Enter Goblin mode.&lt;/p&gt;
-&lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/goblin-mode-before-after.7bc26866d3.webp&quot; alt=&quot;Before: a 72 GB planet GOB feeds Chat Maps; bus routes in Kitchener take 11.2 s and 16.1 MB. After: vector tiles plus 18.6 GB of goblin sidecars, joined by OSM ID or by position; the same query takes 2.8 s and 2.7 MB.&quot; width=&quot;1720&quot; height=&quot;742&quot;&gt;&lt;/figure&gt;
+&lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/goblin-mode-before-after.73677794c8.webp&quot; alt=&quot;Before: a 72 GB planet GOB feeds Furfle Maps; bus routes in Kitchener take 11.2 s and 16.1 MB. After: vector tiles plus 18.6 GB of goblin sidecars, joined by OSM ID or by position; the same query takes 2.8 s and 2.7 MB.&quot; width=&quot;1720&quot; height=&quot;742&quot;&gt;&lt;/figure&gt;
 &lt;h2 id=&quot;about-goblin-mode&quot;&gt;About Goblin mode&lt;/h2&gt;
 &lt;p&gt;A goblin is &amp;quot;a grotesque creature often depicted as a troublemaker&amp;quot;. Yeah, sounds about right for what we&amp;#39;re going to do.&lt;/p&gt;
 &lt;p&gt;The basic premise: how can we make the GOB file worse -- but not too much worse! -- so as to make things faster?&lt;/p&gt;
@@ -246,7 +246,7 @@
 &lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/osm-buildings-by-year.e079270f2b.webp&quot; alt=&quot;Bar chart: OSM objects tagged building at each year end, 2007 to 2026, rising to 717 million&quot; width=&quot;1520&quot; height=&quot;680&quot;&gt;&lt;small class=&quot;credit&quot;&gt;Data from &lt;a href=&quot;https://taginfo.openstreetmap.org/keys/building#chronology&quot;&gt;taginfo&lt;/a&gt;, net count at each year end&lt;/small&gt;&lt;/figure&gt;
 &lt;p&gt;They come with a real download cost: in a PBF file covering France, they occupy about 48% of bytes.&lt;/p&gt;
 &lt;h2 id=&quot;vector-tiles&quot;&gt;Vector tiles&lt;/h2&gt;
-&lt;p&gt;Rather than Chat Maps indexing buildings, could we retrieve them from the basemap?&lt;/p&gt;
+&lt;p&gt;Rather than Furfle Maps indexing buildings, could we retrieve them from the basemap?&lt;/p&gt;
 &lt;h3 id=&quot;openfreemap&quot;&gt;OpenFreeMap&lt;/h3&gt;
 &lt;p&gt;I explored the idea, starting with OpenFreeMap&amp;#39;s OpenMapTiles-based schema. It had one big drawback: many buildings get merged into a single MultiPolygon feature, even at z14, the highest zoom. It’s possible to disentangle them, if you &lt;a href=&quot;https://www.furfle.com/blog/goblin-mode#buildings&quot;&gt;get creative with what you use as a join key&lt;/a&gt;.&lt;/p&gt;
 &lt;h3 id=&quot;protomaps&quot;&gt;Protomaps&lt;/h3&gt;
@@ -433,7 +433,7 @@
     <id>https://www.furfle.com/blog/whats-here</id>
     <updated>2026-12-10T00:00:00Z</updated>
     <summary>Right-click on the map to debug OSM objects.</summary>
-    <content type="html">&lt;p&gt;Generally, my goal is to interact with Chat Maps via the keyboard.&lt;/p&gt;
+    <content type="html">&lt;p&gt;Generally, my goal is to interact with Furfle Maps via the keyboard.&lt;/p&gt;
 &lt;p&gt;Sometimes, though, no matter what you type, you just can&amp;#39;t get the right thing to show up. When that happens, you can resort to the mouse  -- zoom and pan to your area of interest, and right-click.&lt;/p&gt;
 &lt;p&gt;That brings up the &amp;quot;what&amp;#39;s here&amp;quot; popup:&lt;/p&gt;
 &lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/whats-here-popup.d8faa6fd23.webp&quot; alt=&quot;The What's here popup listing the features under the cursor&quot; width=&quot;606&quot; height=&quot;559&quot;&gt;&lt;small class=&quot;credit&quot;&gt;&lt;a href=&quot;https://openfreemap.org&quot;&gt;OpenFreeMap&lt;/a&gt; © &lt;a href=&quot;https://www.openmaptiles.org/&quot;&gt;OpenMapTiles&lt;/a&gt; Data from &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt;&lt;/small&gt;&lt;/figure&gt;
@@ -441,13 +441,13 @@
 &lt;p&gt;Lastly, you can also use the popup to add a pin. More on pins later.&lt;/p&gt;</content>
   </entry>
   <entry>
-    <title>Mapping census data in Chat Maps</title>
-    <link href="https://www.furfle.com/blog/mapping-census-data-in-chat-maps" />
-    <id>https://www.furfle.com/blog/mapping-census-data-in-chat-maps</id>
+    <title>Mapping census data in Furfle Maps</title>
+    <link href="https://www.furfle.com/blog/mapping-census-data-in-furfle-maps" />
+    <id>https://www.furfle.com/blog/mapping-census-data-in-furfle-maps</id>
     <updated>2026-12-09T12:00:00Z</updated>
     <summary>Nerding out with data from the Chief Statistician of Canada.</summary>
     <content type="html">&lt;p&gt;I&amp;#39;ve long been fascinated by StatsCan&amp;#39;s census data. In 2018, I wrote a &lt;a href=&quot;https://cldellow.com/2018/06/22/sqlite-parquet-vtable.html&quot;&gt;sqlite extension to read parquet files&lt;/a&gt; just so I could futz around with census data.&lt;/p&gt;
-&lt;p&gt;Naturally, the next step is expanding that to Chat Maps.&lt;/p&gt;
+&lt;p&gt;Naturally, the next step is expanding that to Furfle Maps.&lt;/p&gt;
 &lt;p&gt;There&amp;#39;s not much to say: support is a plugin that exposes &lt;a href=&quot;https://www12.statcan.gc.ca/census-recensement/2021/ref/dict/az/definition-eng.cfm?ID=geo014&quot;&gt;block&lt;/a&gt;-, &lt;a href=&quot;https://www12.statcan.gc.ca/census-recensement/2021/ref/dict/az/definition-eng.cfm?ID=geo021&quot;&gt;dissemination area&lt;/a&gt;- and &lt;a href=&quot;https://www12.statcan.gc.ca/census-recensement/2021/ref/dict/az/definition-eng.cfm?ID=geo013&quot;&gt;census tract&lt;/a&gt;-level data for the &lt;a href=&quot;https://www12.statcan.gc.ca/census-recensement/index-eng.cfm&quot;&gt;2021 Census&lt;/a&gt;.&lt;/p&gt;
 &lt;p&gt;It enables a few things.&lt;/p&gt;
 &lt;h2 id=&quot;population-heatmaps&quot;&gt;Population heatmaps&lt;/h2&gt;
@@ -481,10 +481,10 @@
     <link href="https://www.furfle.com/blog/choosing-what-to-map" />
     <id>https://www.furfle.com/blog/choosing-what-to-map</id>
     <updated>2026-12-09T00:00:00Z</updated>
-    <summary>How Chat Maps helps you pick the extents of your map.</summary>
-    <content type="html">&lt;p&gt;The first step in making a map is defining the area of interest. Chat Maps&amp;#39; goal is to make it easy to tweak the area of interest - just say the first thing that comes to mind, and it&amp;#39;ll guide you to a reasonable choice.&lt;/p&gt;
-&lt;p&gt;It matters because Chat Maps is built on &lt;a href=&quot;https://docs.geodesk.com/why-geodesk&quot;&gt;GeoDesk&amp;#39;s GOB files&lt;/a&gt;. These are heavyweight, as they&amp;#39;re essentially raw OSM data with no filtering. Your experience as an author will be best if we err on the side of picking a small area, but make it easy to adjust.&lt;/p&gt;
-&lt;p&gt;Chat Maps enables that in a few different ways.&lt;/p&gt;
+    <summary>How Furfle Maps helps you pick the extents of your map.</summary>
+    <content type="html">&lt;p&gt;The first step in making a map is defining the area of interest. Furfle Maps&amp;#39; goal is to make it easy to tweak the area of interest - just say the first thing that comes to mind, and it&amp;#39;ll guide you to a reasonable choice.&lt;/p&gt;
+&lt;p&gt;It matters because Furfle Maps is built on &lt;a href=&quot;https://docs.geodesk.com/why-geodesk&quot;&gt;GeoDesk&amp;#39;s GOB files&lt;/a&gt;. These are heavyweight, as they&amp;#39;re essentially raw OSM data with no filtering. Your experience as an author will be best if we err on the side of picking a small area, but make it easy to adjust.&lt;/p&gt;
+&lt;p&gt;Furfle Maps enables that in a few different ways.&lt;/p&gt;
 &lt;h2 id=&quot;basic-usage-map-a-medium-sized-city&quot;&gt;Basic usage: map a medium-sized city&lt;/h2&gt;
 &lt;p&gt;&lt;code&gt;parks in kitchener&lt;/code&gt; just plops Kitchener into frame and shows you parks. There&amp;#39;s no performance issue.&lt;/p&gt;
 &lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/kitchener-parks.23e9c5456e.webp&quot; alt=&quot;Selection_956.png&quot; width=&quot;879&quot; height=&quot;935&quot;&gt;&lt;small class=&quot;credit&quot;&gt;&lt;a href=&quot;https://openfreemap.org&quot;&gt;OpenFreeMap&lt;/a&gt; © &lt;a href=&quot;https://www.openmaptiles.org/&quot;&gt;OpenMapTiles&lt;/a&gt; Data from &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt;&lt;/small&gt;&lt;/figure&gt;
@@ -497,7 +497,7 @@
 &lt;p&gt;If you accept the suggestion, your map extent increases, resulting in a correct system map:&lt;/p&gt;
 &lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/waterloo-region-transit.7a29dd6490.webp&quot; alt=&quot;Selection_958.png&quot; width=&quot;593&quot; height=&quot;414&quot;&gt;&lt;small class=&quot;credit&quot;&gt;&lt;a href=&quot;https://openfreemap.org&quot;&gt;OpenFreeMap&lt;/a&gt; © &lt;a href=&quot;https://www.openmaptiles.org/&quot;&gt;OpenMapTiles&lt;/a&gt; Data from &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt;&lt;/small&gt;&lt;/figure&gt;
 &lt;h2 id=&quot;large-cities&quot;&gt;Large cities&lt;/h2&gt;
-&lt;p&gt;Some cities are just sprawling metropolises. When you try to map them, Chat Maps will let you...but first it&amp;#39;ll confirm that&amp;#39;s what you really want, as it does in the case of Toronto:&lt;/p&gt;
+&lt;p&gt;Some cities are just sprawling metropolises. When you try to map them, Furfle Maps will let you...but first it&amp;#39;ll confirm that&amp;#39;s what you really want, as it does in the case of Toronto:&lt;/p&gt;
 &lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/toronto-prompt.91194e8f33.webp&quot; alt=&quot;Selection_961.png&quot; width=&quot;318&quot; height=&quot;268&quot;&gt;&lt;/figure&gt;
 &lt;p&gt;Hovering the buttons shows previews to communicate the granularity being proposed.&lt;/p&gt;
 &lt;p&gt;For example, if you were to click &amp;quot;5 districts and the rest&amp;quot;, you&amp;#39;d see, roughly, the pre-amalgamation cities, and could pick which to include or exclude:&lt;/p&gt;
@@ -512,9 +512,9 @@
 &lt;p&gt;Sometimes, the city has an administrative boundary in OSM that is suitably named -- &lt;code&gt;Downtown&lt;/code&gt;, &lt;code&gt;Central Business District&lt;/code&gt;, &lt;code&gt;Centre-ville&lt;/code&gt; and so on.&lt;/p&gt;
 &lt;p&gt;&lt;code&gt;downtown victoria&lt;/code&gt;, for example, is &lt;a href=&quot;https://www.openstreetmap.org/relation/3431131#map=14/48.42473/-123.36232&amp;amp;layers=Y&quot;&gt;relation 3431131&lt;/a&gt;, so it shows:&lt;/p&gt;
 &lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/downtown-victoria.e0b4fbb5bb.webp&quot; alt=&quot;Selection_968.png&quot; width=&quot;709&quot; height=&quot;565&quot;&gt;&lt;small class=&quot;credit&quot;&gt;&lt;a href=&quot;https://openfreemap.org&quot;&gt;OpenFreeMap&lt;/a&gt; © &lt;a href=&quot;https://www.openmaptiles.org/&quot;&gt;OpenMapTiles&lt;/a&gt; Data from &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt;&lt;/small&gt;&lt;/figure&gt;
-&lt;p&gt;Chicago lacks a clearly labeled downtown, so Chat Maps takes a guess by gluing together some candidate districts based on heuristics. You can adjust its proposal before starting to map, as you might want to do here -- the Loop alone is likely what most people would want:&lt;/p&gt;
+&lt;p&gt;Chicago lacks a clearly labeled downtown, so Furfle Maps takes a guess by gluing together some candidate districts based on heuristics. You can adjust its proposal before starting to map, as you might want to do here -- the Loop alone is likely what most people would want:&lt;/p&gt;
 &lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/downtown-chicago.3dcff9d530.webp&quot; alt=&quot;Selection_969.png&quot; width=&quot;1113&quot; height=&quot;867&quot;&gt;&lt;small class=&quot;credit&quot;&gt;&lt;a href=&quot;https://openfreemap.org&quot;&gt;OpenFreeMap&lt;/a&gt; © &lt;a href=&quot;https://www.openmaptiles.org/&quot;&gt;OpenMapTiles&lt;/a&gt; Data from &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt;&lt;/small&gt;&lt;/figure&gt;
-&lt;p&gt;And Seattle, tech utopia that it is, doesn&amp;#39;t have any neighbourhood relations mapped as polygons in OSM. So Chat Maps just takes a stab at a circle around the centre of Seattle, with options to adjust it to be larger or smaller:&lt;/p&gt;
+&lt;p&gt;And Seattle, tech utopia that it is, doesn&amp;#39;t have any neighbourhood relations mapped as polygons in OSM. So Furfle Maps just takes a stab at a circle around the centre of Seattle, with options to adjust it to be larger or smaller:&lt;/p&gt;
 &lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/downtown-seattle.9f8b480b38.webp&quot; alt=&quot;Selection_970.png&quot; width=&quot;694&quot; height=&quot;594&quot;&gt;&lt;small class=&quot;credit&quot;&gt;&lt;a href=&quot;https://openfreemap.org&quot;&gt;OpenFreeMap&lt;/a&gt; © &lt;a href=&quot;https://www.openmaptiles.org/&quot;&gt;OpenMapTiles&lt;/a&gt; Data from &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt;&lt;/small&gt;&lt;/figure&gt;
 &lt;h2 id=&quot;conclusion&quot;&gt;Conclusion&lt;/h2&gt;
 &lt;p&gt;These little affordances have built up over time as I used the app. I imagine there are still rough edges to be smoothed out. If you notice one, let me know.&lt;/p&gt;</content>
@@ -533,7 +533,7 @@
 &lt;p&gt;Ok, promising, they have transit.&lt;/p&gt;
 &lt;p&gt;Next question: how far is it from Oak Openings to the start of the transit network?&lt;/p&gt;
 &lt;p&gt;Google Maps falls down here -- you can&amp;#39;t enable the Transit layer at the same time as the Cycling layer.&lt;/p&gt;
-&lt;p&gt;Chat Maps makes this straightforward, though! Here&amp;#39;s Lucas County, with transit routes mapped (excluding Amtrak), bike lanes shown, and Oak Openings pinned for reference:&lt;/p&gt;
+&lt;p&gt;Furfle Maps makes this straightforward, though! Here&amp;#39;s Lucas County, with transit routes mapped (excluding Amtrak), bike lanes shown, and Oak Openings pinned for reference:&lt;/p&gt;
 &lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/lucas-county-transit-bike-map.67a39a6211.webp&quot; alt=&quot;A map of Lucas County with transit and bike lanes drawn&quot; width=&quot;832&quot; height=&quot;756&quot;&gt;&lt;small class=&quot;credit&quot;&gt;&lt;a href=&quot;https://openfreemap.org&quot;&gt;OpenFreeMap&lt;/a&gt; © &lt;a href=&quot;https://www.openmaptiles.org/&quot;&gt;OpenMapTiles&lt;/a&gt; Data from &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt;&lt;/small&gt;&lt;/figure&gt;
 &lt;p&gt;Not terrible!&lt;/p&gt;
 &lt;p&gt;Of course, then you click on the transit line and you realize that the 31H only runs hourly on weekends, so you may as well just bike the whole way. Still, at least now you know!&lt;/p&gt;</content>
@@ -548,7 +548,7 @@
 &lt;p&gt;&lt;code&gt;bike lanes in victoria&lt;/code&gt; needs us to figure out where &lt;code&gt;Victoria&lt;/code&gt; is, potentially disambiguating it via implicit hints (the user&amp;#39;s IP, the current map viewport).&lt;/p&gt;
 &lt;p&gt;Similarly, the autosuggest needs to convert &lt;code&gt;sa&lt;/code&gt;, &lt;code&gt;san&lt;/code&gt;, &lt;code&gt;san f&lt;/code&gt; into a series of meaningful suggestions, refining with each keystroke.&lt;/p&gt;
 &lt;p&gt;OSM provides a source of place names in its administrative boundaries. The problem is how to package them up for consumption by the client.&lt;/p&gt;
-&lt;p&gt;One of the goals with Chat Maps is to not have a server component. Servers cost money, need maintenance, fall over under load, etc, etc.&lt;/p&gt;
+&lt;p&gt;One of the goals with Furfle Maps is to not have a server component. Servers cost money, need maintenance, fall over under load, etc, etc.&lt;/p&gt;
 &lt;p&gt;How can we drive autosuggest without a server?&lt;/p&gt;
 &lt;h2 id=&quot;version-1-a-big-bucket-of-tsvs&quot;&gt;Version 1: a big bucket of TSVs&lt;/h2&gt;
 &lt;p&gt;The first cut was a collection of TSVs. Conceptually, it was 676 files:&lt;/p&gt;
@@ -618,7 +618,7 @@ relation[&amp;quot;type&amp;quot;=&amp;quot;route&amp;quot;][&amp;quot;route&amp
 out geom;
 &lt;/code&gt;&lt;/pre&gt;
 &lt;p&gt;What if you could instead use a map, navigate to Lexington, KY and just ask &lt;code&gt;show transit routes&lt;/code&gt;, confirm it shows what you wanted, then click to export as GeoJSON suitable for further processing?&lt;/p&gt;
-&lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/lexington-transit-network.4fdc9ad322.webp&quot; alt=&quot;Chat Maps showing Lexington's transit network: 63 bus routes, each in its own colour&quot; width=&quot;1151&quot; height=&quot;856&quot;&gt;&lt;small class=&quot;credit&quot;&gt;&lt;a href=&quot;https://openfreemap.org&quot;&gt;OpenFreeMap&lt;/a&gt; © &lt;a href=&quot;https://www.openmaptiles.org/&quot;&gt;OpenMapTiles&lt;/a&gt; Data from &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt;&lt;/small&gt;&lt;/figure&gt;</content>
+&lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/lexington-transit-network.4fdc9ad322.webp&quot; alt=&quot;Furfle Maps showing Lexington's transit network: 63 bus routes, each in its own colour&quot; width=&quot;1151&quot; height=&quot;856&quot;&gt;&lt;small class=&quot;credit&quot;&gt;&lt;a href=&quot;https://openfreemap.org&quot;&gt;OpenFreeMap&lt;/a&gt; © &lt;a href=&quot;https://www.openmaptiles.org/&quot;&gt;OpenMapTiles&lt;/a&gt; Data from &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt;&lt;/small&gt;&lt;/figure&gt;</content>
   </entry>
   <entry>
     <title>Groceries, pharmacies and hardware stores</title>
@@ -637,7 +637,7 @@ out geom;
 &lt;p&gt;In the USA: Kroger and Safeway. (These are likely truly mistagged, not just a philosophical disagreement on how they ought to be tagged!)&lt;/p&gt;
 &lt;p&gt;Most importantly: no Circle-Ks, 7-11s or Couche-Tards!&lt;/p&gt;
 &lt;p&gt;A similar issue was present for &lt;a href=&quot;https://wiki.openstreetmap.org/wiki/Tag:amenity%3Dpharmacy&quot;&gt;&lt;code&gt;amenity=pharmacy&lt;/code&gt;&lt;/a&gt; and &lt;a href=&quot;https://wiki.openstreetmap.org/wiki/Tag:shop%3Dchemist&quot;&gt;&lt;code&gt;shop=chemist&lt;/code&gt;&lt;/a&gt;, as well as for &lt;a href=&quot;https://wiki.openstreetmap.org/wiki/Tag:shop%3Dhardware&quot;&gt;&lt;code&gt;shop=hardware&lt;/code&gt;&lt;/a&gt; and &lt;a href=&quot;https://wiki.openstreetmap.org/wiki/Tag:shop%3Ddoityourself&quot;&gt;&lt;code&gt;shop=doityourself&lt;/code&gt;&lt;/a&gt;. The same solution rescued a sea of Walgreens, CVSes, and hardware stores from obscurity.&lt;/p&gt;
-&lt;p&gt;This is the beauty of the OSM model: mappers map what they see, renderers like Chat Maps get to choose how to interpret it.&lt;/p&gt;
+&lt;p&gt;This is the beauty of the OSM model: mappers map what they see, renderers like Furfle Maps get to choose how to interpret it.&lt;/p&gt;
 &lt;p&gt;The final results are used in production&amp;#39;s &lt;a href=&quot;https://github.com/furflehq/website/blob/main/data/brand-lists.json&quot;&gt;brand-lists.json&lt;/a&gt;. You can see them in the interactive table below:&lt;/p&gt;
 &lt;div id=&quot;brand-lists&quot;&gt;&lt;/div&gt;
 &lt;script type=&quot;module&quot; src=&quot;/blog/brand-lists.js&quot;&gt;&lt;/script&gt;</content>
@@ -664,15 +664,15 @@ out geom;
 &lt;li&gt;I don&amp;#39;t care about the hospital, Esquimalt Rec Centre, or Abkhazi Gardens!&lt;/li&gt;
 &lt;li&gt;I &lt;em&gt;really&lt;/em&gt; don&amp;#39;t care about Abbeymore Manor Bed &amp;amp; Breakfast Inn. I assume they pay Google, and so I am forced to see them.&lt;/li&gt;
 &lt;/ul&gt;
-&lt;p&gt;I&amp;#39;d love it if Chat Maps could simplify building this kind of map, and make it easy to keep it up-to-date.&lt;/p&gt;</content>
+&lt;p&gt;I&amp;#39;d love it if Furfle Maps could simplify building this kind of map, and make it easy to keep it up-to-date.&lt;/p&gt;</content>
   </entry>
   <entry>
-    <title>Welcome to Chat Maps</title>
-    <link href="https://www.furfle.com/blog/welcome-to-chat-maps" />
-    <id>https://www.furfle.com/blog/welcome-to-chat-maps</id>
+    <title>Welcome to Furfle Maps</title>
+    <link href="https://www.furfle.com/blog/welcome-to-furfle-maps" />
+    <id>https://www.furfle.com/blog/welcome-to-furfle-maps</id>
     <updated>2026-12-06T00:00:00Z</updated>
-    <summary>The motivation for Chat Maps.</summary>
-    <content type="html">&lt;p&gt;&lt;em&gt;The motivation for Chat Maps.&lt;/em&gt;&lt;/p&gt;
+    <summary>The motivation for Furfle Maps.</summary>
+    <content type="html">&lt;p&gt;&lt;em&gt;The motivation for Furfle Maps.&lt;/em&gt;&lt;/p&gt;
 &lt;p&gt;Zoomed out, my Google Map looks like this:&lt;/p&gt;
 &lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/google-map-pins.408ee00d0d.webp&quot; alt=&quot;My Google Map, zoomed out: hundreds of pins across North America&quot; width=&quot;1282&quot; height=&quot;664&quot;&gt;&lt;small class=&quot;credit&quot;&gt;Map data © Google&lt;/small&gt;&lt;/figure&gt;
 &lt;p&gt;For every pin you see, there are likely dozens hiding underneath it. When I travel, I mark up maps to plan my itinerary. When we relocate--whether for a few months, a few years, or the rest of our lives--we research neighbourhoods in minute detail.&lt;/p&gt;
@@ -680,6 +680,6 @@ out geom;
 &lt;p&gt;LLMs are having a moment in the 2020s.&lt;/p&gt;
 &lt;p&gt;Chat-based interfaces are all the rage.&lt;/p&gt;
 &lt;p&gt;But what about that classic standby, the ball-of-mud regex chat app? Does it still have a place in today&amp;#39;s modern world?&lt;/p&gt;
-&lt;p&gt;I think so. And thus, Chat Maps was born.&lt;/p&gt;</content>
+&lt;p&gt;I think so. And thus, Furfle Maps was born.&lt;/p&gt;</content>
   </entry>
 </feed>

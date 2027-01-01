@@ -4,7 +4,7 @@ date: 2026-12-15
 description: "GOB files are perfect. A little too perfect."
 ---
 
-*Revised Jan 1, 2027: This fever dream experiment of augmenting a database with information for the basemap was ultimately too insane, and is no longer what I do in production.*
+*Revised Jan 1, 2027: This fever dream experiment of augmenting a database with information from the basemap was ultimately too insane, and is no longer what I do in production.*
 
 I prototyped Furfle Maps using GeoDesk's awesome GOB format. A planet GOB file is basically full-fidelity OSM-in-a-box, queryable by spatial bbox. Slap an [OpenFreeMap](https://openfreemap.org/) basemap underneath it, and you've got a flexible mapping app.
 
@@ -25,7 +25,7 @@ Exit GOB mode.
 
 Enter Goblin mode.
 
-![Before: a 72 GB planet GOB feeds Chat Maps; bus routes in Kitchener take 11.2 s and 16.1 MB. After: vector tiles plus 18.6 GB of goblin sidecars, joined by OSM ID or by position; the same query takes 2.8 s and 2.7 MB.](https://files.furfle.com/site/blog/goblin-mode-before-after.7bc26866d3.webp "none")
+![Before: a 72 GB planet GOB feeds Furfle Maps; bus routes in Kitchener take 11.2 s and 16.1 MB. After: vector tiles plus 18.6 GB of goblin sidecars, joined by OSM ID or by position; the same query takes 2.8 s and 2.7 MB.](https://files.furfle.com/site/blog/goblin-mode-before-after.73677794c8.webp "none")
 
 ## About Goblin mode
 

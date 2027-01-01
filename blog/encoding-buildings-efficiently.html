@@ -30,7 +30,7 @@
 <figure><img src="https://files.furfle.com/site/blog/osm-buildings-by-year.e079270f2b.webp" alt="Bar chart: OSM objects tagged building at each year end, 2007 to 2026, rising to 717 million" width="1520" height="680"><small class="credit">Data from <a href="https://taginfo.openstreetmap.org/keys/building#chronology">taginfo</a>, net count at each year end</small></figure>
 <p>They come with a real download cost: in a PBF file covering France, they occupy about 48% of bytes.</p>
 <h2 id="vector-tiles">Vector tiles</h2>
-<p>Rather than Chat Maps indexing buildings, could we retrieve them from the basemap?</p>
+<p>Rather than Furfle Maps indexing buildings, could we retrieve them from the basemap?</p>
 <h3 id="openfreemap">OpenFreeMap</h3>
 <p>I explored the idea, starting with OpenFreeMap&#39;s OpenMapTiles-based schema. It had one big drawback: many buildings get merged into a single MultiPolygon feature, even at z14, the highest zoom. It’s possible to disentangle them, if you <a href="https://www.furfle.com/blog/goblin-mode#buildings">get creative with what you use as a join key</a>.</p>
 <h3 id="protomaps">Protomaps</h3>
