@@ -600,6 +600,29 @@ test("pois by name and a box, from the name index's rows: the same as by their b
   } finally { b.close(); }
 });
 
+test("a join of pois on within() a with's shapes: one read of them all, the same rows (#1533)", async () => {
+  const campus = (id, name, x, y, d) => way(id, { amenity: "university", name }, square(x, y, d));
+  const lot = (id, name, x, y) => node(id, { amenity: "parking", ...(name ? { name } : {}) }, x, y);
+  const town = [
+    // (Two that overlap, one far off, one with no parking.)
+    campus(1, "North", -80.5, 43.45, 0.02), campus(2, "East", -80.49, 43.44, 0.02), campus(3, "Far", -80.35, 43.55, 0.01), campus(4, "Empty", -80.4, 43.35, 0.005),
+    lot(11, "Lot 1", -80.495, 43.455), lot(12, null, -80.485, 43.455), lot(13, "Lot 3", -80.475, 43.445), lot(14, "B6", -80.345, 43.555), lot(15, "Out", -80.45, 43.5),
+    node(16, { amenity: "cafe", name: "Not parking" }, -80.495, 43.455),
+  ];
+  const b = await served([{ tip: 1, zoom: 8, bbox: TILE, records: town }]);
+  const fresh = async (q) => { const e = await openSql({ goblin: b.url, cache: 0 }); try { return await e.query(q); } finally { await e.close(); } };
+  const unis = "with unis as (select name, osm, shape from pois where tags ->> 'amenity' = 'university')";
+  const cols = "u.name, count(p.osm), count(p.name), group_concat(p.osm)";
+  try {
+    const joined = await fresh(`${unis} select ${cols} from unis u left join pois p on p.tags ->> 'amenity' = 'parking' and within(p.geom, u.shape) group by u.osm order by u.name`);
+    // (As a row at a time: the comma's join, which isn't rewritten.)
+    const each = await fresh(`${unis} select ${cols} from unis u, pois p where p.tags ->> 'amenity' = 'parking' and within(p.geom, u.shape) group by u.osm order by u.name`);
+    const sorted = (rows) => rows.map((r) => [...r.slice(0, 3), r[3]?.split(",").sort().join(",") ?? null]);
+    assert.deepEqual(sorted(joined.rows), [["East", 2, 1, "n12,n13"], ["Empty", 0, 0, null], ["Far", 1, 1, "n14"], ["North", 2, 1, "n11,n12"]]);
+    assert.deepEqual(sorted(joined.rows).filter((r) => r[1]), sorted(each.rows));
+  } finally { b.close(); }
+});
+
 test("pois by name, by address and crossings", async () => {
   const addr = (id, number, street, x, y) => node(id, { "addr:housenumber": number, "addr:street": street }, x, y);
   const road = (id, name, a, b, j) => way(id, { highway: "residential", name }, line(a, b), { j });

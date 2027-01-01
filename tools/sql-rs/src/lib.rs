@@ -39,6 +39,7 @@ mod onefile;
 pub mod edited;
 
 pub mod hidden;
+mod joined;
 pub mod hints;
 pub mod host;
 pub mod ids;
@@ -262,6 +263,9 @@ impl Sql {
 
     /// One statement. (more: there's been another, so one that gives no rows says nothing.)
     fn one(&self, sql: &str, params: &[(String, Value)], to: &mut dyn Rows, more: bool) -> Res<()> {
+        // (A join of pois on within() a with's shapes: one read of them all, #1533.)
+        let joined = joined::joins_as_one(sql).filter(|s| self.0.prepare(s).is_ok());
+        let sql = joined.as_deref().unwrap_or(sql);
         let said = tagsql::not_null_as_said(sql);
         let sql = if said != sql && self.0.prepare(&said).is_ok() { &said } else { sql };
         // (In one place or another: a read of both, not one of each.)
