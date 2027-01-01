@@ -52,6 +52,13 @@ pub fn wrong(sql: &str, params: &[(String, Value)]) -> Option<String> {
         }
         // (A bracketed one is met at its bracket.)
         let Some(v) = tagsql::tag_value(ks, i).filter(|v| q.has_text_tags(v.from, v.to)) else { continue };
+        // tags ->> 'amenity=parking': a key called that, which nothing has. (OSM has a few keys with
+        // an = in them, all mistakes.)
+        if let Some((k, val)) = v.key.as_deref().and_then(|k| k.split_once('=')).filter(|(k, val)| !k.is_empty() && !val.is_empty() && !k.contains([' ', '=']) && !val.contains('=')) {
+            let col = &sql[ks[v.from].at..ks[v.to].end];
+            let quote = |s: &str| format!("'{}'", s.replace('\'', "''"));
+            return Some(format!("{} is the value of a key called {}, which nothing has. Write {col} ->> {} = {}", text(i, v.end), quote(&format!("{k}={val}")), quote(k), quote(val)));
+        }
         let before = i.checked_sub(1).map(|p| &ks[p]);
         if op_of(before, TIGHTER) || op_of(before, &["("]) && op_of(ks.get(v.end), &[")"]) {
             continue;
@@ -330,6 +337,19 @@ mod tests {
             "select '{\"a\":1}'->>'a' > 0",
         ] {
             assert_eq!(wrong(sql, &[("s".into(), Value::Text("1".into()))]), None, "{sql}");
+        }
+    }
+    #[test]
+    fn a_key_with_its_value_is_an_error() {
+        for (cond, want) in [
+            ("tags->>'amenity=parking' and within(geom, 'Waterloo')", "tags ->> 'amenity' = 'parking'"),
+            ("p.tags ->> 'addr:city=Kitchener' is not null", "p.tags ->> 'addr:city' = 'Kitchener'"),
+            ("tags ->> 'name=Tim Horton''s' = 'x'", "tags ->> 'name' = 'Tim Horton''s'"),
+        ] {
+            assert_eq!(write(&format!("select 1 from pois p where {cond}")).as_deref(), Some(want), "{cond}");
+        }
+        for ok in ["tags ->> 'amenity' = 'parking'", "tags ->> '=x' is null", "tags ->> 'a b=c' is null", "tag_is(tags, 'amenity=parking')"] {
+            assert_eq!(write(&format!("select 1 from pois p where {ok}")), None, "{ok}");
         }
     }
     #[test]
