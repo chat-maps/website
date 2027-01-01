@@ -5,8 +5,145 @@
   <link href="https://www.furfle.com/blog" />
   <link rel="self" href="https://www.furfle.com/blog/feed.xml" />
   <id>https://www.furfle.com/blog</id>
-  <updated>2026-12-18T00:00:00Z</updated>
+  <updated>2026-12-20T00:00:00Z</updated>
   <author><name>Furfle</name></author>
+  <entry>
+    <title>Introducing Furfle SQL</title>
+    <link href="https://www.furfle.com/blog/introducing-furfle-sql" />
+    <id>https://www.furfle.com/blog/introducing-furfle-sql</id>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <summary>Query OSM data using SQL in the browser, with no database server.</summary>
+    <content type="html">&lt;p&gt;&lt;em&gt;I released a way to query OSM objects using SQL, entirely in the browser, without a database server: &lt;a href=&quot;https://www.furfle.com/sql&quot;&gt;Furfle SQL&lt;/a&gt;. There&amp;#39;s a &lt;a href=&quot;https://www.furfle.com/sql/help&quot;&gt;help guide with examples&lt;/a&gt;. There&amp;#39;s also a CLI tool.&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;Furfle Maps seemed to work reasonably well on top of &lt;a href=&quot;https://www.furfle.com/blog/serving-static-files&quot;&gt;the collection of static files&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;I wondered...could those files drive other apps? What would be a general-purpose thing that tested their suitability for reuse?&lt;/p&gt;
+&lt;p&gt;Two things from my past informed where my mind went next:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;a 2018 project where I wrote a &lt;a href=&quot;https://cldellow.com/2018/06/22/sqlite-parquet-vtable.html&quot;&gt;SQLite vtable to add parquet support&lt;/a&gt; to SQLite&lt;/li&gt;
+&lt;li&gt;past use of the &lt;a href=&quot;https://redash.io/&quot;&gt;Redash dataviz&lt;/a&gt; platform, which is all about turning ad hoc queries into useful charts and tables&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Could I create a vtable that exposed OSM data as a SQL database?&lt;/p&gt;
+&lt;h2 id=&quot;about-sqlite-and-vtables&quot;&gt;About SQLite and vtables&lt;/h2&gt;
+&lt;p&gt;For people who aren&amp;#39;t familiar with it, &lt;a href=&quot;https://sqlite.org/&quot;&gt;SQLite&lt;/a&gt; is the best thing since sliced bread.&lt;/p&gt;
+&lt;p&gt;It&amp;#39;s a public domain C library that you can integrate into any program, letting it manipulate SQL databases stored on the local disk.&lt;/p&gt;
+&lt;p&gt;This might not &lt;em&gt;seem&lt;/em&gt; like a great fit for a collection of static files stored in R2, but it is. Why? Because SQLite has the concept of a &lt;a href=&quot;https://www.sqlite.org/vtab.html&quot;&gt;virtual table&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;Anyone can write some code to expose a dataset to SQLite as a virtual table.&lt;/p&gt;
+&lt;p&gt;In its simplest form, the table just needs to return data. It can delegate to SQLite for all the other niceties of SQL like filtering and grouping. A valid OSM virtual table could literally return all 12 billion nodes, ways and relations in response to every query and just let SQLite sort it out.&lt;/p&gt;
+&lt;p&gt;That would be pretty slow.&lt;/p&gt;
+&lt;p&gt;More advanced implementations can participate in the SQL query planning mechanism to do their work much more efficiently.&lt;/p&gt;
+&lt;h2 id=&quot;how-to-structure-the-database&quot;&gt;How to structure the database?&lt;/h2&gt;
+&lt;p&gt;I went through a few iterations of what the schema could look like. Initially there were five tables:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;pois&lt;/code&gt; - a row for every&lt;sup&gt;&lt;a id=&quot;footnote-ref-1&quot; href=&quot;#footnote-1&quot; data-footnote-ref aria-describedby=&quot;footnote-label&quot;&gt;1&lt;/a&gt;&lt;/sup&gt; object in OSM&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;junctions&lt;/code&gt; - a row for every&lt;sup&gt;&lt;a id=&quot;footnote-ref-2&quot; href=&quot;#footnote-2&quot; data-footnote-ref aria-describedby=&quot;footnote-label&quot;&gt;2&lt;/a&gt;&lt;/sup&gt; node that belonged to two or more ways&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;names&lt;/code&gt; - a search index, by name&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;addresses&lt;/code&gt; - a search index, by address&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;crossings&lt;/code&gt; - a search index, by street intersection&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;After playing with it for several days and trying to draft documentation for it, it seemed like a lot to explain.&lt;/p&gt;
+&lt;p&gt;Ultimately, I landed on exposing one table: &lt;code&gt;pois&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;The other tables are mostly still around in the background as implementation details that aren&amp;#39;t exposed to the user.&lt;/p&gt;
+&lt;p&gt;For example, &lt;code&gt;select * from pois where name match &amp;#39;cn tower&amp;#39;&lt;/code&gt; uses the old &lt;code&gt;names&lt;/code&gt; table. Similarly, the old &lt;code&gt;addresses&lt;/code&gt; table powers &lt;code&gt;select * from pois where address match &amp;#39;35 dekay&amp;#39;&lt;/code&gt;.&lt;/p&gt;
+&lt;h2 id=&quot;did-it-work&quot;&gt;Did it work?&lt;/h2&gt;
+&lt;p&gt;I think it&amp;#39;s surprisingly useful!&lt;/p&gt;
+&lt;p&gt;The page caches blocks it has read, so if your focus is predominantly in one area, you eventually reach a point where the entire working set is cached and queries are almost instant.&lt;/p&gt;
+&lt;p&gt;Even without a warm cache, the amount of data transferred to answer common queries is surprisingly small. This query finds the 10 nearest cafes to my house and takes about 980 kilobytes if nothing is cached:&lt;/p&gt;
+&lt;pre&gt;&lt;code class=&quot;language-sql&quot;&gt;with layer_home as (
+  select * from pois where address match &amp;#39;35 dekay kitchener&amp;#39; limit 1
+)
+select cafe.osm, cafe.name, cafe.shape, cafe.distance
+from layer_home
+join nearest(&amp;#39;amenity=cafe&amp;#39;, layer_home.geom, 10) cafe
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;The result as a table:&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;osm&lt;/th&gt;
+&lt;th&gt;name&lt;/th&gt;
+&lt;th&gt;shape&lt;/th&gt;
+&lt;th&gt;distance&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;&lt;tr&gt;
+&lt;td&gt;&lt;a href=&quot;https://www.openstreetmap.org/way/148166575&quot;&gt;w148166575&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;Tim Hortons&lt;/td&gt;
+&lt;td&gt;...geojson...&lt;/td&gt;
+&lt;td&gt;414.99169&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&quot;https://www.openstreetmap.org/way/486857898&quot;&gt;w486857898&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;Cafe Pyrus Outpost&lt;/td&gt;
+&lt;td&gt;...geojson...&lt;/td&gt;
+&lt;td&gt;597.93016&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&quot;https://www.openstreetmap.org/node/4827592261&quot;&gt;n4827592261&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;Whoopsie Daisy&lt;/td&gt;
+&lt;td&gt;...geojson...&lt;/td&gt;
+&lt;td&gt;746.54751&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&quot;https://www.openstreetmap.org/node/7830223327&quot;&gt;n7830223327&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;LenJo Bakes&lt;/td&gt;
+&lt;td&gt;...geojson...&lt;/td&gt;
+&lt;td&gt;778.61955&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&quot;https://www.openstreetmap.org/node/1254638296&quot;&gt;n1254638296&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;Balzac&amp;#39;s Coffee&lt;/td&gt;
+&lt;td&gt;...geojson...&lt;/td&gt;
+&lt;td&gt;878.77747&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&quot;https://www.openstreetmap.org/node/2302019220&quot;&gt;n2302019220&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;Smile Tiger Coffee Roasters&lt;/td&gt;
+&lt;td&gt;...geojson...&lt;/td&gt;
+&lt;td&gt;918.51293&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&quot;https://www.openstreetmap.org/node/4827612251&quot;&gt;n4827612251&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;Cafe Pyrus&lt;/td&gt;
+&lt;td&gt;...geojson...&lt;/td&gt;
+&lt;td&gt;974.21475&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&quot;https://www.openstreetmap.org/node/10847030827&quot;&gt;n10847030827&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;Breithaupt Snack Bar&lt;/td&gt;
+&lt;td&gt;...geojson...&lt;/td&gt;
+&lt;td&gt;1007.56713&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&quot;https://www.openstreetmap.org/node/2098921259&quot;&gt;n2098921259&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;Half Moon&lt;/td&gt;
+&lt;td&gt;...geojson...&lt;/td&gt;
+&lt;td&gt;1127.54964&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href=&quot;https://www.openstreetmap.org/node/7042243707&quot;&gt;n7042243707&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;Starbucks&lt;/td&gt;
+&lt;td&gt;...geojson...&lt;/td&gt;
+&lt;td&gt;1151.00865&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;p&gt;Or as a map:&lt;/p&gt;
+&lt;figure&gt;&lt;img src=&quot;https://files.furfle.com/site/blog/kitchener-nearest-cafes.f0ac619249.webp&quot; alt=&quot;Kitchener, with a green dot for home and blue dots for the 10 nearest cafes&quot; width=&quot;525&quot; height=&quot;399&quot;&gt;&lt;small class=&quot;credit&quot;&gt;&lt;a href=&quot;https://openfreemap.org&quot;&gt;OpenFreeMap&lt;/a&gt; © &lt;a href=&quot;https://www.openmaptiles.org/&quot;&gt;OpenMapTiles&lt;/a&gt; Data from &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;OpenStreetMap&lt;/a&gt;&lt;/small&gt;&lt;/figure&gt;
+&lt;p&gt;&lt;a href=&quot;https://www.furfle.com/sql#sql=with%20layer%5Fhome%20as%20%28%0A%20%20select%20%2A%20from%20pois%20where%20address%20match%20%2735%20dekay%20kitchener%27%20limit%201%0A%29%0Aselect%20cafe.osm%2C%20cafe.name%2C%20cafe.shape%2C%20cafe.distance%20from%20layer%5Fhome%0Ajoin%20nearest%28%27amenity%3Dcafe%27%2C%20layer%5Fhome.geom%2C%2010%29%20cafe%0A&quot;&gt;Try it for yourself&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;On the one hand, 980 kilobytes &lt;em&gt;is&lt;/em&gt; sort of a lot to get 10 rows of data.&lt;/p&gt;
+&lt;p&gt;On the other hand, it&amp;#39;s also not really that much. :) On my somewhat crappy 100 mbps connection, that&amp;#39;s theoretically less than 100ms of transfer time.&lt;/p&gt;
+&lt;p&gt;In practice, latency is more important than bandwidth -- and so Furfle SQL does some things to try to lay files out in a way that minimizes requests.&lt;/p&gt;
+&lt;p&gt;I&amp;#39;ll try to write a separate post that contrasts it with other cloud-native approaches, and with other server-first systems.&lt;/p&gt;
+&lt;section class=&quot;footnotes&quot; data-footnotes&gt;
+&lt;h2 id=&quot;footnote-label&quot; class=&quot;sr-only&quot;&gt;Footnotes&lt;/h2&gt;
+&lt;ol&gt;
+&lt;li id=&quot;footnote-1&quot;&gt;
+&lt;p&gt;Well, every object that has tags. &lt;a href=&quot;#footnote-ref-1&quot; data-footnote-backref aria-label=&quot;Back to reference 1&quot;&gt;↩&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;li id=&quot;footnote-2&quot;&gt;
+&lt;p&gt;Well, every node that belongs to two or more ways where at least one such way was part of the road network. This is a mouthful to explain, so its eventual replacement -- &lt;code&gt;shared_nodes&lt;/code&gt; -- just indexed everything. &lt;a href=&quot;#footnote-ref-2&quot; data-footnote-backref aria-label=&quot;Back to reference 2&quot;&gt;↩&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;/ol&gt;
+&lt;/section&gt;</content>
+  </entry>
   <entry>
     <title>Serving static files</title>
     <link href="https://www.furfle.com/blog/serving-static-files" />

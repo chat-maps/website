@@ -15,6 +15,18 @@ test("markdown: GitHub's flavour, with ids on h2 and h3", () => {
   assert.equal(inline("**bold** and [the map](/map)"), '<strong>bold</strong> and <a href="/map">the map</a>');
 });
 
+test("markdown: footnotes, a number in the text and the notes at the end", () => {
+  const html = markdown("A row for every[^1] object.\n\nMore.\n\n[^1]: Well, every `tagged` one.");
+  assert.match(html, /every<sup><a [^>]*href="#footnote-1"[^>]*>1<\/a><\/sup> object/);
+  assert.match(html, /<section class="footnotes"[\s\S]*<li id="footnote-1">[\s\S]*Well, every <code>tagged<\/code> one\./);
+  assert.doesNotMatch(html, /\[\^/);
+  // (Each post's own, and a picture's credit between them.)
+  const two = markdown('One[^a].\n\n![A](/a.png "By [me](/me)")\n\nTwo[^b].\n\n[^a]: First.\n\n[^b]: Second.');
+  assert.equal(two.match(/<li id="footnote-/g).length, 2);
+  assert.match(two, /By <a href="\/me">me<\/a>/);
+  assert.doesNotMatch(markdown("None."), /footnote/);
+});
+
 test("front matter and posts", () => {
   const src = '---\ntitle: "Dots, at last"\ndate: 2026-12-09\ndescription: Short.\n---\nBody *here*.\n';
   assert.deepEqual(frontMatter(src).meta, { title: "Dots, at last", date: "2026-12-09", description: "Short." });
