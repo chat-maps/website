@@ -39,6 +39,59 @@ const waiting = [];
 const turn = () => (inFlight < MAX_REQUESTS ? void inFlight++ : new Promise((go) => waiting.push(go)));
 const next = () => { const go = waiting.shift(); if (go) go(); else inFlight--; }; // (its place, to the next)
 
+// A request that's sent nothing for this long, its answer's start or more of its body, is given
+// up on and made again, once; then the query fails, saying so. (Else one that never answers would
+// keep its query waiting for ever, saying nothing.)
+let stallMs = 20000;
+export const stallAfter = (ms) => { stallMs = ms; };
+const STALLED = new Error("stalled");
+
+// fetch's answer and all of its body, head(res) told of it first (and what it throws, thrown):
+// made again once if it stalls or the network fails it.
+async function fetched(url, init, signal, head) {
+  for (let again = false; ; again = true) {
+    if (signal.aborted) throw signal.reason;
+    const own = new AbortController();
+    let timer;
+    const wait = () => { clearTimeout(timer); timer = setTimeout(() => own.abort(STALLED), stallMs); };
+    const off = () => own.abort(signal.reason);
+    signal.addEventListener("abort", off, { once: true });
+    // (And its body's reads: a stream needn't end when its fetch is stopped.)
+    const given = new Promise((_, no) => own.signal.addEventListener("abort", () => no(own.signal.reason), { once: true }));
+    given.catch(() => {});
+    let reader = null;
+    wait();
+    try {
+      const res = await rangeFetch(url, { ...init, signal: own.signal });
+      wait();
+      head(res);
+      if (!res.body) return { res, body: new Uint8Array(await res.arrayBuffer()) };
+      const parts = [];
+      reader = res.body.getReader();
+      let n = 0;
+      for (;;) {
+        const { done, value } = await Promise.race([reader.read(), given]);
+        if (done) break;
+        wait();
+        parts.push(value);
+        n += value.length;
+      }
+      const body = parts.length === 1 ? parts[0] : new Uint8Array(n);
+      if (parts.length !== 1) { let at = 0; for (const p of parts) { body.set(p, at); at += p.length; } }
+      return { res, body };
+    } catch (e) {
+      reader?.cancel().catch(() => {});
+      if (signal.aborted) throw signal.reason;
+      const stalled = own.signal.reason === STALLED;
+      if (!stalled && !(e instanceof TypeError)) throw e;
+      if (again) throw stalled ? new Error(`${url.split("/").pop()}: no answer from the server for ${stallMs / 1000} s, twice: run the query again`) : e;
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", off);
+    }
+  }
+}
+
 // The bytes [a, b) of a file, or (b null) all of it.
 async function get(file, a, b, signal = stop.signal) {
   const mine = epoch, url = urlOf(file), range = b === null ? "" : `bytes=${a}-${b - 1}`;
@@ -50,14 +103,16 @@ async function get(file, a, b, signal = stop.signal) {
   say({ started: { id } });
   let told = false;
   try {
-    const res = await rangeFetch(url, { signal, ...rangeOf(a, b) });
-    if (range && res.status === 200) { res.body?.cancel().catch(() => {}); throw new Error(`the server sent the whole of ${url}, not the range asked for: run the query again`); }
-    if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`);
-    const kept = res.headers.get("x-kept") === "1";
+    let kept = false, len = 0;
     const tell = (bytes) => { told = true; say({ request: { id, url, range, bytes, kept, ms: performance.now() - t0 } }); };
-    const len = Number(res.headers.get("content-length")) || 0;
-    if (len) tell(len);
-    const body = new Uint8Array(await res.arrayBuffer());
+    const { res, body } = await fetched(url, rangeOf(a, b), signal, (res) => {
+      if (range && res.status === 200) { res.body?.cancel().catch(() => {}); throw new Error(`the server sent the whole of ${url}, not the range asked for: run the query again`); }
+      if (!res.ok) { res.body?.cancel().catch(() => {}); throw new Error(`${file}: HTTP ${res.status}`); }
+      kept = res.headers.get("x-kept") === "1";
+      len = Number(res.headers.get("content-length")) || 0;
+      // (Told once: made again, it's the same request.)
+      if (len && !told) tell(len);
+    });
     done();
     if (range && body.length !== b - a) throw new Error(`${file}: ${body.length} bytes, not the ${b - a} asked for`);
     if (kept) {

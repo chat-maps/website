@@ -173,3 +173,37 @@ test("at most 32 requests at once, however many a query asks for; stopped, those
     assert.deepEqual([made, most], [300, 32]);
   } finally { globalThis.fetch = was; }
 });
+
+test("a request that stalls is made again, once; stalled again, the query fails saying so", async () => {
+  const was = globalThis.fetch;
+  try {
+    // (Never answers, till it's given up on.)
+    const hang = (init) => new Promise((_, no) => init.signal.addEventListener("abort", () => no(init.signal.reason)));
+    // (Its start, then nothing more of its body.)
+    const half = (init) => { const n = Number(init.headers.Range.slice(6).split("-")[1]) + 1; return new Response(new ReadableStream({ start(c) { c.enqueue(new Uint8Array(1)); }, cancel() {} }), { status: 206, headers: { "content-length": n } }); };
+    let made = 0, stall = 0;
+    const r = await reader(async (_, init) => { made++; if (stall-- > 0) return made % 2 ? hang(init) : half(init); return ranged(init); });
+    (await import("../js/sqlwasm/reads.js")).stallAfter(50);
+    await r.begin();
+    // (A stall before it answers, then an answer; and again; and two stalls.)
+    for (const [k, first, want] of [[1, 1, "read"], [2, 1, "read"], [3, 2, /^x\.bin: no answer from the server for 0\.05 s, twice: run the query again$/]]) {
+      made = 0; stall = first;
+      await r.begin();
+      const got = await r.read([k * 1e7, 10]);
+      if (typeof want === "string") assert.equal(got, want); else assert.match(got, want);
+      assert.equal(made, 2);
+    }
+    // (A stall mid-body, then an answer.)
+    made = 1; stall = 1;
+    await r.begin();
+    assert.equal(await r.read([5e8, 10]), "read");
+    // Stopped while it waits: stopped, not made again.
+    made = 0; stall = 5;
+    await r.begin();
+    const got = r.read([6e8, 10]);
+    await new Promise((ok) => setTimeout(ok, 10));
+    r.stop();
+    assert.equal(await got, "stopped");
+    assert.equal(made, 1);
+  } finally { globalThis.fetch = was; }
+});
