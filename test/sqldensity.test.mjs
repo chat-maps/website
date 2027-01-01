@@ -38,6 +38,20 @@ test("denseZoomOf: shapes drawn as dots count as points, but not those seen as s
   const dots = (z) => pts.map((coordinates) => ({ type: "Feature", properties: { _z: z }, geometry: { type: "Point", coordinates } }));
   assert.equal(denseZoomOf(pts, []), denseZoom(pts));
   assert.equal(denseZoomOf([], dots(15)), denseZoom(pts), "buildings");
-  assert.equal(denseZoomOf([], dots(2)), null, "big areas");
+  // (Big areas: shapes from zoom 2, and so many circles in a tile only below it.)
+  assert.equal(denseZoomOf([], dots(2)), 2, "big areas");
+  assert.equal(denseZoomOf([], dots(0)), null, "shapes at every zoom");
   assert.equal(denseZoomOf(grid(1000, box), dots(15).slice(0, 500)), null, "few");
+});
+
+// A city's buildings (Kitchener's 47,924): dots till about zoom 14, when most are shapes. At every
+// zoom out from there they're dots, and dense: not circles at every zoom because they'd be spread
+// out enough only by zoom 15, when they're shapes.
+test("denseZoomOf: a city's buildings, each a dot till it's a shape, are density where they're dots and crowded", () => {
+  const box = [-80.55, 43.38, -80.4, 43.5], pts = grid(48000, box);
+  const dots = pts.map((coordinates, i) => ({ type: "Feature", properties: { _z: 13.8 + (i % 8) / 10 }, geometry: { type: "Point", coordinates } }));
+  const z = denseZoomOf([], dots);
+  assert.ok(z >= 13 && z <= 14.5, String(z));
+  // (The points' own rule: the same as before, with no dots.)
+  assert.equal(denseZoomOf(pts, []), denseZoom(pts));
 });
