@@ -335,17 +335,19 @@ test("goblin kinds: its directory in pieces, read as a query needs them (#506)",
       assert.deepEqual(ids(b), ids(a), filter.keys?.join() ?? "a function");
       assert.ok(ids(a).length > 0);
       assert.ok(!asked.includes("kinds.json"));
-      // (The copy's pieces: a kind's, its key's alone; a filter of no keys, all of them.)
-      const read = b.stats.reads.filter(([k]) => k.startsWith("base|kroot ")).reduce((n, [, m]) => n + m, 0);
+      // (The copy's pieces: of a filter of kinds, the split's names alone, #1517, not the top
+      // refs' pieces; a filter of no keys, all of those.)
+      const bytes = (tag) => b.stats.reads.filter(([k]) => k.startsWith(`base|${tag} `)).reduce((n, [, m]) => n + m, 0);
+      const [read, names] = [bytes("kroot"), bytes("knames")];
       const all = r.lengths.reduce((n, m) => n + m, 0);
-      if (filter.keys?.length === 1 && filter.keys[0] !== "amenity") assert.ok(read > 0 && read < all, `${filter.keys}: ${read} of ${all}`);
+      if (filter.keys?.length === 1 && filter.keys[0] !== "amenity") assert.ok(read === 0 && names > 0, `${filter.keys}: ${read} of ${all}, names ${names}`);
       if (!filter.keys) assert.equal(read, all);
     }
     // (Choosing the copy or the tiles: a long directory isn't read to say what the copy takes,
     // where it's over half of what the copy could save, #1000: residential roads, of no
     // kind, the tiles' alone. The same answer.)
     const roads = matchRules([{ highway: "residential" }]);
-    const pieces = (fc) => fc.stats.reads.filter(([k]) => k.startsWith("base|kroot ")).length;
+    const pieces = (fc) => fc.stats.reads.filter(([k]) => /^base\|k(root|names) /.test(k)).length;
     const ask = async (longDirectory) => (await openGoblin("base", { fetch, kinds: 0, longDirectory })).query({ bbox: [-80.5, 43.39, -80.48, 43.42], filter: roads });
     const [read, not] = [await ask(Infinity), await ask(0)];
     assert.ok(pieces(read) > 0 && pieces(not) === 0, `${pieces(read)} pieces, ${pieces(not)}`);

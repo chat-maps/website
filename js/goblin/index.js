@@ -700,11 +700,13 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     // before 2026-12-23's, #785. Without a root, its index, JSON.)
     // (covers: the themes it holds some of, by the keys it holds them for, #752: coverBits.)
     if (root && !root.endsWith(".bin")) throw new Error(`goblin: ${root}: a root in JSON, from a build before 2026-12-23; this reads kinds.root.bin only (#785)`);
-    const { parts, refs, kinds = null, keys = null, covers = {}, file: piecesFile, ends, lengths } = root ? decodeRoot(await unpack(new Uint8Array(await r.arrayBuffer()))) : await r.json();
+    const { parts, refs, kinds = null, keys = null, covers = {}, file: piecesFile, ends, lengths, split = null, count = 0 } = root ? decodeRoot(await unpack(new Uint8Array(await r.arrayBuffer()))) : await r.json();
     if (!root) return { files: partsOf(parts, "kinds"), refs, kinds, keys, covers };
-    let at = 0;
-    const pieces = lengths.map((length) => { const p = { at, length, got: null }; at += length; return p; });
-    return { files: partsOf(parts, "kinds"), refs, keys, covers, piecesFile, ends, pieces };
+    const laid = (lengths) => { let at = 0; return lengths.map((length) => { const p = { at, length, got: null }; at += length; return p; }); };
+    // (Split, #1512/#1517: the kinds' names, `every` a piece, and where the top refs' first and
+    // last names are among them, in order: which pieces a key's names are in.)
+    const names = split && { file: split.names, every: Math.max(1, split.every), count, pieces: laid(split.nameLengths), anchors: refs.flatMap((r, i) => [[ends[i][0], r[8][0]], [ends[i][1], r[8][1]]]).sort((x, y) => x[1] - y[1]) };
+    return { files: partsOf(parts, "kinds"), refs, keys, covers, piecesFile, ends, pieces: laid(lengths), names };
   })().catch((err) => { copyDir = null; throw err; }));
   // The theme bits a by-kind query reads from the copy, not the tiles: its own themes'
   // (KINDS_BITS), and each theme it holds some of (covers: buildings, points, roads) for
@@ -730,10 +732,63 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   };
   // The pieces of a copy's directory a query reads: in `within`, of its keys (or null: any).
   const pickPieces = (dir, within, keys) => dir.refs.map((r, i) => i).filter((i) => within(dir.refs[i][0]) && (!keys || spansKeys(dir.ends[i], keys)));
+  // Split: the pieces of names a key's kinds are in (tools/sql-rs kinds.rs name_pieces'): from the
+  // top refs' names whose places are known, the last at or before key=, to the first after key>.
+  const namePieces = (names, [from, to]) => {
+    const { anchors, every, count, pieces } = names;
+    const upTo = (v) => { let a = 0, b = anchors.length; while (a < b) { const m = (a + b) >> 1; if (anchors[m][0] <= v) a = m + 1; else b = m; } return a; };
+    const a = upTo(from), b = upTo(to);
+    const lo = a === 0 ? 0 : anchors[a - 1][1];
+    const hi = Math.max(lo, b < anchors.length ? anchors[b][1] - 1 : Math.max(1, count) - 1);
+    const out = [];
+    for (let i = Math.floor(lo / every); i <= Math.min(Math.floor(hi / every), pieces.length - 1); i++) out.push(i);
+    return out;
+  };
+  // Split, and the keys a query reads known: its names' pieces, those read of them kept. (Else
+  // the top refs' pieces, names and summaries together.)
+  const splitFor = (dir, filter, keys) => (dir.names && keys ? [...new Set(nameSpans(filter, keys).flatMap((span) => namePieces(dir.names, span)))].sort((x, y) => x - y) : null);
+  // The names a filter's kinds may be among, each [from, to]: of a key, those of the values it
+  // requires (kindsFor's mayMatch has it match no other), else every value's. (Of a filter of
+  // several, each's, of the keys it reads of them.)
+  const nameSpans = (filter, keys) => {
+    const parts = Array.isArray(filter.anyOf) ? filter.anyOf : [filter];
+    const out = new Map();
+    for (const part of parts) for (const k of keys) {
+      if (Array.isArray(part.keys) && !part.keys.includes(k)) continue;
+      const values = part.requires && Object.hasOwn(part.requires, k) ? part.requires[k] : null;
+      for (const span of Array.isArray(values) ? values.map((v) => [`${k}=${v}`, `${k}=${v}`]) : [[`${k}=`, `${k}>`]]) out.set(span.join("\u0000"), span);
+    }
+    return [...out.values()];
+  };
   // The bytes of them not read yet.
   const unreadPieces = async (within, filter) => {
     const dir = await copyIndex();
-    return dir.pieces ? pickPieces(dir, within, kindKeysFor(filter, dir.keys)).reduce((n, i) => n + (dir.pieces[i].got ? 0 : dir.pieces[i].length), 0) : 0;
+    if (!dir.pieces) return 0;
+    const keys = kindKeysFor(filter, dir.keys), split = splitFor(dir, filter, keys);
+    if (split) return split.reduce((n, i) => n + (dir.names.pieces[i].got ? 0 : dir.names.pieces[i].length), 0);
+    return pickPieces(dir, within, keys).reduce((n, i) => n + (dir.pieces[i].got ? 0 : dir.pieces[i].length), 0);
+  };
+  // Pieces of a file laid out in `pieces` ({ at, length, got }), those of `list` not read yet read
+  // now (neighbours, at most GAP apart, in one request, added to `reads`, as `tag`), each's got
+  // what parse(its bytes, unpacked) makes.
+  const readPieces = (what, file, pieces, list, reads, tag, parse) => {
+    const unread = list.filter((i) => !pieces[i].got);
+    for (let a = 0; a < unread.length; a++) {
+      let b = a;
+      const p = (k) => pieces[unread[k]];
+      while (b + 1 < unread.length && p(b + 1).at - (p(b).at + p(b).length) <= GAP) b++;
+      const start = p(a).at, length = p(b).at + p(b).length - start;
+      const read = [`${base}|${tag} ${start}`, length, true];
+      reads.push(read);
+      const got = rangeOf(what, file, start, length).then((x) => { if (x.fromCache) read[2] = false; return x.bytes; });
+      for (let k = a; k <= b; k++) {
+        const piece = p(k);
+        piece.got = got.then(async (bytes) => parse(await unpackBytes(bytes.subarray(piece.at - start, piece.at - start + piece.length))));
+        piece.got.catch(() => { piece.got = null; });
+      }
+      a = b;
+    }
+    return Promise.all(list.map((i) => pieces[i].got));
   };
   // A query's top refs of a copy, and its kinds (kindsOfQuery's, in the copy's names):
   // { files, refs, want }. With a root, only the top refs in `within` whose kinds it may
@@ -744,23 +799,21 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     if (!dir.pieces) return { files: dir.files, refs: dir.refs, want: kindsOfQuery(dir.kinds, filter, dir.keys) };
     const keys = kindKeysFor(filter, dir.keys);
     const pick = pickPieces(dir, within, keys);
-    const unread = pick.filter((i) => !dir.pieces[i].got);
-    for (let a = 0; a < unread.length; a++) {
-      let b = a;
-      const p = (k) => dir.pieces[unread[k]];
-      while (b + 1 < unread.length && p(b + 1).at - (p(b).at + p(b).length) <= GAP) b++;
-      const start = p(a).at, length = p(b).at + p(b).length - start;
-      const read = [`${base}|kroot ${start}`, length, true];
-      reads.push(read);
-      const got = rangeOf("kinds pieces", dir.piecesFile, start, length).then((x) => { if (x.fromCache) read[2] = false; return x.bytes; });
-      for (let k = a; k <= b; k++) {
-        const piece = p(k);
-        piece.got = got.then(async (bytes) => JSON.parse(new TextDecoder().decode(await unpackBytes(bytes.subarray(piece.at - start, piece.at - start + piece.length)))));
-        piece.got.catch(() => { piece.got = null; });
-      }
-      a = b;
+    // Split: the names of its keys' pieces, not the top refs' pieces. (Their summaries aren't
+    // read: a top ref's is null, so mightHave says it may; the refs under it have their own.)
+    const split = splitFor(dir, filter, keys);
+    if (split) {
+      const { every, pieces } = dir.names;
+      const got = await readPieces("kinds names", dir.names.file, pieces, split, reads, "knames", (b) => new TextDecoder().decode(b).split("\n"));
+      let want = new Set();
+      split.forEach((p, k) => {
+        const set = kindsFor(filter, got[k], dir.keys);
+        if (!set) want = null;
+        else if (want) for (const j of set) want.add(p * every + j);
+      });
+      return { files: dir.files, refs: pick.map((i) => dir.refs[i]), want: want && [...want].sort((x, y) => x - y) };
     }
-    const got = await Promise.all(pick.map((i) => dir.pieces[i].got));
+    const got = await readPieces("kinds pieces", dir.piecesFile, dir.pieces, pick, reads, "kroot", (b) => JSON.parse(new TextDecoder().decode(b)));
     const refs = pick.map((i, k) => { const r = [...dir.refs[i]]; r[3] = got[k][0]; return r; });
     // (Each piece's kinds, from the first of its names: the copy's.)
     let want = null;
@@ -807,7 +860,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
   // Whether what's under a ref of the copy might match: its summary, as head columns
   // ([types, themes, { key: entries }, [[keys, entries]](, rest)]: keys of the same entries
   // together; rest, where it's given, any other key's entries, else it has none of them).
-  const mightHave = ([types, themes, own, groups, rest = []], filter) => {
+  const mightHave = (summary, filter) => {
+    // (None: a top ref's, where its pieces are split and its summary isn't read, #1517.)
+    if (!summary) return true;
+    const [types, themes, own, groups, rest = []] = summary;
     const keys = new Set(Array.isArray(filter.keys) ? filter.keys.filter((k) => typeof k === "string") : []);
     const entriesOf = (k) => {
       if (Object.hasOwn(own, k)) return own[k];
