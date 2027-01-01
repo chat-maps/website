@@ -35,13 +35,6 @@ where address match 'dekay kitchener'
 order by cast(tags ->> 'addr:housenumber' as real)`,
   },
   {
-    label: "every 10 King Street in Toronto",
-    shows: "map",
-    sql: `select address, lon, lat
-from pois
-where address match '10 king st' and within(geom, 'Toronto, Ontario')`,
-  },
-  {
     label: "a name",
     shows: "map",
     sql: `select name, names, lon, lat

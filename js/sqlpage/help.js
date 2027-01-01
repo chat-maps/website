@@ -241,7 +241,7 @@ const GUIDES = {
   addresses: {
     title: "By address",
     lede: "<code>address match</code> finds a feature by its address.",
-    examples: ["an address", "every address on a street", "every 10 King Street in Toronto"],
+    examples: ["an address", "every address on a street"],
   },
   connections: {
     title: "How features connect",
