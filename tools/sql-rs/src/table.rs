@@ -2636,6 +2636,13 @@ unsafe fn shape_at(v: *mut ffi::sqlite3_value) -> Option<Any> {
     KEPT.with(|k| { let mut k = k.borrow_mut(); if k.len() >= 4 { k.remove(0); } k.push((key, g.clone())); });
     g
 }
+/// A distance, in whole metres (distance(), nearest()'s): to the nearest.
+pub unsafe fn whole_metres(ctx: *mut ffi::sqlite3_context, v: Option<f64>) {
+    match v.filter(|v| v.is_finite()) {
+        Some(v) => ffi::sqlite3_result_int64(ctx, v.round() as i64),
+        None => ffi::sqlite3_result_null(ctx),
+    }
+}
 unsafe fn number(ctx: *mut ffi::sqlite3_context, v: Option<f64>) {
     match v {
         Some(v) => ffi::sqlite3_result_double(ctx, v),
@@ -2691,12 +2698,14 @@ unsafe extern "C" fn distance_fn(ctx: *mut ffi::sqlite3_context, n: c_int, argv:
     }
     let most = most.map(|m| ffi::sqlite3_value_double(m));
     let is = |d: f64| most.map_or(d, |m| (d <= m) as u8 as f64);
+    // (A distance in whole metres: finer than that it isn't known. dwithin's, 0 or 1.)
+    let said = |ctx, v: Option<f64>| if most.is_some() { number(ctx, v) } else { whole_metres(ctx, v) };
     if let (Some(a), Some(b)) = (point_at(*argv), point_at(*argv.add(1))) {
-        return number(ctx, Some(is(metres(&a, &b))));
+        return said(ctx, Some(is(metres(&a, &b))));
     }
     let (Some(a), Some(b)) = (shape_at(*argv), shape_at(*argv.add(1))) else { return ffi::sqlite3_result_null(ctx) };
     match caught(|| Ok(match most { Some(m) => a.dwithin(&b, m).map(|w| w as u8 as f64), None => a.distance(&b) })) {
-        Ok(v) => number(ctx, v),
+        Ok(v) => said(ctx, v),
         Err(e) => result_error(ctx, &e),
     }
 }

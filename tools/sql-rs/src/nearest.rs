@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! nearest(tag, point [, k [, metres]]): the k features of a tag nearest a
-//! point, nearest first, none further than metres. Looks within 250 m, then twice as far and
+//! point, nearest first, none further than metres (its distance in whole metres; in order
+//! by the exact one). Looks within 250 m, then twice as far and
 //! twice again, till it has k in the circle: then no other is nearer.
 use crate::geometry::Pt;
 use crate::shapes::{metres, R, RAD};
@@ -198,7 +199,7 @@ impl crate::vtab::Table for Nearest {
             let dx = dy / (p[1] * RAD).cos().max(0.01);
             let of = |e: &'static Engine, late: usize, found: &mut Vec<(f64, Row, usize)>| read(e, &tag, what, &others, [p[0] - dx, p[1] - dy, p[0] + dx, p[1] + dy], &mut |row, q| {
                 let d = metres(&p, &q);
-                if d <= r && (start.is_empty() || row.tile.get(row.rec(), &tag.key).is_some_and(|v| v.to_lowercase().starts_with(&start))) {
+                if d.round() <= r && (start.is_empty() || row.tile.get(row.rec(), &tag.key).is_some_and(|v| v.to_lowercase().starts_with(&start))) {
                     found.push((d, row.clone(), late));
                 }
             });
@@ -236,7 +237,7 @@ impl crate::vtab::Table for Nearest {
         let (d, r, late) = &c.rows[c.i];
         let e = e.late.get().map_or(e, |l| l.all[*late]);
         match col - DISTANCE {
-            0 => ffi::sqlite3_result_double(ctx, *d),
+            0 => crate::table::whole_metres(ctx, Some(*d)),
             a @ (1 | 2) => result_said(ctx, c.args[a as usize - 1].as_deref().unwrap_or("")),
             3 => ffi::sqlite3_result_int64(ctx, c.k),
             4 => ffi::sqlite3_result_double(ctx, c.most),
