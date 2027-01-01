@@ -22,7 +22,7 @@ struct Index {
     #[serde(default)]
     docs: u64,
     /// words.check.bin's pages: each its first feature's number, where it is, its length (none:
-    /// an index without it).
+    /// no feature to check).
     #[serde(default)]
     check: Vec<(u64, u64, usize)>,
     /// Each file's parts' lengths ("post": words.post.0.bin, …), each at most PART_MAX: a server's
@@ -402,12 +402,12 @@ impl Words {
     }
     /// A count of the features with q's words (any: in any name; else in the name tag), from
     /// the lists: those whose words are of one name tag, counted; the others, by type and id,
-    /// with their blocks to read and test. None: the lists can't say (no check list, or a
+    /// with their blocks to read and test. None: the lists can't say (no words, or a
     /// prefix of many words left to the blocks).
     #[allow(clippy::type_complexity)]
     pub fn counted(&self, q: &str, any: bool) -> Res<Option<(usize, Vec<(u8, i64)>, Vec<[u64; 3]>)>> {
         let q = Query::of(q);
-        if q.is_empty() || self.ix.check.is_empty() {
+        if q.is_empty() {
             return Ok(None);
         }
         let (vals, all) = self.numbers(&q, None)?;

@@ -537,12 +537,22 @@ impl Engine {
     /// those of their blocks with q's words in a name. Else every row's, as matched_rows.
     pub fn matched_count(&self, q: &str, any: bool) -> Res<i64> {
         // (All there are, then without those a layer replaces, as they were.)
-        self.gone().iter().try_fold(self.matched_count_all(q, any)?, |n, g| Ok(n - g.was.map_or(Ok(0), |w| w.matched_count_all(q, any))?))
+        // (Of what a layer replaces, as it was: how many the lists are sure of, which are taken away; and those to test. It has only its
+        // lists, no blocks to test them in: but the full build's have them still, so they're tested there, with the rest, or not.)
+        let (mut sure, mut unsure) = (0, rustc_hash::FxHashSet::default());
+        for was in self.gone().iter().filter_map(|g| g.was) {
+            let (n, ids, _) = was.words()?.counted(q, any)?.ok_or(EACH)?;
+            sure += n as i64;
+            unsure.extend(ids);
+        }
+        Ok(self.matched_count_all(q, any, &unsure)? - sure)
     }
     fn gone(&self) -> &[crate::latest::Gone] {
         self.gone.get().map_or(&[], |g| g)
     }
-    fn matched_count_all(&self, q: &str, any: bool) -> Res<i64> {
+    /// not: those not to count, if the lists aren't sure of them. (If one of those is sure here, as a line's in one block here and in two
+    /// there, it was counted, and there's no telling whether it was to be: each row's then asked for.)
+    fn matched_count_all(&self, q: &str, any: bool, not: &rustc_hash::FxHashSet<(u8, i64)>) -> Res<i64> {
         let d = self.data()?;
         let n = self.names()?;
         if n.packs.as_deref() != Some(d.packs.as_str()) || !d.about().0.same(&n.source) {
@@ -558,7 +568,11 @@ impl Engine {
         let ws = crate::wordsearch::Query::of(q);
         let named = |v: &str| ws.address || ws.fits(v);
         let keys: Vec<&str> = match_keys(&ws, any);
-        let ids: rustc_hash::FxHashSet<(u8, i64)> = ids.into_iter().collect();
+        let mut ids: rustc_hash::FxHashSet<(u8, i64)> = ids.into_iter().collect();
+        if !not.is_subset(&ids) {
+            return Err(EACH.into());
+        }
+        ids.retain(|i| !not.contains(i));
         let mut seen = rustc_hash::FxHashSet::default();
         let tested = d.by_named_blocks(&blocks, &keys, &named, late)?.into_iter().filter(|r| {
             let k = (r.rec().t, r.rec().id);
