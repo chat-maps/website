@@ -15,19 +15,41 @@ use std::sync::OnceLock;
 
 /// A set of whole numbers, as bits, in blocks of 2^24 made when first written to.
 pub struct Bits {
-    blocks: Vec<OnceLock<Box<[AtomicU64]>>>,
+    blocks: Vec<OnceLock<Block>>,
+    /// Most of it will be written to: in pages of 2 MB, which are found faster.
+    dense: bool,
 }
 
 const BLOCK: u64 = 1 << 24;
+/// One with none set: memory the system gives as zeros, so what's never written to isn't there. (A small layer's ids are all over
+/// the planet's: written as zeros they were 6 GB, for a 2 MB GOB.)
+/// (Mapped, not from the allocator, which has all in pages of 2 MB.)
+struct Block(memmap2::MmapMut);
+impl std::ops::Deref for Block {
+    type Target = [AtomicU64];
+    #[inline]
+    fn deref(&self) -> &[AtomicU64] {
+        // SAFETY: mapped for as long as self is, on a page's edge, BLOCK / 8 bytes; written to only as these.
+        unsafe { std::slice::from_raw_parts(self.0.as_ptr() as *const AtomicU64, (BLOCK / 64) as usize) }
+    }
+}
+fn block(_dense: bool) -> Block {
+    let b = memmap2::MmapMut::map_anon((BLOCK / 8) as usize).expect("memory for a set's block");
+    // (A system without them has it in small ones.)
+    #[cfg(target_os = "linux")]
+    if _dense { let _ = b.advise(memmap2::Advice::HugePage); }
+    Block(b)
+}
 
 impl Bits {
     pub fn new(max: u64) -> Bits {
-        Bits { blocks: (0..max / BLOCK + 1).map(|_| OnceLock::new()).collect() }
+        Bits { blocks: (0..max / BLOCK + 1).map(|_| OnceLock::new()).collect(), dense: false }
     }
+    fn dense(self, dense: bool) -> Bits { Bits { dense, ..self } }
     /// Sets v; whether it was set already.
     pub fn set(&self, v: u64) -> bool {
         let Some(b) = self.blocks.get((v / BLOCK) as usize) else { return false };
-        let b = b.get_or_init(|| (0..BLOCK / 64).map(|_| AtomicU64::new(0)).collect());
+        let b = b.get_or_init(|| block(self.dense));
         let (w, bit) = (((v % BLOCK) / 64) as usize, 1u64 << (v % 64));
         b[w].fetch_or(bit, Ordering::Relaxed) & bit != 0
     }
@@ -49,7 +71,7 @@ impl Bits {
                 if v == 0 {
                     continue;
                 }
-                let b = self.blocks[k].get_or_init(|| (0..BLOCK / 64).map(|_| AtomicU64::new(0)).collect());
+                let b = self.blocks[k].get_or_init(|| block(self.dense));
                 added += (v & !b[w].fetch_or(v, Ordering::Relaxed)).count_ones() as u64;
             }
             added
@@ -111,9 +133,10 @@ impl Subset {
     }
 }
 
-/// Whether a node's tags make it a junction (#768): any but GeoDesk's own (geodesk:*).
+/// Whether a node's tags make it a junction (#768): any but GeoDesk's own (geodesk:*, and the
+/// empty key it gives a thing with no tags, as a node at the same place as another: geodesk:duplicate).
 pub fn is_tag(k: &str) -> bool {
-    !k.starts_with("geodesk:")
+    !k.is_empty() && !k.starts_with("geodesk:")
 }
 #[cfg(test)]
 fn is_tagged(tags: &[(Str, Str)]) -> bool {
@@ -146,7 +169,10 @@ impl Junctions {
     /// (And each tile, decoded, offered to `feed`: build::Feed, #809, so the low-zoom tiles'
     /// members are found without decoding their tiles again.)
     pub fn find(gob: &Archive, tips: &[u32], strings: &[Str], feed: Option<&crate::build::Feed>, hand: Option<&crate::handed::Handing>, nodes: Option<&crate::nodes::Finder>) -> Option<Junctions> {
-        let (seen, shared, ways_seen, tagged) = (Bits::new(MAX_NODE), Bits::new(MAX_NODE), Bits::new(MAX_WAY), Bits::new(MAX_NODE));
+        // (The planet's, and a big part's.)
+        let dense = tips.iter().filter_map(|t| gob.tiles.get(t)).map(|t| t.size as u64).sum::<u64>() > 4_000_000_000;
+        let bits = |max: u64| Bits::new(max).dense(dense);
+        let (seen, shared, ways_seen, tagged) = (bits(MAX_NODE), bits(MAX_NODE), bits(MAX_WAY), bits(MAX_NODE));
         let ways = AtomicUsize::new(0);
         let with_ids = AtomicUsize::new(0);
         let look = |tip: u32| {
@@ -336,7 +362,7 @@ mod tests {
         let t = |kv: &[(&str, &str)]| kv.iter().map(|(k, v)| (Str::global(k), Str::global(v))).collect::<Vec<_>>();
         assert!(is_tagged(&t(&[("highway", "stop")])));
         assert!(is_tagged(&t(&[("geodesk:x", "1"), ("barrier", "gate")])));
-        assert!(!is_tagged(&t(&[("geodesk:x", "1")])) && !is_tagged(&t(&[])));
+        assert!(!is_tagged(&t(&[("geodesk:x", "1"), ("", "")])) && !is_tagged(&t(&[("geodesk:x", "1")])) && !is_tagged(&t(&[])));
     }
 
     #[test]

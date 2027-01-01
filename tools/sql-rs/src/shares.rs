@@ -100,6 +100,9 @@ impl Engine {
     }
     fn shared_node_count(&self, a: &str, b: &str) -> Res<Option<usize>> {
         let (a, b) = (want(a)?, want(b)?);
+        if self.late.get().is_some() {
+            return Err(format!("{NAME}: not with --latest yet"));
+        }
         let (Some(x), Some(y)) = (self.set_of(a)?, self.set_of(b)?) else { return Ok(None) };
         if a == b {
             return Ok(Some(0));

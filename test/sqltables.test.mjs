@@ -509,6 +509,34 @@ test("name match: a word after an apostrophe", async () => {
   } finally { await e.close(); b.close(); }
 });
 
+// A name and a match: read by the name, where that's less than all that have the match's words.
+test("a match beside a name: by the name, not every row with the words", async () => {
+  const at = (i) => ({ "addr:housenumber": String(i), "addr:street": "King Street", "addr:city": "Kitchener" });
+  const town = [...Array.from({ length: 700 }, (_, i) => node(i + 1, { shop: "books", name: `Shop ${i % 50}`, ...at(i + 1) }, -80.5 + i / 1e4, 43.45)),
+    node(801, { tourism: "attraction", name: "CN Tower", ...at(9) }, -80.5, 43.46), node(802, { tourism: "hotel", name: "CN Tower" }, -80.49, 43.46), node(803, { shop: "gift", name: "CN Tower Shop", alt_name: "Casa", ...at(10) }, -80.48, 43.46)];
+  const b = await served([{ tip: 1, zoom: 8, bbox: TILE, records: town }], { names: { bbox: [-80.6, 43.3, -80.3, 43.6], crossings: [] } });
+  // (Each its own: what one read, the next would have.)
+  const ask = async (where) => {
+    const e = await openSql({ goblin: b.url, names: `${b.url}/names`, cache: 0 });
+    try { return await e.query(`select osm, address from pois where ${where}`); } finally { await e.close(); }
+  };
+  const ids = async (where) => (await ask(`${where} order by osm`)).rows.map((r) => r[0]);
+  try {
+    for (const [where, want] of [
+      ["name = 'CN Tower' and address match 'kitchener'", ["n801"]], ["address match 'king st' and name = 'CN Tower'", ["n801"]], ["name = 'CN Tower' and address match 'waterloo'", []],
+      ["name = 'CN Tower' and name match 'tower'", ["n801", "n802"]], ["name = 'CN Tower' and names match 'casa'", []], ["name like 'CN Tower%' and names match 'casa'", ["n803"]],
+      ["name like 'cn tower%' and address match 'kitchener'", ["n801", "n803"]], ["name in ('CN Tower', 'CN Tower Shop', 'Nowhere') and address match 'kitchener'", ["n801", "n803"]],
+      ["name = 'CN Tower' and tags ->> 'tourism' = 'hotel' and name match 'tower'", ["n802"]], ["name = 'CN Tower' and lon > -80.495 and lon < -80.4 and lat > 43 and lat < 44 and name match 'cn'", ["n802"]],
+      ["name = 'Nowhere' and address match 'kitchener'", []], ["(name = 'CN Tower' or name = 'CN Tower Shop') and address match 'kitchener'", ["n801", "n803"]],
+    ]) assert.deepEqual(await ids(where), want, where);
+    assert.equal((await ids("name = 'Shop 7' and address match 'kitchener'")).length, 14);
+    assert.equal((await ask("name = 'Shop 7' and address match 'kitchener' limit 5")).rows.length, 5);
+    // (No more read than for the name alone.)
+    const [name, both] = [await ask("name = 'CN Tower'"), await ask("name = 'CN Tower' and address match 'kitchener'")];
+    assert.ok(both.bytes <= name.bytes, `${both.bytes} bytes, the name's alone ${name.bytes}`);
+  } finally { b.close(); }
+});
+
 // A start of more words than are looked up: what else is asked says what to read, and SQLite
 // tests each; with nothing else, it's refused.
 test("name match: a start of too many words, by a tag or a place", async () => {
@@ -528,6 +556,44 @@ test("name match: a start of too many words, by a tag or a place", async () => {
     assert.deepEqual((await e.query(`select count(*) from pois where ${near} and lat > 43 and lat < 44 and name match 'air*'`)).rows, [[105]]);
     for (const q of ["select osm from pois where name match 'air*'", "select count(*) from pois where name match 'air*'"]) await assert.rejects(e.query(q), /^Error: match 'air\*' starts too many words to look up on its own\. Add a tag /, q);
   } finally { await e.close(); b.close(); }
+});
+
+// A name's pois of a box (or nowhere), asking only what the name index's rows say (name, osm,
+// lon, lat, popularity, a count): from those rows, no block read but those of what a row stands
+// for (#1507). The same rows as by their blocks (and length(tags): a column the rows haven't).
+test("pois by name and a box, from the name index's rows: the same as by their blocks (#1507)", async () => {
+  const cafe = (id, x, y, more = {}) => node(id, { amenity: "cafe", name: "Bean Café", ...more }, x, y);
+  const town = [
+    cafe(1, -80.48, 43.45), cafe(2, -80.4, 43.45), cafe(3, -80.4795, 43.4501), cafe(4, -80.50001, 43.45),
+    node(5, { amenity: "cafe", name: "Other Café", alt_name: "Bean Café" }, -80.47, 43.45),
+    way(6, { highway: "footway", name: "Bean Café" }, line([-80.47, 43.42], [-80.46, 43.42]), { j: [0, 1] }),
+    way(7, { highway: "footway", name: "Bean Café" }, line([-80.44, 43.42], [-80.43, 43.42]), { j: [0, 1] }),
+  ];
+  const b = await served([{ tip: 1, zoom: 8, bbox: TILE, records: town }], { names: { bbox: [-80.6, 43.3, -80.3, 43.6], crossings: [] } });
+  const fresh = async (q) => { const e = await openSql({ goblin: b.url, names: `${b.url}/names`, cache: 0 }); try { return await e.query(q); } finally { await e.close(); } };
+  const box = "lon between -80.5 and -80.45 and lat between 43.4 and 43.5";
+  try {
+    for (const [cols, where, want] of [
+      ["osm, lon, lat, popularity", `name = 'Bean Café' and ${box}`, [["n1", -80.48, 43.45, 0], ["n3", -80.4795, 43.4501, 0], ["w6", -80.465, 43.42, 0]]],
+      ["count(*)", `name = 'Bean Café' and ${box}`, [[3]]],
+      ["osm, lon", "name = 'Bean Café'", [["n1", -80.48], ["n2", -80.4], ["n3", -80.4795], ["n4", -80.50001], ["w6", -80.465], ["w7", -80.435]]],
+      ["name, osm", `name like 'bean%' and ${box}`, [["Bean Café", "n1"], ["Bean Café", "n3"], ["Bean Café", "w6"]]],
+      // (geom: the point, as GeoJSON.)
+      ["osm, json_extract(geom, '$.type')", `name = 'Bean Café' and ${box}`, [["n1", "Point"], ["n3", "Point"], ["w6", "Point"]]],
+    ]) {
+      const order = cols === "count(*)" ? "" : " order by osm";
+      const round = (rows) => rows.map((r) => r.map((v) => (typeof v === "number" && !Number.isInteger(v) ? Math.round(v * 1e5) / 1e5 : v)));
+      const [by, read] = [await fresh(`select ${cols} from pois where ${where}${order}`), await fresh(`select ${cols} from pois where ${where} and length(tags) > 0${order}`)];
+      assert.deepEqual(round(by.rows), want, where);
+      assert.deepEqual(by.rows, read.rows, `${cols} where ${where}: as by their blocks`);
+    }
+    // (Of features that are their rows' own: no block of theirs read.)
+    const own = `name = 'Bean Café' and lon between -80.475 and -80.45 and lat between 43.4 and 43.5`;
+    const [by, read] = [await fresh(`select osm, round(lon, 5), geom from pois where ${own}`), await fresh(`select osm, round(lon, 5), geom from pois where ${own} and length(tags) > 0`)];
+    assert.deepEqual(by.rows, read.rows);
+    assert.deepEqual(by.rows.map((r) => r.slice(0, 2)), [["w6", -80.465]]);
+    assert.ok(by.requests < read.requests && by.bytes < read.bytes, `${by.requests} requests, ${by.bytes} bytes; by their blocks ${read.requests}, ${read.bytes}`);
+  } finally { b.close(); }
 });
 
 test("pois by name, by address and crossings", async () => {

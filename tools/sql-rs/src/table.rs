@@ -31,6 +31,9 @@ use std::sync::{Arc, Mutex, OnceLock};
 const SCHEMA: &CStr = c"CREATE TABLE x(name TEXT, osm TEXT, tags TEXT, popularity INTEGER, lon REAL, lat REAL, geom TEXT, shape TEXT, members TEXT, parents TEXT, edited TEXT HIDDEN, version INTEGER HIDDEN, _tag TEXT HIDDEN, _place TEXT HIDDEN, _reach TEXT HIDDEN, _count INTEGER HIDDEN, _shape TEXT HIDDEN, _shape_bin HIDDEN, _area HIDDEN, _length HIDDEN, shared_nodes TEXT HIDDEN, alt_name TEXT HIDDEN, loc_name TEXT HIDDEN, short_name TEXT HIDDEN, official_name TEXT HIDDEN, old_name TEXT HIDDEN, brand TEXT HIDDEN, iata TEXT HIDDEN, icao TEXT HIDDEN, faa TEXT HIDDEN, names TEXT HIDDEN, address TEXT HIDDEN, tile TEXT HIDDEN, _t0 HIDDEN, _t1 HIDDEN, _t2 HIDDEN, _t3 HIDDEN, _t4 HIDDEN, _t5 HIDDEN, _t6 HIDDEN, _t7 HIDDEN)";
 const OSM: c_int = 1;
 const TAGS: c_int = 2;
+const POPULARITY: c_int = 3;
+/// How many lookups by a name, of one box or place, before a join's reads its box instead (named_rows).
+const JOIN_FEW: usize = 3;
 const LON: c_int = 4;
 const LAT: c_int = 5;
 const GEOM: c_int = 6;
@@ -99,6 +102,8 @@ const IDS_AT_ONCE: usize = 1024;
 pub struct Asked {
     tags: Vec<Tag>,
     boxed: bool,
+    /// What it reads, to say: "every feature with amenity=cafe in Kitchener".
+    what: String,
     /// By a name match's words.
     pub matched: bool,
     /// By the name index, a name's = or in or like.
@@ -106,7 +111,20 @@ pub struct Asked {
 }
 impl Asked {
     pub fn new(each: &[(Vec<Tag>, Option<String>)], boxed: bool) -> Asked {
-        Asked { tags: each.first().map_or_else(Vec::new, |e| e.0.clone()), boxed, matched: false, named: false }
+        Asked { tags: each.first().map_or_else(Vec::new, |e| e.0.clone()), boxed, what: String::new(), matched: false, named: false }
+    }
+    /// And in what place, or reaching what, as it's written (a shape: that area).
+    fn of(mut self, each: &[(Vec<Tag>, Option<String>)], place: Option<&str>, reach: Option<&str>) -> Asked {
+        let named = |p: &str| if p.starts_with(['{', '[']) { "that area".into() } else { p.to_string() };
+        let key = crate::log::key_of(each);
+        let what = if self.tags.is_empty() { "everything".into() } else { format!("every feature with {key}") };
+        self.what = match (place, reach) {
+            (Some(p), _) => format!("{what} in {}", named(p)),
+            (None, Some(p)) => format!("{what} that meets {}", named(p)),
+            _ if self.boxed => format!("{what} in that box"),
+            _ => format!("{what}, anywhere"),
+        };
+        self
     }
     /// An error as it is; one that's over the budget, with what to add to the query.
     pub fn advise(&self, e: &Engine, err: String) -> String {
@@ -114,18 +132,20 @@ impl Asked {
             return err;
         }
         let (eg, tags) = ("tags ->> 'amenity' = 'cafe'", &self.tags);
+        // (What it reads, and where the query's own reasons go: hints.rs, which has its text.)
+        let err = if self.what.is_empty() { err } else { format!("{err}. It reads {}{WHY}", self.what) };
         let place = if self.boxed { "a smaller box" } else { "a box: within(geom, 'Kitchener')" };
         let whole = e.data.had().is_none_or(|d| tags.iter().any(|t| d.copy_has(t)));
         if self.matched || self.named {
             // (Read by the name index, or its words, not the whole planet, #1404.)
-            let over = err.rsplit_once(", over ").map_or("the budget", |o| o.1);
+            let over = err.rsplit_once(", over ").map_or("the budget", |o| o.1.split(". It reads").next().unwrap_or(o.1));
             let add = match (tags.is_empty(), self.boxed) { (true, _) => format!("a tag ({eg}), or {place}"), (false, false) => place.to_string(), (false, true) => format!("another tag, or {place}") };
             let which = if self.matched { "whose names match it" } else { "of that name" };
             format!("over budget: the features {which} are over {over}. Add {add}")
         } else if tags.is_empty() && !self.boxed {
             // (Not what it needs at least: what it found it would read first, of all there is.)
-            let over = err.rsplit_once(", over ").map_or("the budget", |o| o.1);
-            format!("over budget: with no tag and no box, this query reads the whole planet, over {over}. Add a tag ({eg}), or {place}")
+            let over = err.rsplit_once(", over ").map_or("the budget", |o| o.1.split(". It reads").next().unwrap_or(o.1));
+            format!("over budget: with no tag and no box, this query reads the whole planet, over {over}{WHY}. Add a tag ({eg}), or {place}")
         } else if tags.is_empty() {
             format!("{err}. Add a tag ({eg}), or {place}")
         } else if !whole && e.data.had().is_some_and(|d| tags.iter().any(|t| d.indexed_all(t))) {
@@ -135,10 +155,12 @@ impl Asked {
         } else if !self.boxed {
             format!("{err}. Add {place}")
         } else {
-            err
+            format!("{err}. Add another tag, or a smaller box")
         }
     }
 }
+/// Where in an error hints.rs puts what else of the query makes it read so much.
+pub const WHY: char = '\u{1}';
 const GIVEN_KEPT: usize = 8_000_000;
 
 /// What a read that may stop early, or a sorted one, was asked: each tag-list, a box, a place, an order.
@@ -149,6 +171,18 @@ const FEW_ROWS: usize = 10_000;
 const LIMIT: c_int = ffi::SQLITE_INDEX_CONSTRAINT_LIMIT;
 const OFFSET: c_int = ffi::SQLITE_INDEX_CONSTRAINT_OFFSET;
 /// A read's rows, and which are whose: a join may ask it for each of many ids.
+/// A row of the name index alone (Engine::named_bare): its name and id, and (if asked for) its
+/// point (1e-7°) and popularity.
+#[derive(Clone)]
+pub struct Bare {
+    pub name: Arc<str>,
+    pub t: u8,
+    pub id: i64,
+    pub x: i32,
+    pub y: i32,
+    pub pop: i64,
+}
+
 pub struct Found {
     pub rows: Arc<Vec<Row>>,
     by_id: OnceLock<FxHashMap<(u8, i64), u32>>,
@@ -201,6 +235,10 @@ pub fn id_of(osm: &str) -> Option<(u8, i64)> {
 
 pub struct Engine {
     host: Arc<dyn Host>,
+    /// The layers over it, if it's asked for the latest (latest.rs); what they replace of it; and a layer's: the full build it's over.
+    pub late: OnceLock<crate::latest::Late>,
+    pub gone: OnceLock<Vec<crate::latest::Gone>>,
+    pub under: OnceLock<&'static Engine>,
     data: Once<Data>,
     places: Once<Places>,
     outlines: Mutex<HashMap<String, Arc<Place>>>,
@@ -253,12 +291,14 @@ pub struct Engine {
     /// The last few places asked for in it, and their names.
     called: Mutex<VecDeque<(String, String)>>,
     pub near: crate::nearest::Kept,
+    /// The query's nearest() tags, said in it: read together (#1513).
+    pub near_tags: Mutex<Vec<String>>,
     pub shares: Mutex<crate::shares::Shares>,
 }
 
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, careful: AtomicBool::new(false), lists: Default::default(), by_names: Default::default(), no_names: AtomicBool::new(false), data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), bare: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), alike: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), dated: Default::default(), near: Default::default(), shares: Default::default(), words: Once::default() }
+        Engine { host, late: OnceLock::new(), gone: OnceLock::new(), under: OnceLock::new(), careful: AtomicBool::new(false), lists: Default::default(), by_names: Default::default(), no_names: AtomicBool::new(false), data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), bare: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), alike: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), dated: Default::default(), near: Default::default(), near_tags: Default::default(), shares: Default::default(), words: Once::default() }
     }
 
     /// The name index, read at the first asking.
@@ -281,6 +321,9 @@ impl Engine {
         scanned.drain(..old);
         drop(scanned);
         *self.log.lock().unwrap() = Log::default();
+        if let Some(l) = self.late.get() {
+            l.starts(sql);
+        }
         self.held.lock().unwrap().clear();
         self.dated.lock().unwrap().clear();
         self.shares.lock().unwrap().starts(&s);
@@ -300,6 +343,9 @@ impl Engine {
     /// The keys that the next statement's _t columns are of.
     pub fn keys(&self, keys: Vec<String>) {
         *self.keys.lock().unwrap() = Arc::new(keys);
+    }
+    pub fn keys_now(&self) -> Arc<Vec<String>> {
+        self.keys.lock().unwrap().clone()
     }
 
     /// The features of a name (like: of names starting so), in a box and a place if asked, by
@@ -329,7 +375,7 @@ impl Engine {
             return Ok(None);
         }
         // (A join's inner table after a few: by its box, kept, and every outer row's then.)
-        const FEW: usize = 3;
+        const FEW: usize = JOIN_FEW;
         let whole = bbox.is_none() && place.is_none();
         if !whole {
             let mut by = self.by_names.lock().unwrap();
@@ -347,12 +393,33 @@ impl Engine {
         }
         let w = crate::named::STANDS_WITHIN;
         let near = (!whole).then(|| [b[0] - w, b[1] - w, b[2] + w, b[3] + w]);
-        let Some(refs) = crate::named::refs_named(n, name, like, near, MOST)? else { return Ok(None) };
+        let Some(refs) = crate::named::refs_named(n, name, like, near, MOST, false)? else { return Ok(None) };
         if popular {
             return self.popular_by_refs(refs, by_box, whole, b, o, limit, keep);
         }
         let refs: Vec<crate::named::Ref> = refs.into_iter().map(|f| f.0).collect();
         self.rows_by_refs(refs, by_box, whole, b, o, limit, keep)
+    }
+    /// The features of any of these names (each: whether it's a like's start) that a match is asked
+    /// of too, by where the name index says their blocks are, if that's no more than `most` to
+    /// read. None: it's more, or the index can't say all of them. (`few`: a name of more than a
+    /// few blocks isn't looked up to its end.)
+    pub fn named_for_match(&self, names: &[(String, bool)], bbox: Option<[f64; 4]>, place: Option<&str>, most: u64, few: bool, keep: &dyn Fn(&Row) -> bool) -> Res<Option<Vec<Row>>> {
+        let blocks = if few { 32 } else { 4096 };
+        let (n, d) = (self.names()?, self.data()?);
+        if n.packs.as_deref() != Some(d.packs.as_str()) || !d.about().0.same(&n.source) {
+            return Ok(None);
+        }
+        let whole = bbox.is_none() && place.is_none();
+        let (b, o) = self.within(bbox, place)?;
+        let w = crate::named::STANDS_WITHIN;
+        let near = (!whole).then(|| [b[0] - w, b[1] - w, b[2] + w, b[3] + w]);
+        let mut refs = Vec::new();
+        for (name, like) in names {
+            let Some(found) = crate::named::refs_named(n, name, *like, near, blocks, few)? else { return Ok(None) };
+            refs.extend(found.into_iter().map(|f| f.0));
+        }
+        self.rows_by_refs(refs, most, whole, b, o, None, keep)
     }
     /// rows_by_refs's, the most popular first (#1483): their refs by the index's popularity, a
     /// batch at a time (more each time), till `limit` are kept and the next is less popular than
@@ -462,19 +529,30 @@ impl Engine {
         let named = |v: &str| ws.address || ws.fits(v);
         let keys: Vec<&str> = match_keys(&ws, any);
         let mut seen = rustc_hash::FxHashSet::default();
-        let rows: Vec<Row> = d.by_named_blocks(&blocks, &keys, &named)?.into_iter().filter(|r| seen.insert((r.rec().t, r.rec().id)) && keep(r) && name_fits(&ws, any, r)).collect();
+        let rows: Vec<Row> = d.by_named_blocks(&blocks, &keys, &named, false)?.into_iter().filter(|r| seen.insert((r.rec().t, r.rec().id)) && keep(r) && name_fits(&ws, any, r)).collect();
         Ok(Some(self.reaching(rows, &place)?))
     }
     /// `select count(*) from pois where name match q` (any: names match), from the lists
     /// (#1331): of features whose words are all of one name tag's, how many; of the others,
     /// those of their blocks with q's words in a name. Else every row's, as matched_rows.
     pub fn matched_count(&self, q: &str, any: bool) -> Res<i64> {
+        // (All there are, then without those a layer replaces, as they were.)
+        self.gone().iter().try_fold(self.matched_count_all(q, any)?, |n, g| Ok(n - g.was.map_or(Ok(0), |w| w.matched_count_all(q, any))?))
+    }
+    fn gone(&self) -> &[crate::latest::Gone] {
+        self.gone.get().map_or(&[], |g| g)
+    }
+    fn matched_count_all(&self, q: &str, any: bool) -> Res<i64> {
         let d = self.data()?;
         let n = self.names()?;
         if n.packs.as_deref() != Some(d.packs.as_str()) || !d.about().0.same(&n.source) {
             return Err("name match: this name index isn't of these packs".into());
         }
+        let late = !self.gone().is_empty();
         let Some((sure, ids, blocks)) = self.words()?.counted(q, any)? else {
+            if late {
+                return Err(EACH.into());
+            }
             return Ok(self.matched_rows(q, any, None, None, None, &|_| true, &|_| Ok(None))?.len() as i64);
         };
         let ws = crate::wordsearch::Query::of(q);
@@ -482,7 +560,7 @@ impl Engine {
         let keys: Vec<&str> = match_keys(&ws, any);
         let ids: rustc_hash::FxHashSet<(u8, i64)> = ids.into_iter().collect();
         let mut seen = rustc_hash::FxHashSet::default();
-        let tested = d.by_named_blocks(&blocks, &keys, &named)?.into_iter().filter(|r| {
+        let tested = d.by_named_blocks(&blocks, &keys, &named, late)?.into_iter().filter(|r| {
             let k = (r.rec().t, r.rec().id);
             ids.contains(&k) && seen.insert(k) && name_fits(&ws, any, r)
         }).count();
@@ -529,7 +607,7 @@ impl Engine {
             while at < nums.len() {
                 let end = at.saturating_add(step).min(nums.len());
                 let blocks = words.blocks_for(&nums[at..end])?;
-                out.extend(d.by_named_blocks(&blocks, &keys, &named)?.into_iter().filter(|r| seen.insert((r.rec().t, r.rec().id)) && fits(r) && name_fits(&ws, any, r)));
+                out.extend(d.by_named_blocks(&blocks, &keys, &named, false)?.into_iter().filter(|r| seen.insert((r.rec().t, r.rec().id)) && fits(r) && name_fits(&ws, any, r)));
                 at = end;
                 if out.len() >= l {
                     break;
@@ -559,13 +637,17 @@ impl Engine {
                 return Ok(rows);
             }
         }
-        Ok(d.by_named_blocks(&blocks, &keys, &named)?.into_iter().filter(|r| seen.insert((r.rec().t, r.rec().id)) && fits(r) && name_fits(&ws, any, r)).collect())
+        Ok(d.by_named_blocks(&blocks, &keys, &named, false)?.into_iter().filter(|r| seen.insert((r.rec().t, r.rec().id)) && fits(r) && name_fits(&ws, any, r)).collect())
     }
 
     /// Every feature of a name (like: of names starting so), its name and id, from the name
     /// index alone (#1331): those whose name is their name tag's (not an alt_name's, a brand's).
-    /// None: as named_rows'.
-    pub fn named_bare(&self, name: &str, like: bool) -> Res<Option<Vec<(Arc<str>, u8, i64)>>> {
+    /// With `points` (#1507), each one's point and popularity too, and of those in `area` (a box
+    /// and maybe a place) if asked: from its row, if it's a node or a way and its row's own
+    /// feature (its point the tiles' own, to the bit: goblin-rs names' label_of is pois'); else (a
+    /// relation, one its row stands for, or a way whose shape may reach a cut's box though its
+    /// point's outside it) read from its block. None: as named_rows', or too many blocks to read.
+    pub fn named_bare(&self, name: &str, like: bool, points: bool, area: Option<(Option<[f64; 4]>, Option<&str>)>) -> Res<Option<Vec<Bare>>> {
         if self.no_names.load(Relaxed) {
             return Ok(None);
         }
@@ -577,24 +659,71 @@ impl Engine {
         if n.packs.as_deref() != Some(d.packs.as_str()) || !d.about().0.same(&n.source) {
             return Ok(None);
         }
-        let Some(found) = crate::named::refs_named(n, name, like, None, usize::MAX)? else { return Ok(None) };
+        // (A join's inner table after a few, of a box or a place: by named_rows' rule, its box
+        // read, kept for every outer row's.)
+        if let Some((bbox, place)) = area {
+            let mut by = self.by_names.lock().unwrap();
+            let k = by.entry((Vec::new(), bbox.map(|b| b.map(f64::to_bits)), place.map(str::to_string))).or_default();
+            *k += 1;
+            if *k > JOIN_FEW {
+                return Ok(None);
+            }
+        }
+        // (Where, if asked: as named_rows' and rows_by_refs' test it.)
+        let within = area.map(|(bbox, place)| self.within(bbox, place)).transpose()?;
+        let near = within.as_ref().map(|(b, _)| {
+            let w = crate::named::STANDS_WITHIN;
+            [b[0] - w, b[1] - w, b[2] + w, b[3] + w]
+        });
+        let had = within.as_ref().map(|(b, _)| d.had_of(Area::round(*b)));
+        let fits = |r: &Row| within.as_ref().is_none_or(|(b, o)| r.in_box(had.as_ref().unwrap(), b) && o.as_ref().is_none_or(|o| o.has([r.x as f64 / 1e7, r.y as f64 / 1e7])));
+        // (A row's point, as Row::in_box tests its feature's: in the box, and its shape in the
+        // cut's, which a point in it is. Some(false): it isn't; None: a way's, outside the cut's
+        // box, its shape not known.)
+        let fits_at = |[x, y]: [i32; 2], t: u8| within.as_ref().map_or(Some(true), |(b, o)| {
+            let (x, y, h) = (x as f64 / 1e7, y as f64 / 1e7, had.as_ref().unwrap());
+            if !(x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3] && o.as_ref().is_none_or(|o| o.has([x, y]))) {
+                return Some(false);
+            }
+            if x >= h[0] && x <= h[2] && y >= h[1] && y <= h[3] { Some(true) } else if t == 0 { Some(false) } else { None }
+        });
+        let Some(mut found) = crate::named::refs_named(n, name, like, near, usize::MAX, false)? else { return Ok(None) };
+        if d.hide.any() {
+            found.retain(|f| !d.hide.has(f.0.0, f.0.1));
+        }
         // (An index that doesn't say whose names are as written: read, as it's written.)
         if found.iter().any(|f| f.1 == crate::named::UNSAID) {
             return Ok(None);
         }
-        // (Those whose name's written otherwise: their blocks read, for it, if they're few.)
+        // (Its row says all of it: a name as written, and with points, a node's or a way's own,
+        // where it says.)
+        let said = |f: &crate::named::Found| f.1 == crate::named::SAME && (!points || f.0.0 < 2 && f.4.is_some_and(|at| fits_at(at, f.0.0).is_some()));
+        // (The rest, whose name's written otherwise, or whose point the row hasn't: their blocks
+        // read, if they're few.)
         const FEW: usize = 256;
-        let other: Vec<crate::named::Ref> = found.iter().filter(|f| f.1 == crate::named::OTHER).map(|f| f.0).collect();
+        let other: Vec<crate::named::Ref> = found.iter().filter(|f| !said(f) && (f.1 == crate::named::OTHER || points && f.1 == crate::named::SAME)).map(|f| f.0).collect();
         let blocks: std::collections::HashSet<(u64, u64)> = other.iter().map(|r| (r.2[0], r.2[1])).collect();
         if blocks.len() > FEW {
             return Ok(None);
         }
         let mut seen = rustc_hash::FxHashSet::default();
-        let mut out: Vec<(Arc<str>, u8, i64)> = found.into_iter().filter(|(r, tag, _, _)| *tag == crate::named::SAME && seen.insert((r.0, r.1))).map(|(r, _, name, _)| (name, r.0, r.1)).collect();
+        let mut out: Vec<Bare> = Vec::new();
+        for (r, tag, name, pop, at) in found {
+            let f = (r, tag, name, pop, at);
+            if said(&f) && (!points || fits_at(at.unwrap_or_default(), r.0) == Some(true)) && seen.insert((r.0, r.1)) {
+                let at = at.unwrap_or_default();
+                out.push(Bare { name: f.2, t: r.0, id: r.1, x: at[0], y: at[1], pop });
+            }
+        }
         if !other.is_empty() {
+            let mut other = other;
+            other.sort_unstable_by_key(|r| (r.2[0], r.1));
             for r in d.by_refs(&other)? {
+                if !fits(&r) {
+                    continue;
+                }
                 if let Some(name) = r.tile.get(r.rec(), "name").filter(|_| seen.insert((r.rec().t, r.rec().id))) {
-                    out.push((Arc::from(name.as_ref()), r.rec().t, r.rec().id));
+                    out.push(Bare { name: Arc::from(name.as_ref()), t: r.rec().t, id: r.rec().id, x: r.x, y: r.y, pop: crate::few::popularity(&r) });
                 }
             }
         }
@@ -603,7 +732,9 @@ impl Engine {
 
     /// The map's data, its index read at the first asking.
     pub fn data(&self) -> Res<&Data> {
-        self.data.get(|| Data::open(self.host.clone()))
+        self.data.get(|| {
+            crate::latest::over(self.gone(), || Data::open(self.host.clone()))
+        })
     }
 
     /// The place a name finds: its OSM id.
@@ -643,6 +774,10 @@ impl Engine {
 
     /// within()'s place: an OSM id's outline, or a name's.
     pub fn outline(&self, place: &str) -> Res<Arc<Place>> {
+        // (A layer has no places: those of what it's over.)
+        if let Some(e) = self.under.get() {
+            return e.outline(place);
+        }
         if place.starts_with('{') {
             let mut given = self.given.lock().unwrap();
             if let Some(p) = given.0.get(place) {
@@ -672,6 +807,11 @@ impl Engine {
         if let Some(o) = self.outlines.lock().unwrap().get(&k) {
             return Ok(o.clone());
         }
+        // (The full build's read and the layer's each ask, at once: the second waits for the first's.)
+        let _one = self.late.get().map(|l| l.outline.lock().unwrap_or_else(|e| e.into_inner()));
+        if let Some(o) = _one.as_ref().and_then(|_| self.outlines.lock().unwrap().get(&k).cloned()) {
+            return Ok(o);
+        }
         let is_id = is_osm(&k);
         let (id, label, named) = if is_id {
             (k.clone(), String::new(), String::new())
@@ -680,12 +820,17 @@ impl Engine {
             (id, format!(" ({label})"), label)
         };
         let own = || if is_id && !id.starts_with('n') { self.own_outline(&id) } else { Ok(None) };
-        let o = match outline::by_id(&*self.host, &id) {
+        // (One that's changed since: its own shape now.)
+        let (said, late) = match self.late.get().filter(|_| !id.starts_with('n')) {
+            Some(l) => crate::latest::both(|| Ok(outline::by_id(&*self.host, &id)), || l.all[1..].iter().rev().find_map(|e| e.own_outline(&id).transpose()).transpose())?,
+            None => (outline::by_id(&*self.host, &id), None),
+        };
+        let o = if late.is_some() { late } else { match said {
             Ok(Some(o)) => Some(o),
             Ok(None) => own()?,
             // (A cut hasn't every place's outline: maybe the feature itself.)
             Err(e) => Some(own()?.ok_or_else(|| format!("within: {e}"))?),
-        }.ok_or_else(|| format!("within: no outline for \"{place}\"{label}{}", if is_id { ": only relations' and ways' ids, and nodes' only if they're places" } else { "" }))?;
+        } }.ok_or_else(|| format!("within: no outline for \"{place}\"{label}{}", if is_id { ": only relations' and ways' ids, and nodes' only if they're places" } else { "" }))?;
         let mut o = Place::new(o).ok_or("within: an outline that isn't an area")?;
         o.label = if is_id { id } else { named };
         let o = Arc::new(o);
@@ -1374,14 +1519,27 @@ pub struct Cursor {
     tested: bool,
     /// Whether it asks nothing of where its rows are (BARE).
     without: bool,
-    /// Or rows of only a name and an id, from the name index (#1331).
-    bare: Option<Vec<(Arc<str>, u8, i64)>>,
+    /// Or rows of only a name and an id (and their points), from the name index (#1331, #1507).
+    bare: Option<Vec<Bare>>,
+    /// Whether its bare rows have their points and popularity (&, #1507).
+    points: bool,
     /// Of a count by the word index's lists (%): its one row's _count.
     counted: Option<i64>,
     /// Of rows by the tag index's counts: the tag they were asked by.
     by: Option<String>,
 }
 impl Cursor {
+    /// What its row has of the order it's read in.
+    pub fn most(&self, e: &Engine, by: By) -> Res<Option<f64>> {
+        // (Of the name index's rows: their popularity, the one order they're in, #1507.)
+        if let Some(b) = &self.bare {
+            return Ok((by == By::Popularity && self.points).then(|| b[self.i].pop as f64));
+        }
+        match &self.few {
+            Some(f) => e.most_of(by, &f.lock().unwrap().rows[self.i].0),
+            None => e.most_of(by, &self.reads[self.read].0[self.i]),
+        }
+    }
     /// The count it's at, if its rows are counted.
     fn group(&self) -> Option<&Group> {
         self.groups.as_ref().or(self.scan.as_ref().map(|s| &s.0.groups))?.last()
@@ -1410,7 +1568,7 @@ impl Cursor {
 }
 
 #[derive(Clone, Copy)]
-struct Pois;
+pub struct Pois;
 impl crate::vtab::Table for Pois {
     type Cursor = Cursor;
     fn name(self) -> &'static CStr {
@@ -1557,266 +1715,22 @@ impl crate::vtab::Table for Pois {
             // (And a count's _count: one each.)
             if ii.colUsed & !((1 << 0) | (1 << OSM) | (1 << COUNT)) == 0 {
                 plan.push('#');
+                return plan;
             }
+        }
+        // (Those and its point (lon, lat, geom: within()'s too) and popularity, of a box or a place
+        // or nowhere: from the name index's rows too, &, but those it can't say, #1507.)
+        const POINTED: u64 = 1 << 0 | 1 << OSM | 1 << COUNT | 1 << LON | 1 << LAT | 1 << GEOM | 1 << POPULARITY;
+        if named && ii.colUsed & !POINTED == 0 && !plan.contains(['s', 'c', 'i', 'a', 'A', 'b', 'B', 'e', 'E', 'q', 't', 'T', 'h', 'M', 'W', 'D']) {
+            plan.push('&');
         }
         plan
     }
 
     unsafe fn filter(self, e: &'static Engine, c: &mut Cursor, order: c_int, plan: &[u8], args: &[Value]) -> Res<()> {
-        let (without, alike, counted) = (order & BARE != 0, order & ALIKE != 0, order & COUNTED != 0);
-        let order = order & !(BARE | ALIKE | COUNTED);
-        *c = Cursor { without, keys: e.keys.lock().unwrap().clone(), tested: order & TESTED != 0, ..Cursor::default() };
-        let (mut asked, mut place, mut reach, mut id, mut name) = (Tagged::default(), None, None, None, None);
-        let (mut near, mut shares) = (None, None);
-        let mut dates = Dates::default();
-        let (mut b, mut limit, mut has_name, mut all) = (Bounds::default(), None, false, false);
-        let (mut matching, mut all_names): (Option<String>, bool) = (None, false);
-        let mut like = None;
-        let mut names_in: Option<Vec<String>> = None;
-        // (#, its last: no value of its own.)
-        let bare = plan.last() == Some(&b'#');
-        let counting = plan.last() == Some(&b'%');
-        let plan = if bare || counting { &plan[..plan.len() - 1] } else { plan };
-        for (l, &v) in plan.iter().zip(args) {
-            // (= NULL: no rows.)
-            if ffi::sqlite3_value_type(v) == ffi::SQLITE_NULL && !b"TOIlkNL".contains(l) {
-                return Ok(());
-            }
-            match l {
-                b'l' => limit = usize::try_from(ffi::sqlite3_value_int64(v)).ok(),
-                b'k' => {}
-                b'N' => has_name = true,
-                b'M' => matching = text(v),
-                b'W' => { matching = text(v); all_names = true }
-                b'D' => { matching = text(v).map(|t| format!("{}{t}", crate::words::ADDRESS)); all_names = true }
-                b'L' => { has_name = true; like = Some(v).filter(|&v| ffi::sqlite3_value_type(v) == ffi::SQLITE_TEXT).and_then(|v| text(v)) }
-                // (Not text: SQLite's to compare.)
-                b'e' | b'E' | b'q' => if let Some(s) = Some(v).filter(|&v| ffi::sqlite3_value_type(v) == ffi::SQLITE_TEXT).and_then(|v| text(v)) {
-                    if *l != b'E' { dates.from(s.clone()) }
-                    if *l != b'e' { dates.to(s) }
-                },
-                b'w' => { place = text(v); c.place = place.clone() }
-                b's' => shares = text(v),
-                b'c' => near = Some(text(v).unwrap_or_default()),
-                b'i' => { reach = text(v); c.reach = reach.clone() }
-                b'o' => id = text(v).map(|v| vec![v]),
-                b'O' => id = Some(each_in(v)),
-                b'n' => name = Some(v).filter(|&v| ffi::sqlite3_value_type(v) == ffi::SQLITE_TEXT).and_then(|v| text(v)).filter(|n| !n.is_empty()),
-                b'I' => names_in = Some(each_in(v)),
-                b't' | b'h' | b'T' => asked.and(*l, v),
-                _ => b.and(*l, v),
-            }
-        }
-        if let Some(with) = shares {
-            let each = asked.each();
-            e.asks("pois", key_of(&each), b.0.is_some(), place.as_deref(), reach.as_deref());
-            let (tags, by): (Vec<_>, Vec<_>) = each.into_iter().unzip();
-            let (area, o) = e.within(b.0, place.as_deref())?;
-            let (near, to) = (near.map(|p| e.outline(&p)).transpose()?, reach.map(|p| e.reached(&p)).transpose()?);
-            for (mut rows, by) in e.sharing_with(&with, &tags)?.into_iter().zip(by) {
-                rows.retain(|r| {
-                    let p = [r.x as f64 / 1e7, r.y as f64 / 1e7];
-                    p[0] >= area[0] && p[0] <= area[2] && p[1] >= area[1] && p[1] <= area[3] && [&o, &near].into_iter().flatten().all(|o| o.has(p))
-                });
-                if let Some(to) = &to {
-                    rows = e.reaching(rows, to)?;
-                }
-                c.reads.push((Arc::new(rows), by));
-            }
-            c.settle();
-            return Ok(());
-        }
-        if let Some(ids) = id.as_ref().filter(|_| place.is_none() && reach.is_none() && b.0.is_none()) {
-            e.asks("pois", if ids.len() == 1 { "by its id".into() } else { "by their ids".into() }, false, None, None);
-            let rows = e.by_ids(ids)?;
-            if e.sharing() {
-                e.gave(&Arc::new(Found::new(rows.clone())));
-            }
-            for (tags, by) in asked.each() {
-                let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
-                c.reads.push((Arc::new(rows.iter().filter(|r| has(r)).cloned().collect()), by));
-            }
-            c.settle();
-            return Ok(());
-        }
-        // (name match, by the name index's words, #1331: experimental.)
-        // (Not with what it doesn't test: intersects, another table's place, an id.)
-        // (A start of too many words, name match 'air*': read by what else is asked, as if it
-        // weren't there, and SQLite tests it of each. So all of them, whatever the limit.)
-        if let Some(q) = matching.as_deref().map(crate::wordsearch::Query::of) {
-            if q.ws.is_empty() && q.prefix.is_some() && e.words()?.too_short(&q)? {
-                if counting && e.host.local() {
-                    return Err(EACH.into());
-                }
-                if asked.none() && place.is_none() && reach.is_none() && b.0.is_none() && near.is_none() && id.is_none() && !dates.any() && !e.host.local() {
-                    return Err(crate::wordsearch::too_short(q.prefix.as_deref().unwrap_or("")));
-                }
-                (matching, limit) = (None, None);
-                has_name |= !all_names;
-            }
-        }
-        if matching.is_some() {
-            c.asked = Asked::new(&asked.clone().each(), b.0.is_some() || place.is_some() || reach.is_some());
-            c.asked.matched = true;
-        }
-        if let (true, Some(q)) = (counting, matching.as_deref()) {
-            let n = e.matched_count(q, all_names).map_err(|err| c.advise(e, err))?;
-            e.asks("pois", "a count, by the name index's words".to_string(), false, None, None);
-            c.bare = Some(vec![("".into(), 0, 0)]);
-            c.counted = Some(n);
-            c.i = 0;
-            return Ok(());
-        }
-        // (With intersects: by the words if their features' blocks are less to read than what
-        // reaches the place, each one's shape then tested as intersects' read tests it.)
-        let reaching = reach.as_deref().filter(|_| place.is_none() && b.0.is_none() && limit.is_none());
-        let words_reach = match (matching.as_deref(), reaching) {
-            (Some(q), Some(to)) if near.is_none() && id.is_none() => {
-                let each = asked.clone().each();
-                let tags: Vec<Tag> = each.iter().flat_map(|e| e.0.iter().cloned()).collect();
-                let keep = |r: &Row| each.iter().any(|(tags, _)| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v))));
-                e.matched_reaching(q, all_names, to, &tags, &keep).map_err(|err| c.advise(e, err))?
-            }
-            _ => None,
-        };
-        if let (Some(rows), Some(to)) = (words_reach, reaching) {
-            let each = asked.clone().each();
-            e.asks("pois", format!("{} by the name index's words", key_of(&each)), false, None, Some(to));
-            for (tags, by) in each {
-                let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
-                c.reads.push((Arc::new(rows.iter().filter(|r| has(r)).cloned().collect()), by));
-            }
-            c.settle();
-            return Ok(());
-        }
-        if let Some(q) = matching.as_deref().filter(|_| reach.is_none() && near.is_none() && id.is_none()) {
-            let each = asked.clone().each();
-            let keep = |r: &Row| each.iter().any(|(tags, _)| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v))));
-            // (By the tags instead, if the copy's blocks of them are less than the words' and a
-            // good deal: SQLite tests the match of each, #1404.)
-            const WORTH: u64 = 1 << 20;
-            let by_tagged = std::cell::Cell::new(false);
-            // (What the tags' read was found to be, if it was more than asked: not walked to again
-            // for less.)
-            let tags_cost = std::cell::Cell::new(0u64);
-            let by_tags = |most: u64| -> Res<Option<Vec<Row>>> {
-                if most <= WORTH || asked.none() || dates.any() || most < tags_cost.get() {
-                    return Ok(None);
-                }
-                let (bb, o) = e.within(b.0, place.as_deref())?;
-                let area = Area { bbox: Area::round(bb), outline: o.clone(), ring: false, bare: false };
-                let lists: Vec<&[Tag]> = each.iter().map(|(t, _)| &t[..]).collect();
-                let found = e.data()?.by_kind_up_to(&lists, &area, &bb, &None, most, &tags_cost)?;
-                if found.iter().any(Option::is_none) {
-                    return Ok(None);
-                }
-                let mut seen = rustc_hash::FxHashSet::default();
-                let pt = |r: &Row| [r.x as f64 / 1e7, r.y as f64 / 1e7];
-                by_tagged.set(true);
-                Ok(Some(found.into_iter().flatten().flatten().filter(|r| seen.insert((r.rec().t, r.rec().id)) && o.as_ref().is_none_or(|o| o.has(pt(r))) && keep(r)).collect()))
-            };
-            let rows = e.matched_rows(q, all_names, b.0, place.as_deref(), limit, &keep, &by_tags).map_err(|err| c.advise(e, err))?;
-            let how = if by_tagged.get() { "by the tags, not the name index's words: less" } else { "by the name index's words" };
-            e.asks("pois", format!("{} {how}", key_of(&each)), b.0.is_some(), place.as_deref(), None);
-            if e.sharing() {
-                e.gave(&Arc::new(Found::new(rows.clone())));
-            }
-            for (tags, by) in each {
-                let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
-                c.reads.push((Arc::new(rows.iter().filter(|r| has(r)).cloned().collect()), by));
-            }
-            c.settle();
-            return Ok(());
-        }
-        // (By a name, where the name index says its features are, #1331: if it can say all of
-        // them, and that's less to read than the place's. Not in an order of SQLite's to keep.)
-        // (Of an in, each of its names: all by the index, or none.)
-        let by_name: Option<Vec<(String, bool)>> = match &names_in {
-            Some(ns) => Some(ns.iter().filter(|n| !n.is_empty()).map(|n| (n.clone(), false)).collect()),
-            None => name.clone().map(|n| vec![(n, false)]).or(like.clone().map(|l| vec![(l, true)])),
-        };
-        // (Or by popularity, of one name: the index says each one's, #1483.)
-        let popular = order & !TESTED == 1 && by_name.as_ref().is_some_and(|ns| ns.len() == 1) && asked.clone().each().len() == 1;
-        if let Some(ns) = by_name.filter(|_| id.is_none() && reach.is_none() && near.is_none() && (order & !TESTED == 0 || popular)) {
-            // (Its name and osm only, and of every one: the index's rows say them.)
-            if bare && !popular && asked.none() && b.0.is_none() && place.is_none() {
-                let mut all: Option<Vec<(Arc<str>, u8, i64)>> = Some(Vec::new());
-                for (n, is_like) in &ns {
-                    match e.named_bare(n, *is_like).map_err(|err| c.advise(e, err))? {
-                        Some(rows) => all.as_mut().unwrap().extend(rows),
-                        None => { all = None; break }
-                    }
-                }
-                if let Some(mut rows) = all {
-                    let mut seen = rustc_hash::FxHashSet::default();
-                    rows.retain(|r| seen.insert((r.1, r.2)));
-                    e.asks("pois", "name and osm, by the name index alone".to_string(), false, None, None);
-                    c.bare = Some(rows);
-                    c.i = 0;
-                    return Ok(());
-                }
-            }
-            let each = asked.clone().each();
-            // (What's over the budget here is the name's features, not all there is.)
-            c.asked = Asked::new(&each, b.0.is_some() || place.is_some());
-            c.asked.named = true;
-            let tags: Vec<Tag> = each.iter().flat_map(|e| e.0.iter().cloned()).collect();
-            let keep = |r: &Row| each.iter().any(|(tags, _)| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v))));
-            let mut all: Option<Vec<Row>> = Some(Vec::new());
-            for (n, is_like) in &ns {
-                // (A limit's of them all, not each one's: SQLite stops when it's met.)
-                let lim = limit.filter(|_| ns.len() == 1);
-                match e.named_rows(n, *is_like, b.0, place.as_deref(), &tags, lim, popular, &keep).map_err(|err| c.advise(e, err))? {
-                    Some(rows) => all.as_mut().unwrap().extend(rows),
-                    None => { all = None; break }
-                }
-            }
-            if let Some(mut rows) = all {
-                let mut seen = rustc_hash::FxHashSet::default();
-                rows.retain(|r| seen.insert((r.rec().t, r.rec().id)));
-                e.asks("pois", format!("{} by the name index", key_of(&each)), b.0.is_some(), place.as_deref(), None);
-                // (Kept for shared_node_count, as a box's are: not each looked up again by its id, #1487.)
-                if e.sharing() {
-                    e.gave(&Arc::new(Found::new(rows.clone())));
-                }
-                for (tags, by) in each {
-                    let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
-                    c.reads.push((Arc::new(rows.iter().filter(|r| has(r)).cloned().collect()), by));
-                }
-                c.settle();
-                return Ok(());
-            }
-        }
-        // (What values a tag has, anywhere, and how many features have each: the tag index says, #1477.)
-        let counts = e.counts.load(Relaxed);
-        let more = id.is_some() || name.is_some() || has_name || like.is_some() || names_in.is_some() || matching.is_some() || near.is_some() || dates.any() || place.is_some() || reach.is_some() || b.0.is_some();
-        if alike && !more && order == 0 && c.keys.len() < 2 && !e.sharing() && (counts || e.alike.load(Relaxed)) {
-            let each = asked.clone().each();
-            if let [(tags, by)] = &each[..] {
-                if tags.len() < 2 && (counts || !tags.is_empty() || !c.keys.is_empty()) {
-                    c.asked = Asked::new(&each, false);
-                    let found = e.data()?.counted(tags.first(), c.keys.first().map(|k| &**k), counts && !counted).map_err(|err| c.advise(e, err))?;
-                    if let Some(found) = found.filter(|f| counts || f.iter().map(|v| v.1).sum::<u64>() <= ALIKE_MOST) {
-                        e.asks("pois", format!("{} by the tag index's counts", key_of(&each)), false, None, None);
-                        // (The last first.)
-                        c.groups = Some(found.into_iter().rev().map(|(v, n)| (c.keys.iter().map(|_| v.clone()).collect(), n)).collect());
-                        (c.counts, c.by) = (counts, by.clone());
-                        return Ok(());
-                    }
-                }
-            }
-        }
-        if asked.none() && place.is_none() && reach.is_none() && b.0.is_none() {
-            // (All there is: the read budget says if that's too much.)
-            (b.0, all) = (Some([-180.0, -90.0, 180.0, 90.0]), true);
-        }
-        let each = asked.each();
-        e.asks("pois", key_of(&each), !all && b.0.is_some(), place.as_deref(), reach.as_deref());
-        c.asked = Asked::new(&each, !all && (b.0.is_some() || place.is_some() || reach.is_some()));
-        c.limit = limit;
-        let by = [None, Some(By::Popularity), Some(By::Area), Some(By::Length)][(order & !TESTED & !NEWEST) as usize].or((order & NEWEST != 0).then_some(By::Edited));
-        read(e, c, each, by, limit, b.0, (place, reach), (id, name, has_name), near, dates).map_err(|err| c.advise(e, err))
+        seek(e, c, order, sought(plan, args))
     }
+
     fn next(self, e: &'static Engine, c: &mut Cursor) -> Res<()> {
         if c.bare.is_some() {
             c.i += 1;
@@ -1857,7 +1771,7 @@ impl crate::vtab::Table for Pois {
     }
     fn rowid(self, c: &Cursor) -> i64 {
         if let Some(b) = &c.bare {
-            return b[c.i].2 * 4 + b[c.i].1 as i64;
+            return b[c.i].id * 4 + b[c.i].t as i64;
         }
         if let Some((s, _)) = c.scan.as_deref() {
             return s.id().id * 4 + s.id().t as i64;
@@ -1873,11 +1787,15 @@ impl crate::vtab::Table for Pois {
     }
     unsafe fn column(self, e: &'static Engine, c: &mut Cursor, ctx: Ctx, col: c_int) -> Res<()> {
         if let Some(b) = &c.bare {
-            let (name, t, id) = &b[c.i];
+            let r = &b[c.i];
             match col {
-                0 => result_text(ctx, name),
-                OSM => result_text(ctx, &format!("{}{id}", LETTER[*t as usize])),
+                0 => result_text(ctx, &r.name),
+                OSM => result_text(ctx, &format!("{}{}", LETTER[r.t as usize], r.id)),
                 COUNT => ffi::sqlite3_result_int64(ctx, c.counted.unwrap_or(1)),
+                LON if c.points => ffi::sqlite3_result_double(ctx, r.x as f64 / 1e7),
+                LAT if c.points => ffi::sqlite3_result_double(ctx, r.y as f64 / 1e7),
+                GEOM if c.points => result_text(ctx, &point_json(r.x, r.y)),
+                POPULARITY if c.points => ffi::sqlite3_result_int64(ctx, r.pop),
                 _ => ffi::sqlite3_result_null(ctx),
             }
             return Ok(());
@@ -1955,6 +1873,337 @@ impl crate::vtab::Table for Pois {
     }
 }
 
+/// What a plan's arguments ask for: SQLite's values, read (on its own thread alone).
+#[derive(Clone)]
+pub struct Sought {
+    asked: Tagged,
+    place: Option<String>,
+    reach: Option<String>,
+    id: Option<Vec<String>>,
+    name: Option<String>,
+    near: Option<String>,
+    shares: Option<String>,
+    dates: Dates,
+    b: Bounds,
+    limit: Option<usize>,
+    has_name: bool,
+    matching: Option<String>,
+    all_names: bool,
+    like: Option<String>,
+    names_in: Option<Vec<String>>,
+    bare: bool,
+    /// With its points (&, #1507).
+    points: bool,
+    counting: bool,
+}
+/// None: no row can be (= NULL).
+/// # Safety
+/// The arguments are the plan's.
+pub unsafe fn sought(plan: &[u8], args: &[Value]) -> Option<Sought> {
+    let (mut asked, mut place, mut reach, mut id, mut name) = (Tagged::default(), None, None, None, None);
+    let (mut near, mut shares) = (None, None);
+    let mut dates = Dates::default();
+    let (mut b, mut limit, mut has_name) = (Bounds::default(), None, false);
+    let (mut matching, mut all_names): (Option<String>, bool) = (None, false);
+    let mut like = None;
+    let mut names_in: Option<Vec<String>> = None;
+    // (#, its last: no value of its own.)
+    let points = plan.last() == Some(&b'&');
+    let bare = points || plan.last() == Some(&b'#');
+    let counting = plan.last() == Some(&b'%');
+    let plan = if bare || counting { &plan[..plan.len() - 1] } else { plan };
+    for (l, &v) in plan.iter().zip(args) {
+        // (= NULL: no rows.)
+        if ffi::sqlite3_value_type(v) == ffi::SQLITE_NULL && !b"TOIlkNL".contains(l) {
+            return None;
+        }
+        match l {
+            b'l' => limit = usize::try_from(ffi::sqlite3_value_int64(v)).ok(),
+            b'k' => {}
+            b'N' => has_name = true,
+            b'M' => matching = text(v),
+            b'W' => { matching = text(v); all_names = true }
+            b'D' => { matching = text(v).map(|t| format!("{}{t}", crate::words::ADDRESS)); all_names = true }
+            b'L' => { has_name = true; like = Some(v).filter(|&v| ffi::sqlite3_value_type(v) == ffi::SQLITE_TEXT).and_then(|v| text(v)) }
+            // (Not text: SQLite's to compare.)
+            b'e' | b'E' | b'q' => if let Some(s) = Some(v).filter(|&v| ffi::sqlite3_value_type(v) == ffi::SQLITE_TEXT).and_then(|v| text(v)) {
+                if *l != b'E' { dates.from(s.clone()) }
+                if *l != b'e' { dates.to(s) }
+            },
+            b'w' => { place = text(v) }
+            b's' => shares = text(v),
+            b'c' => near = Some(text(v).unwrap_or_default()),
+            b'i' => { reach = text(v) }
+            b'o' => id = text(v).map(|v| vec![v]),
+            b'O' => id = Some(each_in(v)),
+            b'n' => name = Some(v).filter(|&v| ffi::sqlite3_value_type(v) == ffi::SQLITE_TEXT).and_then(|v| text(v)).filter(|n| !n.is_empty()),
+            b'I' => names_in = Some(each_in(v)),
+            b't' | b'h' | b'T' => asked.and(*l, v),
+            _ => b.and(*l, v),
+        }
+    }
+    Some(Sought { asked, place, reach, id, name, near, shares, dates, b, limit, has_name, matching, all_names, like, names_in, bare, points, counting })
+}
+/// The rows of pois sought, in the cursor. (With nothing of SQLite's: on any thread.)
+pub fn seek(e: &'static Engine, c: &mut Cursor, order: c_int, sought: Option<Sought>) -> Res<()> {
+    let (without, alike, counted) = (order & BARE != 0, order & ALIKE != 0, order & COUNTED != 0);
+    let order = order & !(BARE | ALIKE | COUNTED);
+    *c = Cursor { without, keys: e.keys.lock().unwrap().clone(), tested: order & TESTED != 0, ..Cursor::default() };
+    let Some(Sought { asked, place, reach, id, name, near, shares, dates, mut b, mut limit, mut has_name, mut matching, all_names, like, names_in, bare, points, counting }) = sought else { return Ok(()) };
+    (c.place, c.reach) = (place.clone(), reach.clone());
+    let mut all = false;
+    if let Some(with) = shares {
+        let each = asked.each();
+        e.asks("pois", key_of(&each), b.0.is_some(), place.as_deref(), reach.as_deref());
+        let (tags, by): (Vec<_>, Vec<_>) = each.into_iter().unzip();
+        let (area, o) = e.within(b.0, place.as_deref())?;
+        let (near, to) = (near.map(|p| e.outline(&p)).transpose()?, reach.map(|p| e.reached(&p)).transpose()?);
+        for (mut rows, by) in e.sharing_with(&with, &tags)?.into_iter().zip(by) {
+            rows.retain(|r| {
+                let p = [r.x as f64 / 1e7, r.y as f64 / 1e7];
+                p[0] >= area[0] && p[0] <= area[2] && p[1] >= area[1] && p[1] <= area[3] && [&o, &near].into_iter().flatten().all(|o| o.has(p))
+            });
+            if let Some(to) = &to {
+                rows = e.reaching(rows, to)?;
+            }
+            c.reads.push((Arc::new(rows), by));
+        }
+        c.settle();
+        return Ok(());
+    }
+    if let Some(ids) = id.as_ref().filter(|_| place.is_none() && reach.is_none() && b.0.is_none()) {
+        e.asks("pois", if ids.len() == 1 { "by its id".into() } else { "by their ids".into() }, false, None, None);
+        let rows = e.by_ids(ids)?;
+        if e.sharing() {
+            e.gave(&Arc::new(Found::new(rows.clone())));
+        }
+        for (tags, by) in asked.each() {
+            let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
+            c.reads.push((Arc::new(rows.iter().filter(|r| has(r)).cloned().collect()), by));
+        }
+        c.settle();
+        return Ok(());
+    }
+    // (name match, by the name index's words, #1331: experimental.)
+    // (Not with what it doesn't test: intersects, another table's place, an id.)
+    // (A start of too many words, name match 'air*': read by what else is asked, as if it
+    // weren't there, and SQLite tests it of each. So all of them, whatever the limit.)
+    // (A layer without a name index: read by what else is asked, and SQLite tests each.)
+    if matching.is_some() && e.under.get().is_some() && e.names().is_err() {
+        if counting {
+            return Err(EACH.into());
+        }
+        (matching, limit) = (None, None);
+        has_name |= !all_names;
+    }
+    if let Some(q) = matching.as_deref().map(crate::wordsearch::Query::of) {
+        if q.ws.is_empty() && q.prefix.is_some() && e.words()?.too_short(&q)? {
+            if counting && e.host.local() {
+                return Err(EACH.into());
+            }
+            if asked.none() && place.is_none() && reach.is_none() && b.0.is_none() && near.is_none() && id.is_none() && !dates.any() && !e.host.local() {
+                return Err(crate::wordsearch::too_short(q.prefix.as_deref().unwrap_or("")));
+            }
+            (matching, limit) = (None, None);
+            has_name |= !all_names;
+        }
+    }
+    if matching.is_some() {
+        c.asked = Asked::new(&asked.clone().each(), b.0.is_some() || place.is_some() || reach.is_some());
+        c.asked.matched = true;
+    }
+    if let (true, Some(q)) = (counting, matching.as_deref()) {
+        let n = e.matched_count(q, all_names).map_err(|err| c.advise(e, err))?;
+        e.asks("pois", "a count, by the name index's words".to_string(), false, None, None);
+        c.bare = Some(vec![Bare { name: "".into(), t: 0, id: 0, x: 0, y: 0, pop: 0 }]);
+        c.counted = Some(n);
+        c.i = 0;
+        return Ok(());
+    }
+    // (With intersects: by the words if their features' blocks are less to read than what
+    // reaches the place, each one's shape then tested as intersects' read tests it.)
+    let reaching = reach.as_deref().filter(|_| place.is_none() && b.0.is_none() && limit.is_none());
+    let words_reach = match (matching.as_deref(), reaching) {
+        (Some(q), Some(to)) if near.is_none() && id.is_none() => {
+            let each = asked.clone().each();
+            let tags: Vec<Tag> = each.iter().flat_map(|e| e.0.iter().cloned()).collect();
+            let keep = |r: &Row| each.iter().any(|(tags, _)| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v))));
+            e.matched_reaching(q, all_names, to, &tags, &keep).map_err(|err| c.advise(e, err))?
+        }
+        _ => None,
+    };
+    if let (Some(rows), Some(to)) = (words_reach, reaching) {
+        let each = asked.clone().each();
+        e.asks("pois", format!("{} by the name index's words", key_of(&each)), false, None, Some(to));
+        for (tags, by) in each {
+            let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
+            c.reads.push((Arc::new(rows.iter().filter(|r| has(r)).cloned().collect()), by));
+        }
+        c.settle();
+        return Ok(());
+    }
+    if let Some(q) = matching.as_deref().filter(|_| reach.is_none() && near.is_none() && id.is_none()) {
+        let each = asked.clone().each();
+        let keep = |r: &Row| each.iter().any(|(tags, _)| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v))));
+        // (By the tags instead, if the copy's blocks of them are less than the words' and a
+        // good deal: SQLite tests the match of each, #1404.)
+        const WORTH: u64 = 1 << 20;
+        let by_tagged = std::cell::Cell::new(false);
+        // (What the tags' read was found to be, if it was more than asked: not walked to again
+        // for less.)
+        let tags_cost = std::cell::Cell::new(0u64);
+        let by_tags = |most: u64| -> Res<Option<Vec<Row>>> {
+            if most <= WORTH || asked.none() || dates.any() || most < tags_cost.get() {
+                return Ok(None);
+            }
+            let (bb, o) = e.within(b.0, place.as_deref())?;
+            let area = Area { bbox: Area::round(bb), outline: o.clone(), ring: false, bare: false };
+            let lists: Vec<&[Tag]> = each.iter().map(|(t, _)| &t[..]).collect();
+            let found = e.data()?.by_kind_up_to(&lists, &area, &bb, &None, most, &tags_cost)?;
+            if found.iter().any(Option::is_none) {
+                return Ok(None);
+            }
+            let mut seen = rustc_hash::FxHashSet::default();
+            let pt = |r: &Row| [r.x as f64 / 1e7, r.y as f64 / 1e7];
+            by_tagged.set(true);
+            Ok(Some(found.into_iter().flatten().flatten().filter(|r| seen.insert((r.rec().t, r.rec().id)) && o.as_ref().is_none_or(|o| o.has(pt(r))) && keep(r)).collect()))
+        };
+        // (By a name asked for as well, if it's less: straight away if it's little, before the
+        // words' lists are read; else as the words' blocks are priced. 'toronto' is in 200,000
+        // addresses, and five features are named 'CN Tower'.)
+        let names: Vec<(String, bool)> = match &names_in {
+            Some(ns) => ns.iter().filter(|n| !n.is_empty()).map(|n| (n.clone(), false)).collect(),
+            None => name.clone().map(|n| (n, false)).or(like.clone().map(|l| (l, true))).into_iter().collect(),
+        };
+        let ws = crate::wordsearch::Query::of(q);
+        let matches = |r: &Row| keep(r) && name_fits(&ws, all_names, r);
+        let by_name = |most: u64, few: bool| if names.is_empty() { Ok(None) } else { e.named_for_match(&names, b.0, place.as_deref(), most, few, &matches) };
+        let by_named = std::cell::Cell::new(false);
+        let less = |most: u64| -> Res<Option<Vec<Row>>> {
+            // (A common name's list is itself a few MB: only for words with far more to read.)
+            if most > 8 * WORTH {
+                if let Some(rows) = by_name(most, false)? {
+                    by_named.set(true);
+                    return Ok(Some(rows));
+                }
+            }
+            by_tags(most)
+        };
+        let rows = match by_name(WORTH, true).map_err(|err| c.advise(e, err))? {
+            Some(rows) => { by_named.set(true); rows }
+            None => e.matched_rows(q, all_names, b.0, place.as_deref(), limit, &keep, &less).map_err(|err| c.advise(e, err))?,
+        };
+        let how = if by_named.get() { "by its name, not the name index's words: less" } else if by_tagged.get() { "by the tags, not the name index's words: less" } else { "by the name index's words" };
+        e.asks("pois", format!("{} {how}", key_of(&each)), b.0.is_some(), place.as_deref(), None);
+        if e.sharing() {
+            e.gave(&Arc::new(Found::new(rows.clone())));
+        }
+        for (tags, by) in each {
+            let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
+            c.reads.push((Arc::new(rows.iter().filter(|r| has(r)).cloned().collect()), by));
+        }
+        c.settle();
+        return Ok(());
+    }
+    // (By a name, where the name index says its features are, #1331: if it can say all of
+    // them, and that's less to read than the place's. Not in an order of SQLite's to keep.)
+    // (Of an in, each of its names: all by the index, or none.)
+    let by_name: Option<Vec<(String, bool)>> = match &names_in {
+        Some(ns) => Some(ns.iter().filter(|n| !n.is_empty()).map(|n| (n.clone(), false)).collect()),
+        None => name.clone().map(|n| vec![(n, false)]).or(like.clone().map(|l| vec![(l, true)])),
+    };
+    // (Or by popularity, of one name: the index says each one's, #1483.)
+    let popular = order & !TESTED == 1 && by_name.as_ref().is_some_and(|ns| ns.len() == 1) && asked.clone().each().len() == 1;
+    if let Some(ns) = by_name.filter(|_| id.is_none() && reach.is_none() && near.is_none() && (order & !TESTED == 0 || popular)) {
+        // (Its name and osm only, and of every one: the index's rows say them.)
+        // (And with points, #1507: of a box or a place, by the popularity they say too.)
+        if bare && (points || !popular && b.0.is_none() && place.is_none()) && asked.none() && !dates.any() {
+            let area = (b.0.is_some() || place.is_some()).then_some((b.0, place.as_deref()));
+            let mut all: Option<Vec<Bare>> = Some(Vec::new());
+            for (n, is_like) in &ns {
+                match e.named_bare(n, *is_like, points, area).map_err(|err| c.advise(e, err))? {
+                    Some(rows) => all.as_mut().unwrap().extend(rows),
+                    None => { all = None; break }
+                }
+            }
+            if let Some(mut rows) = all {
+                let mut seen = rustc_hash::FxHashSet::default();
+                rows.retain(|r| seen.insert((r.t, r.id)));
+                if popular {
+                    rows.sort_by_key(|r| std::cmp::Reverse(r.pop));
+                }
+                e.asks("pois", if points { "name, osm, lon, lat and popularity, by the name index alone" } else { "name and osm, by the name index alone" }.to_string(), area.is_some_and(|a| a.0.is_some()), place.as_deref(), None);
+                c.bare = Some(rows);
+                c.points = points;
+                c.i = 0;
+                return Ok(());
+            }
+        }
+        let each = asked.clone().each();
+        // (What's over the budget here is the name's features, not all there is.)
+        c.asked = Asked::new(&each, b.0.is_some() || place.is_some());
+        c.asked.named = true;
+        let tags: Vec<Tag> = each.iter().flat_map(|e| e.0.iter().cloned()).collect();
+        let keep = |r: &Row| each.iter().any(|(tags, _)| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v))));
+        let mut all: Option<Vec<Row>> = Some(Vec::new());
+        for (n, is_like) in &ns {
+            // (A limit's of them all, not each one's: SQLite stops when it's met.)
+            let lim = limit.filter(|_| ns.len() == 1);
+            match e.named_rows(n, *is_like, b.0, place.as_deref(), &tags, lim, popular, &keep).map_err(|err| c.advise(e, err))? {
+                Some(rows) => all.as_mut().unwrap().extend(rows),
+                None => { all = None; break }
+            }
+        }
+        if let Some(mut rows) = all {
+            let mut seen = rustc_hash::FxHashSet::default();
+            rows.retain(|r| seen.insert((r.rec().t, r.rec().id)));
+            e.asks("pois", format!("{} by the name index", key_of(&each)), b.0.is_some(), place.as_deref(), None);
+            // (Kept for shared_node_count, as a box's are: not each looked up again by its id, #1487.)
+            if e.sharing() {
+                e.gave(&Arc::new(Found::new(rows.clone())));
+            }
+            for (tags, by) in each {
+                let has = |r: &Row| tags.iter().all(|t| r.tile.get(r.rec(), &t.key).is_some_and(|v| t.fits(&v)));
+                c.reads.push((Arc::new(rows.iter().filter(|r| has(r)).cloned().collect()), by));
+            }
+            c.settle();
+            return Ok(());
+        }
+    }
+    // (What values a tag has, anywhere, and how many features have each: the tag index says, #1477.)
+    let counts = e.counts.load(Relaxed);
+    let more = id.is_some() || name.is_some() || has_name || like.is_some() || names_in.is_some() || matching.is_some() || near.is_some() || dates.any() || place.is_some() || reach.is_some() || b.0.is_some();
+    if alike && !more && order == 0 && c.keys.len() < 2 && !e.sharing() && (counts || e.alike.load(Relaxed)) {
+        let each = asked.clone().each();
+        if let [(tags, by)] = &each[..] {
+            if tags.len() < 2 && (counts || !tags.is_empty() || !c.keys.is_empty()) {
+                c.asked = Asked::new(&each, false);
+                let found = e.data()?.counted(tags.first(), c.keys.first().map(|k| &**k), counts && !counted).map_err(|err| c.advise(e, err))?;
+                if let Some(found) = found.filter(|f| counts || f.iter().map(|v| v.1).sum::<u64>() <= ALIKE_MOST) {
+                    e.asks("pois", format!("{} by the tag index's counts", key_of(&each)), false, None, None);
+                    // (The last first.)
+                    c.groups = Some(found.into_iter().rev().map(|(v, n)| (c.keys.iter().map(|_| v.clone()).collect(), n)).collect());
+                    (c.counts, c.by) = (counts, by.clone());
+                    return Ok(());
+                }
+            }
+        }
+    }
+    if asked.none() && place.is_none() && reach.is_none() && b.0.is_none() {
+        // (All there is: the read budget says if that's too much.)
+        (b.0, all) = (Some([-180.0, -90.0, 180.0, 90.0]), true);
+    }
+    let each = asked.each();
+    e.asks("pois", key_of(&each), !all && b.0.is_some(), place.as_deref(), reach.as_deref());
+    c.asked = Asked::new(&each, !all && (b.0.is_some() || place.is_some() || reach.is_some())).of(&each, place.as_deref(), reach.as_deref());
+    c.limit = limit;
+    let by = order_of(order);
+    read(e, c, each, by, limit, b.0, (place, reach), (id, name, has_name), near, dates).map_err(|err| c.advise(e, err))
+}
+/// The order a plan of pois' keeps, by its number.
+pub fn order_of(num: c_int) -> Option<By> {
+    [None, Some(By::Popularity), Some(By::Area), Some(By::Length)][(num & 3) as usize].or((num & NEWEST != 0).then_some(By::Edited))
+}
 /// The rows of pois asked for, in the cursor: held, gone through, or a few at a time.
 #[allow(clippy::too_many_arguments)]
 fn read(e: &'static Engine, c: &mut Cursor, each: Vec<(Vec<Tag>, Option<String>)>, by: Option<By>, limit: Option<usize>, bbox: Option<[f64; 4]>, (place, reach): (Option<String>, Option<String>), (id, name, has_name): (Option<Vec<String>>, Option<String>, bool), near: Option<String>, dates: Dates) -> Res<()> {
@@ -2538,7 +2787,7 @@ pub fn add(db: &rusqlite::Connection, e: &'static Engine) -> Res<()> {
     unsafe {
         let db = db.handle();
         let func = |name: &CStr, n: c_int, data: *mut c_void, f: Func| ffi::sqlite3_create_function_v2(db, name.as_ptr(), n, det, data, Some(f), None, None, None);
-        let mut rc = crate::vtab::add(db, e_, Pois);
+        let mut rc = if e_.late.get().is_some() { crate::vtab::add(db, e_, crate::latest::Latest) } else { crate::vtab::add(db, e_, Pois) };
         // (Not names' or addresses': pois has its names and addresses, #1331.)
         rc |= crate::vtab::add(db, e_, Which::Crossings);
         rc |= crate::vtab::add(db, e_, Nearest);

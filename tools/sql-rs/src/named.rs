@@ -69,6 +69,9 @@ impl Start {
     }
 }
 
+/// The most areas a name is looked up in without first reading which have it (Names::areas_with):
+/// that's two reads, about as many as it'd save.
+const AREAS_FEW: usize = 6;
 /// The most cells of a box its addresses are read in.
 /// (CELL_MAX: of an index from before its addresses were one table.)
 const CELL_MAX: usize = 64;
@@ -207,7 +210,13 @@ fn plan(n: &Names, w: Which, q: Asked) -> Res<Option<Scan>> {
         return Ok(None);
     }
     let touches = |a: &[f64; 4]| bbox.is_none_or(|b| b[0] <= a[2] && b[2] >= a[0] && b[1] <= a[3] && b[3] >= a[1]);
-    let areas = |key: &str| n.areas.iter().filter(|a| touches(&a.bbox)).map(|a| format!("{}{key}", pre(&a.id))).collect::<Vec<_>>();
+    // (Of those, with many, only those with a key that starts so: the areas table's, #1484. With a
+    // few, as many reads as it'd save.)
+    let areas = |key: &str| -> Res<Vec<String>> {
+        let near: Vec<(usize, &names::Area)> = n.areas.iter().enumerate().filter(|(_, a)| touches(&a.bbox)).collect();
+        let has = if near.len() > AREAS_FEW { n.areas_with(key)? } else { None };
+        Ok(near.into_iter().filter(|(i, _)| has.is_none_or(|m| m >> i & 1 != 0)).map(|(_, a)| format!("{}{key}", pre(&a.id))).collect())
+    };
     let start = |c: &Option<(String, bool)>| c.as_ref().map(|(v, like)| Start::new(v, *like, w == Names)).transpose();
     let (first, second) = (start(&q.first), start(&q.second)?);
     let scan = |table, pieces, first, second, swapped, once: bool| Ok(Some(Scan { table, pieces, at: 0, group: 1, rest: Vec::new(), first, second, number: None, swapped, places: q.places.clone(), bbox, aliases: q.aliases, once: once.then(HashSet::new) }));
@@ -216,10 +225,12 @@ fn plan(n: &Names, w: Which, q: Asked) -> Res<Option<Scan>> {
             let first = first?;
             let Some(by) = second.as_ref().or(first.as_ref()) else { return Err(w.needs().into()) };
             let (key, once) = (by.key.clone(), [&first, &second].iter().any(|s| s.as_ref().is_some_and(|s| s.words)));
-            scan(Table::Names, areas(&key), first, second, false, once)
+            scan(Table::Names, areas(&key)?, first, second, false, once)
         }
         Crossings => {
             let first = first?;
+            // (The areas table has the names table's keys, not crossings'.)
+            let areas = |key: &str| n.areas.iter().filter(|a| touches(&a.bbox)).map(|a| format!("{}{key}", pre(&a.id))).collect::<Vec<_>>();
             let (a, b) = (first.as_ref().map(|s| areas(&s.key)), second.as_ref().map(|s| areas(&s.key)));
             // (Under either street: the one with less to read.)
             let size = |p: &Vec<String>| Ok::<_, String>(n.blocks(Table::Cross, p)?.iter().flatten().map(|b| b.n).sum::<usize>());
@@ -280,8 +291,9 @@ fn plan(n: &Names, w: Which, q: Asked) -> Res<Option<Scan>> {
 pub type Ref = (u8, i64, [u64; 3]);
 /// A feature refs_named found: where its block is, whether its name tag is its row's name as
 /// it's written (goblin-rs names: "=" SAME, "!" OTHER, none NONE: it has no name tag; of an
-/// index from before that was said, UNSAID), and that name.
-pub type Found = (Ref, u8, Arc<str>, i64);
+/// index from before that was said, UNSAID), that name, its row's popularity, and its row's
+/// point (1e-7°) if it's the row's own feature (its first block's), not one it stands for (#1507).
+pub type Found = (Ref, u8, Arc<str>, i64, Option<[i32; 2]>);
 pub const SAME: u8 = 0;
 pub const OTHER: u8 = 1;
 pub const NONE: u8 = 2;
@@ -300,8 +312,9 @@ pub fn has_start(like: &str) -> bool {
 /// those of the features it stands for (goblin-rs names REF_MARK). Of rows whose points are in
 /// `bbox` (what it stands for: within STANDS_WITHIN of it, so a box that much bigger). A list,
 /// "A;B", by its first value's rows (goblin-rs names has_refs). None: not a name it can say all
-/// of (no letters, a like it can't look up), or more than `most` blocks.
-pub fn refs_named(n: &Names, name: &str, like: bool, bbox: Option<[f64; 4]>, most: usize) -> Res<Option<Vec<Found>>> {
+/// of (no letters, a like it can't look up), or more than `most` blocks. (`some`: its rows read a
+/// few at a time, so that a name with more is given up on soon.)
+pub fn refs_named(n: &Names, name: &str, like: bool, bbox: Option<[f64; 4]>, most: usize, some: bool) -> Res<Option<Vec<Found>>> {
     // (A like with no wildcard: an equals but for case, as the index's keys are.)
     let like = like && name.contains(['%', '_']);
     let start = if like { name.strip_suffix('%').unwrap_or(name) } else { name };
@@ -318,7 +331,7 @@ pub fn refs_named(n: &Names, name: &str, like: bool, bbox: Option<[f64; 4]>, mos
     let Some(mut scan) = plan(n, Names, Asked { first: Some((key, key_like)), bbox, aliases: true, ..Default::default() })? else { return Ok(Some(Vec::new())) };
     let (mut out, mut blocks) = (Vec::new(), HashSet::new());
     while !scan.done() {
-        for (c, i) in scan.next(n, Names, false)? {
+        for (c, i) in scan.next(n, Names, some)? {
             let r = &c.rows[i as usize];
             let (got, at) = (norm(c.get(r, names::NAME)), c.get(r, names::REFS));
             if if like { !got.starts_with(&want) } else { got != want } {
@@ -351,7 +364,7 @@ pub fn refs_named(n: &Names, name: &str, like: bool, bbox: Option<[f64; 4]>, mos
                 let (Some(tag), Some(id), Some(b)) = (tag, id_of(osm), b) else { return Err(format!("the name index: a row's blocks aren't as it writes them: {at}")) };
                 last = Some(b);
                 blocks.insert((b[0], b[1]));
-                out.push(((id.0, id.1, b), tag, said.clone(), pop));
+                out.push(((id.0, id.1, b), tag, said.clone(), pop, (k == 0).then_some([r.x, r.y])));
             }
             if blocks.len() > most {
                 return Ok(None);

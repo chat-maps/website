@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! The SQL page's queries from a terminal (#726, #1056): on the live planet, or on a region's cut.
 //! furfle-sql (src/main.rs), and furfle sql (tools/furfle).
+use crate::latest::{Layer, Said};
 use crate::{about, host::{Cut, Host}, live::Live, printed::{shows, Format, Printer}, prompt, Res, Rows, Sql};
 use std::sync::Arc;
 use std::time::Instant;
@@ -9,11 +10,13 @@ use std::io::{IsTerminal, Read, Write};
 
 const USAGE: &str = "[options] \"select …\"     (or - : the query from stdin; or none: a prompt)
   --cut DIR             a region's cut on disk, not the live planet
+  --latest DIR          what's changed since that data, over it: a folder of goblin-rs latest's, or a layer's; again, for one over that (experimental)
   --format table|extended|csv|tsv|json|geojson
                         (table on a terminal, else csv; extended: a line a column; json: an object a line)
   --param name=value    a value for :name (again for each)
   --budget MB           the most to read from the network (5)
-  --cache MB            the most to keep on disk between runs (1024; 0: nothing kept)";
+  --cache MB            the most to keep on disk between runs (1024; 0: nothing kept)
+FURFLE_BUILD=planet-20261231a reads that build, and its names, not the live ones (#1466).";
 
 /// A parameter's value (js/sqlpage/params.js valueOf): none, null; 12 or -1.5, a number; else text.
 fn value_of(s: &str) -> Value {
@@ -69,7 +72,7 @@ fn a_thread_a_core() {
 pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
     let usage = || format!("usage: {name} {USAGE}");
     let (mut budget, mut keep) = (5.0, 1024.0);
-    let (mut cut, mut format, mut params, mut sql) = (None, None, Vec::new(), None);
+    let (mut cut, mut latest, mut format, mut params, mut sql) = (None, Vec::new(), None, Vec::new(), None);
     let mut args = args;
     while let Some(a) = args.next() {
         let (flag, had) = match a.split_once('=') {
@@ -82,6 +85,7 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
                 return print(&format!("{}\n{}", usage(), about::help()));
             }
             "--cut" => cut = Some(value()?),
+            "--latest" => latest.push(value()?),
             "--format" => format = Some(value()?),
             "--budget" => budget = value()?.parse().ok().filter(|n: &f64| *n > 0.0).ok_or("--budget: a number of MB")?,
             "--cache" => keep = value()?.parse().ok().filter(|n: &f64| *n >= 0.0).ok_or("--cache: a number of MB")?,
@@ -110,11 +114,25 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
     let format = format.map(|f| Format::of(&f)).transpose()?;
     a_thread_a_core();
     let t = Instant::now();
+    // (latest.json: which build they're over, and them. Else each is a layer.)
+    let (mut layers, mut over, mut to) = (Vec::new(), None, None);
+    for dir in &latest {
+        let Ok(b) = std::fs::read(format!("{dir}/latest.json")) else {
+            layers.push(Layer { host: Arc::new(Cut::open(dir)?), has: true, old: None });
+            to = None;
+            continue;
+        };
+        let said: Said = serde_json::from_slice(&b).map_err(|e| format!("{dir}/latest.json: {e}"))?;
+        for l in said.layers {
+            layers.push(Layer { host: Arc::new(Cut::layer(&format!("{dir}/{}", l.name))), has: l.has, old: Some(l.old) });
+        }
+        (over, to) = (Some([said.build, said.names]), Some(said.to));
+    }
     let host: Arc<dyn Host> = match cut {
         Some(dir) => Arc::new(Cut::open(&dir)?),
-        None => Arc::new(Live::open((budget * 1048576.0) as u64, (keep * 1048576.0) as u64)?),
+        None => Arc::new(Live::open((budget * 1048576.0) as u64, (keep * 1048576.0) as u64, over)?),
     };
-    let mut s = Session { engine: Sql::open(host.clone())?, host, params, format, was: None };
+    let mut s = Session { engine: Sql::open_with(host.clone(), layers, to)?, host, params, format, was: None };
     if prompt {
         // (Kept whatever --cache says: it's the person's, not the map data's.)
         return prompt::run(s, crate::live::state_dir().map(|d| d.join("history")));
@@ -156,7 +174,7 @@ impl Session {
     }
     /// One query's rows, on stdout; how many, how long it took (since `t`) and any hints, on stderr.
     pub fn ask(&mut self, sql: &str, t: Instant) -> Res<()> {
-        self.host.begins();
+        self.engine.begins();
         let engine = &self.engine;
         // (On a terminal, to be read; else for whatever reads it.)
         let wide = std::io::stdout().is_terminal().then(|| terminal_size::terminal_size().map_or(80, |s| s.0.0 as usize));

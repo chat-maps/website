@@ -23,8 +23,10 @@ on:
 permissions:
   contents: write
 
+# (A pull request's runs in a queue of their own: GitHub keeps one run waiting in a queue, and a
+# pull request's, which uploads nothing, cancelled main's, so that its tree had no binary.)
 concurrency:
-  group: goblin-rs-release
+  group: goblin-rs-release-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
   cancel-in-progress: false
 
 jobs:

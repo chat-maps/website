@@ -40,6 +40,9 @@ mod codec;
 mod columns;
 mod crossings;
 mod dicts;
+mod diffday;
+mod replay;
+mod recdiff;
 mod edit;
 pub mod cutmeta;
 pub mod edits;
@@ -51,6 +54,10 @@ mod jsmath;
 mod json;
 mod kinds;
 mod keys;
+mod latest;
+mod layer;
+mod since;
+mod state;
 mod lossy;
 mod mercator;
 pub mod meta;
@@ -374,6 +381,61 @@ pub fn main(args: Vec<String>) {
         churn::run(&args[2], &args[3..]);
         return;
     }
+    if args.len() == 5 && args[1] == "replay" {
+        replay::run(&args[2], &args[3], &args[4]);
+        return;
+    }
+    if args.len() == 5 && args[1] == "recdiff" && args[2] == "node" {
+        recdiff::node(&args[3], &args[4]);
+        return;
+    }
+    if args.len() == 6 && args[1] == "recdiff" && args[2] == "show" {
+        recdiff::show(&args[3], &args[4], &args[5]);
+        return;
+    }
+    if args.len() == 7 && args[1] == "recdiff" && args[2] == "merged" {
+        recdiff::merged(&args[3], &args[4], &args[5], &args[6]);
+        return;
+    }
+    if args.len() == 7 && args[1] == "recdiff" {
+        recdiff::run(&args[2], &args[3], &args[4], &args[5], &args[6]);
+        return;
+    }
+    if args.len() == 5 && args[1] == "state" && args[2] == "check" {
+        state::check(&args[3], &args[4]);
+        return;
+    }
+    if args.len() == 4 && args[1] == "state" {
+        state::run(&args[2], &args[3]);
+        return;
+    }
+    if args.len() == 5 && args[1] == "latest" {
+        if let Err(e) = latest::run(&args[2], &args[3], &args[4]) {
+            eprintln!("latest: {e}");
+            std::process::exit(1);
+        }
+        return;
+    }
+    if args.len() == 6 && args[1] == "layer" && args[2] == "edits" {
+        layer::edits(&args[3], &args[4], &args[5]);
+        return;
+    }
+    if args.len() > 5 && args[1] == "layer" && args[2] == "over" {
+        layer::over(&args[3], &args[4], &args[5..]);
+        return;
+    }
+    if args.len() > 5 && args[1] == "layer" && args[2] == "join" {
+        layer::join(&args[3], &args[4], &args[5..]);
+        return;
+    }
+    if (args.len() == 5 || args.len() == 6) && args[1] == "layer" {
+        layer::run(&args[2], &args[3], &args[4], args.get(5).map(|s| s.as_str()));
+        return;
+    }
+    if args.len() > 2 && args[1] == "diffday" {
+        diffday::run(&args[2..]);
+        return;
+    }
     if args.len() == 4 && args[1] == "crossings" {
         crossings::run(&args[2], &args[3]);
         return;
@@ -388,7 +450,7 @@ pub fn main(args: Vec<String>) {
         std::process::exit(2);
     }
     if args.len() != 3 {
-        eprintln!("usage: goblin-rs GOB OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs hashes PACKS_DIR NAMES_DIR OUT, or: goblin-rs edit SIDECAR_DIR OUTDIR EDIT, or: goblin-rs churn WORK WORK..., or: goblin-rs cellparts GOBLIN_DIR, or: goblin-rs reach GOBLIN_DIR, or: goblin-rs dicts SAMPLES OUT, or: goblin-rs points GOB, or: goblin-rs builds next|old …, or: goblin-rs bench)");
+        eprintln!("usage: goblin-rs GOB OUTDIR  (or: goblin-rs themed SIDECAR_DIR OUTDIR, or: goblin-rs columns SIDECAR_DIR OUT [PACKS], or: goblin-rs names SIDECAR_DIR OUTDIR, or: goblin-rs kinds SIDECAR_DIR GOBLIN_DIR, or: goblin-rs crossings GOB OUT.tsv, or: goblin-rs hashes PACKS_DIR NAMES_DIR OUT, or: goblin-rs edit SIDECAR_DIR OUTDIR EDIT, or: goblin-rs churn WORK WORK..., or: goblin-rs cellparts GOBLIN_DIR, or: goblin-rs reach GOBLIN_DIR, or: goblin-rs dicts SAMPLES OUT, or: goblin-rs diffday scan|count …, or: goblin-rs replay OLD.gob NEW.gob OSC_DIR, or: goblin-rs points GOB, or: goblin-rs builds next|old …, or: goblin-rs bench)");
         std::process::exit(2);
     }
     let (gob_path, out_dir) = (&args[1], &args[2]);

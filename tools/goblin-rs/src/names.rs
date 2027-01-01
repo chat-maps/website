@@ -17,7 +17,7 @@
 //   cross  with CROSSINGS (goblin-rs crossings' file, #350), where two streets meet: both
 //          names, each way round ("king street north|university avenue east", and
 //          "university avenue east|king street north": #575, index.json's cross both).
-//   and those below (addresses, towns, tiers).
+//   and those below (addresses, towns, tiers, areas).
 // Built area by area (AREAS: tools/goblin/areas.mjs's, #346; else one, the world): every
 // key starts with its area's id ("0a~": js/goblin/names.js areaKey), a row in the area its
 // point is in, an area's rows side by side, each with its own lone words.
@@ -73,6 +73,12 @@
 //   z12 cell, only the groups of a start the local table has too many of in its z10 cell to
 //   read (local_overflow): the reader reads those zooms' only then (js/map/core/namesearch.js
 //   like), so the rest were 70% of the table and never read.
+// - An areas table, with areas (#1484): every key of the names table, without its area's start,
+//   and the areas it's in, as a mask of their places in index.json's areas, in hex
+//   ("tim hortons\t3f"). So a name looked up with no box, or one that touches many areas,
+//   reads only the areas that have it: before, a block of every area's, even for no matches.
+//   Every area's as one table: each area's keys kept in a file of OUTDIR/areas.tmp, then
+//   merged. (At most 64 areas: with more, none.)
 // - QRANK=qrank.db (hikeratlas/qrank's SQLite copy: a table qrank(id, qrank)), or Wikimedia's
 //   "Entity,QRank" CSV, gzipped or not (needed: QRANK=none for none): a name row's flags also say how well known its place is (its own
 //   wikidata's QRank, in tenths of a power of ten: flags >> 2, 0 if none): bits 1 and 2 as
@@ -1899,7 +1905,7 @@ fn ring_m2(r: &[Pt]) -> f64 {
     (r.windows(2).map(|w| w[0][0] * w[1][1] - w[1][0] * w[0][1]).sum::<f64>() / 2.0).abs() * k
 }
 static TOWNS: OnceLock<Towns> = OnceLock::new();
-static QRANK: OnceLock<Vec<u8>> = OnceLock::new();
+static QRANK: OnceLock<crate::qrank::Ranks> = OnceLock::new();
 fn town_cell(x: i64, y: i64) -> (i32, i32) {
     (libm::floor(lon_u(x) / TOWN_GRID) as i32, libm::floor(lat_u(y) / TOWN_GRID) as i32)
 }
@@ -2649,6 +2655,29 @@ fn tier_merge(spills: &[Spill], full: &FxHashSet<String>, chunk: usize, mut add:
     }
 }
 
+/// The areas table's rows, from every area's keys (spilled, sorted, "key\t\t\t\tits place"): each
+/// key once, with the areas it's in as a mask, in hex, in order, `chunk` rows at a time to `add`.
+fn area_merge(spills: &[Spill], chunk: usize, mut add: impl FnMut(&[String])) {
+    let mut out: Vec<String> = Vec::new();
+    merge_spilled(spills, |rows, last| {
+        // (Whole keys'; the last, which may go on, left for the next.)
+        let n = if last { rows.len() } else { rows.iter().rposition(|r| key_of(r) != key_of(rows[rows.len() - 1])).map_or(0, |i| i + 1) };
+        for group in rows[..n].chunk_by(|a, b| key_of(a) == key_of(b)) {
+            let k = key_of(group[0]);
+            let mask = group.iter().fold(0u64, |m, r| m | 1 << r[r.rfind('\t').unwrap() + 1..].parse::<u32>().unwrap());
+            out.push(format!("{k}\t{mask:x}"));
+        }
+        if out.len() >= chunk {
+            add(&out);
+            out.clear();
+        }
+        n
+    });
+    if !out.is_empty() {
+        add(&out);
+    }
+}
+
 // ---------- writing ----------
 
 struct Table {
@@ -2763,7 +2792,7 @@ fn list_json(list: &[(String, u64, u64)]) -> String {
 fn encode_row(out: &mut String, table: &str, head: &str, r: &str, kinds: &Kinds) -> usize {
     let key = head.len() + key_of(r).len();
     out.push_str(head);
-    if table == "towns" || table == "addresses" {
+    if table == "towns" || table == "addresses" || table == "areas" {
         out.push_str(r); // (as made: its kinds and town in it)
         return key;
     }
@@ -3497,7 +3526,7 @@ pub fn run(src: &str, out: &str) {
     if let Some(p) = qrank.filter(|p| p != "none") {
         let t = Instant::now();
         let q = crate::qrank::read_qrank(&p);
-        println!("qrank: {} ids in {:.0} s", q.iter().filter(|&&v| v > 0).count(), t.elapsed().as_secs_f64());
+        println!("qrank: {} ids in {:.0} s", crate::qrank::told(&q), t.elapsed().as_secs_f64());
         let _ = QRANK.set(q);
     }
     {
@@ -3611,6 +3640,13 @@ pub fn run(src: &str, out: &str) {
     let mut addresses_t = Table::new("addresses", out);
     let tier_dir = format!("{out}/tiers.tmp");
     std::fs::create_dir_all(&tier_dir).unwrap_or_else(|e| fail(&format!("names: {tier_dir}: {e}")));
+    // (Each area's keys, for the areas table: with areas, and no more than a mask has bits.)
+    let masked = multi && areas.iter().filter(|a| !a.tiles.is_empty()).count() <= 64;
+    let areas_dir = format!("{out}/areas.tmp");
+    if masked {
+        std::fs::create_dir_all(&areas_dir).unwrap_or_else(|e| fail(&format!("names: {areas_dir}: {e}")));
+    }
+    let mut area_spills: Vec<Spill> = Vec::new();
     let mut tables = [Table::new("names", out), Table::new("local", out)];
     let (names_t, local_t) = tables.split_at_mut(1);
     let (names_t, local_t) = (&mut names_t[0], &mut local_t[0]);
@@ -3760,11 +3796,26 @@ pub fn run(src: &str, out: &str) {
         }
         let n = name_rows.len();
         drop((unread_set, unread, lone, first_at));
+        // (Its keys, once each, and its place among the areas built: the areas table's.)
+        let keys = masked.then(|| {
+            let mut keys: Vec<String> = Vec::new();
+            for &i in &name_rows {
+                let k = key_of(&all[i as usize]);
+                if keys.last().is_none_or(|l| key_of(l) != k) {
+                    // (Three fields empty: merge_spilled keeps rows alike in their first four together.)
+                    keys.push(format!("{k}\t\t\t\t{}", built.len()));
+                }
+            }
+            spill_rows(&format!("{areas_dir}/{}.zst", area.id), &keys)
+        });
+        step("area keys", &mut ts);
         step("names rows", &mut ts);
         names_t.add_with(pre, n, |i| ("", all[name_rows[i] as usize].as_str()), kinds, cfg);
         done(all);
-        n
+        (n, keys)
         });
+        let (n, keys) = n;
+        area_spills.extend(keys);
         step("written", &mut ts);
         // (Of this area's tiles: the next reads its own. Kept, the planet's were gigabytes.)
         *ALIAS_WORDS.lock().unwrap() = Default::default();
@@ -3784,6 +3835,15 @@ pub fn run(src: &str, out: &str) {
         println!("tiers: {} rows, from {} areas in {:.0} s", table.rows, tier_spills.len(), t.elapsed().as_secs_f64());
         table
     };
+    let areas_t = masked.then(|| {
+        let t = Instant::now();
+        let mut table = Table::new("areas", out);
+        let chunk = env_usize("MERGE_CHUNK").map(|v| v as usize).unwrap_or(2_000_000).max(1);
+        area_merge(&area_spills, chunk, |rows| table.add("", rows, &no_kinds, &cfg));
+        std::fs::remove_dir_all(&areas_dir).unwrap_or_else(|e| fail(&format!("names: {areas_dir}: {e}")));
+        println!("areas: {} rows, from {} areas in {:.0} s", table.rows, area_spills.len(), t.elapsed().as_secs_f64());
+        table
+    });
     // (cells: its rows' points are cells of the map data's grid, #805; before, 1e-5°.)
     let mut j = format!("{{\"format\":\"names-11\",\"block\":{BLOCK},\"cells\":true,\"source\":");
     j.push_str(&serde_json::to_string(if index["source"].is_null() { &serde_json::Value::Null } else { &index["source"] }).unwrap());
@@ -3829,7 +3889,7 @@ pub fn run(src: &str, out: &str) {
         t
     });
     let [names_t, local_t] = tables;
-    for (i, t) in [names_t, local_t].into_iter().chain([tiers_t]).chain(cross_t).chain([addresses_t]).chain(towns_t).enumerate() {
+    for (i, t) in [names_t, local_t].into_iter().chain([tiers_t]).chain(cross_t).chain([addresses_t]).chain(towns_t).chain(areas_t).enumerate() {
         if i > 0 {
             j.push(',');
         }
@@ -4340,6 +4400,9 @@ mod tests {
         c.execute_batch("CREATE TABLE qrank(id integer not null primary key, qrank integer not null); INSERT INTO qrank VALUES (64, 1000000), (3, 10);").unwrap();
         drop(c);
         assert_eq!(read_qrank(db.to_str().unwrap()), q);
+        let flat = db.with_extension("bin");
+        crate::qrank::flat(db.to_str().unwrap(), flat.to_str().unwrap());
+        assert_eq!(read_qrank(flat.to_str().unwrap()), q);
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!((qrank_of(&q, "Q64"), qrank_of(&q, "Q3"), qrank_of(&q, "Q5"), qrank_of(&q, "Q999"), qrank_of(&q, "x")), (60, 10, 0, 0, 0));
     }

@@ -83,11 +83,13 @@ pub enum Table {
     AddrSt,
     Cross,
     Towns,
+    /// Each key's areas, as a mask of their places in index.json's (#1484: goblin-rs names).
+    Where,
 }
 use Table::*;
 impl Table {
     pub fn name(self) -> &'static str {
-        match self { Names => "names", Addresses => "addresses", AddrAll => "addrall", AddrCell => "addrcell", AddrSt => "addrst", Cross => "cross", Towns => "towns" }
+        match self { Names => "names", Addresses => "addresses", AddrAll => "addrall", AddrCell => "addrcell", AddrSt => "addrst", Cross => "cross", Towns => "towns", Where => "areas" }
     }
 }
 
@@ -117,6 +119,7 @@ fn fields(t: Table) -> &'static [usize] {
         Addresses => &[ALSO, ADDR, KINDS, TOWN, NUMBERS],
         Cross => &[NAME, ALSO, X, Y, TOWN],
         Towns => &[NAME, NOT, X, Y, ALSO, KIND],
+        Where => &[NAME],
     }
 }
 
@@ -322,6 +325,8 @@ struct Listing {
     levels: usize,
     pages: Vec<Entry>,
 }
+/// The most blocks of the areas table read for a start of a key.
+const WHERE_MOST: usize = 2;
 pub struct Area {
     pub id: String,
     pub bbox: [f64; 4],
@@ -406,7 +411,7 @@ impl Names {
             return Err(format!("the name index: an older build ({}) than this reads", ix.format));
         }
         let mut tables = HashMap::new();
-        for t in [Names, Addresses, AddrAll, AddrCell, AddrSt, Cross, Towns] {
+        for t in [Names, Addresses, AddrAll, AddrCell, AddrSt, Cross, Towns, Where] {
             if let Some(i) = ix.tables.remove(t.name()) {
                 let mut at = 0;
                 let starts = i.starts.iter().map(|d| { at += d; at }).collect();
@@ -455,6 +460,26 @@ impl Names {
             }).collect();
         }
         Ok(at)
+    }
+
+    /// The areas, as a mask of their places in `areas`, with a key that starts with `p` (#1484);
+    /// None if it isn't known: an index without the table, or more of it to read than WHERE_MOST
+    /// blocks (a short start's, whose areas are likely most of them).
+    pub fn areas_with(&self, p: &str) -> Res<Option<u64>> {
+        if !self.has(Where) || self.areas.len() > 64 {
+            return Ok(None);
+        }
+        let blocks = self.blocks(Where, &[p.to_string()])?.remove(0);
+        if blocks.len() > WHERE_MOST {
+            return Ok(None);
+        }
+        let mut mask = 0;
+        for c in self.read(Where, &blocks)? {
+            for r in c.rows.iter().filter(|r| c.key(r).starts_with(p)) {
+                mask |= u64::from_str_radix(c.get(r, NAME), 16).map_err(|_| "the name index: an areas row that isn't one")?;
+            }
+        }
+        Ok(Some(mask))
     }
 
     /// Blocks' rows, read together, and decoded on every core.

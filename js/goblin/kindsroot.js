@@ -14,7 +14,9 @@
 //   from the one before's last and how many after, and, where the JSON says `most`, the most
 //   its pois' size can be, as an area code: #856; and where it says `pop`, the most its
 //   pois' popularity is: #869; and `long`, the longest line_length() of any can be, as an
-//   area code: #1267), and each piece's length.
+//   area code: #1267), and each piece's length. And where the JSON says `split` (#1512, tools/goblin/
+//   kindssplit.mjs): how many pieces of names, and each's length; how many buckets of the
+//   summaries' keys, and each's length; and the length of the piece of the rest.
 // A top ref as the root has it: [box, at, length, null (its summary, in its piece), level,
 // big, base, dirBase, [first, last] of the names(, most(, pop(, null, long)))]
 // (no pop, null; [11], in a list, is a block's coarse twin: tools/goblin-rs kinds.rs ref_json).
@@ -57,10 +59,10 @@ export function encodeRoot(root) {
     for (; n >= 128; n = Math.floor(n / 128)) out.push((n % 128) | 128);
     out.push(n);
   };
-  const { parts, refs, lengths, ...rest } = root;
+  const { parts, refs, lengths, split, ...rest } = root;
   const big = Object.fromEntries(refs.flatMap((r, i) => (r[5].length ? [[i, r[5]]] : [])));
   const sized = refs.length > 0 && refs[0].length >= 10, popular = refs[0]?.[10] != null, long = refs[0]?.length === 13;
-  const json = new TextEncoder().encode(JSON.stringify({ ...rest, ...(Object.keys(big).length && { big }), ...(sized && { most: true }), ...(popular && { pop: true }), ...(long && { long: true }) }));
+  const json = new TextEncoder().encode(JSON.stringify({ ...rest, ...(split && { split: { names: split.names, sums: split.sums, every: split.every } }), ...(Object.keys(big).length && { big }), ...(sized && { most: true }), ...(popular && { pop: true }), ...(long && { long: true }) }));
   put(json.length);
   for (const b of json) out.push(b); // (not push(...json): more arguments than a call takes, when it's long)
   const gaps = parts.map((s, i) => s - (i ? parts[i - 1] : 0)), most = Math.max(0, ...gaps);
@@ -82,6 +84,10 @@ export function encodeRoot(root) {
   }
   put(lengths.length);
   for (const n of lengths) put(n);
+  if (split) {
+    for (const l of [split.nameLengths, split.bucketLengths]) { put(l.length); for (const n of l) put(n); }
+    put(split.restLength);
+  }
   return Uint8Array.from(out);
 }
 
@@ -94,7 +100,7 @@ export function decodeRoot(bytes) {
     return n;
   };
   const n = get();
-  const { big = {}, most: sized = false, pop: popular = false, long = false, ...rest } = JSON.parse(new TextDecoder().decode(bytes.subarray(at, at + n)));
+  const { big = {}, most: sized = false, pop: popular = false, long = false, split: said, ...rest } = JSON.parse(new TextDecoder().decode(bytes.subarray(at, at + n)));
   at += n;
   const parts = [];
   for (let k = get(), most = get(), s = 0; k > 0; k--) parts.push((s += most - get()));
@@ -114,6 +120,12 @@ export function decodeRoot(bytes) {
   }
   const lengths = [];
   for (let k = get(); k > 0; k--) lengths.push(get());
+  let split;
+  if (said) {
+    const list = () => { const l = []; for (let k = get(); k > 0; k--) l.push(get()); return l; };
+    const nameLengths = list(), bucketLengths = list();
+    split = { ...said, nameLengths, bucketLengths, restLength: get() };
+  }
   if (at !== bytes.length) throw new Error("kinds root: bytes left over");
-  return { ...rest, parts, refs, lengths };
+  return { ...rest, ...(split && { split }), parts, refs, lengths };
 }

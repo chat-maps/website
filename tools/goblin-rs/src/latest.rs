@@ -1,0 +1,409 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// What's changed since the live full build, kept up to date from OSM's diffs (#640), as layers for furfle --latest:
+//   goblin-rs latest OLD WORK OUT
+// One run brings it up to now: every few minutes, by a timer. OLD: a planet GOB's state (state.rs), of the live build's day or
+// before. WORK: its own. OUT: what's published, a folder for now:
+//   latest.json    a full build, and the layers over it, each over those before (Said)
+//   NAME/          a layer. Never written again, so whoever read latest.json has what it said, for KEEP seconds more.
+// Two layers: the day's, made once an hour, and over it what's come since, which is small, and made each run.
+//
+// WORK/at.json: how far it's got. WORK/since: every edit since OLD's (since.rs). WORK/pieces: a layer for each run's diffs, joined to
+// one an hour. None is of both sides of an hour, and a full build is of all up to an hour: so the layers over a newer build
+// are the pieces after it, joined. (An hour's diff is its minutes' together, to the edit.)
+//   BUILD    the full build (planet-20261231a, whose names are planet-names-20261231a; default: the live one)
+//   FROM     the first run's: what's in OLD, and in WORK/since if there's any there, is up to this (2026-12-31T01:00:00Z)
+//   QRANK    qrank.db, as the build's; MOVES: the build's nodes.moves; REPO: the checkout whose tools/goblin/*.mjs it runs
+//   HOURS    at most so many hours' diffs in a piece, when it's behind (6)
+//   UNTIL    no diffs after this; TIMES=1: each step's
+use crate::meta::{format_time as iso, parse_time as secs};
+use rayon::prelude::*;
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::time::Instant;
+
+type Res<T> = Result<T, String>;
+const DIFFS: &str = "https://planet.openstreetmap.org/replication";
+const HOUR: i64 = 3600;
+/// How long a layer no longer said stays: a prompt may be reading it.
+const KEEP: u64 = 7200;
+/// How long pieces do: a build's a day old when it goes live, or two.
+const PIECES: i64 = 4 * 24 * HOUR;
+
+/// (from, to]: seconds.
+#[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
+struct Piece { name: String, from: i64, to: i64 }
+#[derive(Serialize, Deserialize, Default, Clone)]
+struct At {
+    to: i64,
+    /// The minute diff that's of, if it's got there by minutes.
+    minute: Option<u64>,
+    /// How many files of WORK/since are of those.
+    since: usize,
+    pieces: Vec<Piece>,
+    /// The day's layer, as published: its build, and up to when.
+    day: Option<(String, Piece, Layer)>,
+}
+#[derive(Serialize)]
+struct Said<'a> { build: &'a str, names: String, to: String, layers: &'a [Layer] }
+/// has: whether there's anything in it, or it only hides; old: which of what it's over it replaces anything of (0: the build).
+/// (What has nothing isn't made: no step of a build's is for that.)
+#[derive(Serialize, Deserialize, Clone)]
+struct Layer { name: String, has: bool, old: Vec<usize> }
+fn any(gob: &str) -> bool { std::fs::metadata(format!("{gob}.only")).is_ok_and(|m| m.len() > 0) }
+
+/// A whole file or none.
+fn put(path: &Path, bytes: &[u8]) -> Res<()> {
+    let part = path.with_extension("part");
+    std::fs::write(&part, bytes).and_then(|_| std::fs::rename(&part, path)).map_err(|e| format!("{}: {e}", path.display()))
+}
+fn all(dir: &Path) -> Vec<PathBuf> { let mut v: Vec<_> = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).collect(); v.sort(); v }
+
+struct Net(reqwest::blocking::Client);
+impl Net {
+    fn get(&self, url: &str) -> Res<Vec<u8>> {
+        let mut last = String::new();
+        for wait in [0, 1, 4, 15] {
+            std::thread::sleep(std::time::Duration::from_secs(wait));
+            match self.0.get(url).send().and_then(|r| r.error_for_status()).and_then(|r| r.bytes()) {
+                Ok(b) => return Ok(b.to_vec()),
+                Err(e) if e.status().is_some_and(|s| s.is_client_error()) => return Err(format!("{url}: {e}")),
+                Err(e) => last = e.to_string(),
+            }
+        }
+        Err(format!("{url}: {last}"))
+    }
+    fn text(&self, url: &str) -> Res<String> { String::from_utf8(self.get(url)?).map_err(|_| format!("{url}: not text")) }
+    /// The newest diff of a kind, or one of them: its number, and up to when it is.
+    fn state(&self, kind: &str, n: Option<u64>) -> Res<(u64, i64)> {
+        let url = format!("{DIFFS}/{kind}/{}state.txt", n.map_or(String::new(), |n| path(n) + "."));
+        said(&self.text(&url)?).ok_or(format!("{url}: no number and time"))
+    }
+    fn diff(&self, kind: &str, n: u64, dir: &Path) -> Res<()> { put(&dir.join(format!("{n:09}.osc.gz")), &self.get(&format!("{DIFFS}/{kind}/{}.osc.gz", path(n)))?) }
+    /// The last minute's diff up to a time, by the newest.
+    fn minute_at(&self, newest: (u64, i64), t: i64) -> Res<(u64, i64)> {
+        last_by(newest, t, |n| self.state("minute", Some(n)))
+    }
+}
+/// The last of a run of numbered things up to a time, about a minute apart, from the newest: asked of a few.
+fn last_by(newest: (u64, i64), t: i64, state: impl Fn(u64) -> Res<(u64, i64)>) -> Res<(u64, i64)> {
+    if newest.1 <= t { return Ok(newest) }
+    // (One known to be after; then, near it, one that isn't.)
+    let mut after = newest;
+    let mut at = loop {
+        let n = after.0.saturating_sub((((after.1 - t) / 60) as u64).max(1));
+        let s = state(n)?;
+        if s.1 <= t { break s }
+        after = s;
+    };
+    while at.0 + 1 < after.0 { let s = state(at.0 + 1)?; if s.1 > t { break } at = s; }
+    Ok(at)
+}
+fn path(n: u64) -> String { format!("{:03}/{:03}/{:03}", n / 1_000_000, n / 1000 % 1000, n % 1000) }
+fn said(s: &str) -> Option<(u64, i64)> {
+    let of = |k: &str| s.lines().find_map(|l| l.strip_prefix(k)).map(|v| v.trim().replace('\\', ""));
+    Some((of("sequenceNumber=")?.parse().ok()?, secs(&of("timestamp=")?)?))
+}
+
+/// What's next to read, after `to`, when there's diffs up to `now`: whole hours, up to a time; or minutes, up to one.
+#[derive(Debug, PartialEq)]
+enum Next { Hours(i64), Minutes(i64), Nothing }
+fn next(to: i64, now: i64, hours: i64) -> Next {
+    let end = to - to.rem_euclid(HOUR) + HOUR;
+    if now <= to { return Next::Nothing }
+    // (The hour's own comes some minutes after it.)
+    if now < end + HOUR { return Next::Minutes(end.min(now)) }
+    // (Not over 01:00, which builds are up to.)
+    let day = to - (to - HOUR).rem_euclid(24 * HOUR) + 24 * HOUR;
+    Next::Hours((end + (hours - 1) * HOUR).min(now - now.rem_euclid(HOUR)).min(day))
+}
+/// The pieces after a time, which one must begin at.
+fn after(pieces: &[Piece], t: i64) -> Res<Vec<Piece>> {
+    let v: Vec<Piece> = pieces.iter().filter(|p| p.to > t).cloned().collect();
+    match v.first() {
+        Some(p) if p.from != t => Err(format!("no diffs' piece begins at {}: {} is from {}", iso(t), p.name, iso(p.from))),
+        _ if v.windows(2).any(|w| w[0].to != w[1].from) => Err("a gap between pieces".into()),
+        _ => Ok(v),
+    }
+}
+
+struct Job { old: String, qrank: String, work: PathBuf, out: PathBuf, repo: PathBuf, exe: PathBuf, net: Net, at: At }
+impl Job {
+    fn save(&self) -> Res<()> { put(&self.work.join("at.json"), &serde_json::to_vec_pretty(&self.at).unwrap()) }
+    fn piece(&self, name: &str) -> String { self.work.join("pieces").join(format!("{name}.gob")).to_str().unwrap().to_string() }
+    /// goblin-rs, or node: what it says to WORK/log, the end of it if it fails.
+    fn step(&self, name: &str, mut c: Command) -> Res<()> {
+        let log = self.work.join("log").join(format!("{}.log", name.replace([' ', '/'], "-")));
+        let f = std::fs::File::create(&log).map_err(|e| e.to_string())?;
+        let t = Instant::now();
+        let ok = c.stdout(f.try_clone().unwrap()).stderr(f).status().map_err(|e| format!("{name}: {e}"))?;
+        if std::env::var("TIMES").is_ok() { println!("  {name}: {:.2} s", t.elapsed().as_secs_f64()) }
+        if ok.success() { return Ok(()) }
+        let s = String::from_utf8_lossy(&std::fs::read(&log).unwrap_or_default()).into_owned();
+        Err(format!("{name}: {ok}\n{}", s.lines().rev().take(8).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("\n")))
+    }
+    fn goblin<'a>(&self, name: &str, args: impl IntoIterator<Item = &'a str>, env: &[(&str, &str)]) -> Res<()> {
+        let mut c = Command::new(&self.exe);
+        // (Its own, not what this was run with.)
+        for k in ["ONLY", "HOURS", "MOVES", "QRANK", "BUILD", "FROM", "UNTIL"] { c.env_remove(k); }
+        self.step(name, { c.args(args).envs(env.iter().copied()); c })
+    }
+    fn join(&self, out: &str, of: &[String]) -> Res<()> { self.goblin("join", ["layer", "join", &self.old, out].into_iter().chain(of.iter().map(|s| s.as_str())), &[]) }
+
+    /// The diffs after what it has, a piece of them; whether there were any.
+    fn read(&mut self, newest: (u64, i64), hours: i64) -> Res<bool> {
+        let dir = self.work.join("diffs");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let from = self.at.to;
+        let (kind, of, to, minute) = match next(from, newest.1, hours) {
+            Next::Nothing => return Ok(false),
+            Next::Hours(to) => {
+                let last = self.net.state("hour", None)?;
+                let to = to.min(last.1);
+                if to <= from { return Ok(false) }
+                let top = last.0 - ((last.1 - to) / HOUR) as u64;
+                let said = self.net.state("hour", Some(top))?;
+                if said.1 != to { return Err(format!("hourly {top} is up to {}, not {}", iso(said.1), iso(to))) }
+                // (From partway into an hour: that whole hour's.)
+                ("hour", top + 1 - ((to - from + HOUR - 1) / HOUR) as u64..=top, to, None)
+            }
+            Next::Minutes(to) => {
+                let first = match self.at.minute { Some(n) => n, None => self.net.minute_at(newest, from)?.0 } + 1;
+                let last = self.net.minute_at(newest, to)?;
+                // (To the hour, if there's more after it: then that's all there'll be of it.)
+                (("minute"), first..=last.0, if newest.1 > to { to } else { last.1 }, Some(last.0))
+            }
+        };
+        of.clone().collect::<Vec<_>>().chunks(4).try_for_each(|c| c.par_iter().try_for_each(|&n| self.net.diff(kind, n, &dir)))?;
+        let t = Instant::now();
+        let files = all(&dir).len();
+        if files > 0 {
+            let name = iso(to).replace(['-', ':'], "");
+            let out = self.piece(&name);
+            self.goblin("layer", ["layer", &self.old, dir.to_str().unwrap(), &out, self.work.join("since").to_str().unwrap()], &[])?;
+            self.at.pieces.push(Piece { name, from, to });
+            self.at.since += 1;
+        } else if let Some(p) = self.at.pieces.last_mut() {
+            // (The hour's end, and nothing between.)
+            p.to = to;
+        }
+        (self.at.to, self.at.minute) = (to, minute);
+        self.save()?;
+        println!("{files} {kind} diffs, to {}: {:.1} s", iso(to), t.elapsed().as_secs_f64());
+        Ok(true)
+    }
+
+    /// A layer, or what one replaces, built and packed as the full build is.
+    fn pack(&self, what: &str, gob: &str, to: &Path) -> Res<()> {
+        let side = self.work.join("tmp").join(what);
+        let _ = std::fs::remove_dir_all(&side);
+        std::fs::create_dir_all(&side).and_then(|_| std::fs::create_dir_all(to)).map_err(|e| e.to_string())?;
+        let (s, t, only, bounds) = (side.to_str().unwrap(), to.to_str().unwrap(), format!("{gob}.only"), format!("{}.boundaries.bin", side.display()));
+        let (moves, qrank) = (std::env::var("MOVES").unwrap_or_default(), &self.qrank);
+        let env = [("ONLY", only.as_str()), ("MOVES", &moves), ("QRANK", qrank), ("DICTS", ""), ("EDITS", "none"), ("KINDS_TOO", "1"), ("SIMPLIFY_GOB", gob), ("BOUNDARIES", &bounds), ("SPLIT_M2", "10000"), ("AREA_TWINS", "1")];
+        for args in [&[gob, s][..], &["themed", s, t], &["cellparts", t], &["tagix", t], &["kinds", s, t], &["columns", t, t], &["reach", t]] {
+            self.goblin(&format!("{what} {}", if args[0] == gob { "build" } else { args[0] }), args.iter().copied(), &env)?;
+        }
+        for js in ["tilesbin", "kindspieces"] { self.step(&format!("{what} {js}"), { let mut c = Command::new("node"); c.arg(self.repo.join(format!("tools/goblin/{js}.mjs"))).arg(to); c })?; }
+        let qrank = if qrank.is_empty() { "none" } else { qrank };
+        self.goblin(&format!("{what} names"), ["names", t, &format!("{t}/names")], &[("QRANK", qrank), ("AREAS", ""), ("CROSSINGS", "tiles")])?;
+        let _ = std::fs::remove_file(&bounds);
+        std::fs::remove_dir_all(&side).map_err(|e| e.to_string())
+    }
+    /// A layer's folder: it, and what it replaces of the build and of each under it.
+    fn publish(&self, name: &str, gob: &str, under: &[&str]) -> Res<Layer> {
+        let to = self.out.join(name);
+        let _ = std::fs::remove_dir_all(&to);
+        let mut of = vec![(name.to_string(), gob.to_string(), to.clone())];
+        if under.is_empty() { of.push((format!("{name}-old"), format!("{gob}.was"), to.join("old"))) } else {
+            self.goblin("over", ["layer", "over", &self.old, gob].into_iter().chain(under.iter().copied()), &[])?;
+            of.push((format!("{name}-old"), format!("{gob}.old"), to.join("old")));
+            of.extend((1..=under.len()).map(|i| (format!("{name}-old{i}"), format!("{gob}.old.{i}"), to.join(format!("old.{i}")))));
+        }
+        let layer = Layer { name: name.into(), has: any(gob), old: (0..of.len() - 1).filter(|i| any(&of[i + 1].1)).collect() };
+        of.retain(|o| any(&o.1));
+        std::fs::create_dir_all(&to).map_err(|e| e.to_string())?;
+        // (At once: but a day's, which are big, one by one.)
+        let one = |(what, gob, to): &(String, String, PathBuf)| self.pack(what, gob, to);
+        if under.is_empty() { of.iter().try_for_each(one)? } else { std::thread::scope(|s| of.iter().map(|o| s.spawn(move || one(o))).collect::<Vec<_>>().into_iter().try_for_each(|t| t.join().unwrap()))? }
+        std::fs::copy(format!("{gob}.hide.bin"), to.join("hide.bin")).map(|_| layer).map_err(|e| e.to_string())
+    }
+    /// Files of a layer's GOB.
+    fn drop(&self, gob: &str) {
+        let p = Path::new(gob);
+        let name = format!("{}.", p.file_name().unwrap().to_str().unwrap());
+        for f in all(p.parent().unwrap()) { let n = f.file_name().unwrap().to_str().unwrap_or_default(); if n.starts_with(&name) || f == p { let _ = std::fs::remove_file(f); } }
+    }
+
+    /// The layers over a build that's of all up to a time, and latest.json, which says them.
+    fn layers(&mut self, build: &str, of: i64) -> Res<()> {
+        if self.at.to < of { return Err(format!("{build} is of {}, and the diffs read up to {}", iso(of), iso(self.at.to))) }
+        let pieces = after(&self.at.pieces, of)?;
+        let mut day = self.at.day.clone().filter(|d| d.0 == build && self.out.join(&d.1.name).join("hide.bin").exists()).map(|d| (d.1, d.2));
+        let had = day.as_ref().map_or(of, |d| d.0.to);
+        // (Whole hours, to the day's.)
+        let hour = self.at.to - self.at.to.rem_euclid(HOUR);
+        let (old, top): (Vec<Piece>, Vec<Piece>) = pieces.into_iter().filter(|p| p.to > had).partition(|p| p.to <= hour);
+        if !old.is_empty() {
+            let t = Instant::now();
+            let (gone, to) = (day.take(), old.last().unwrap().to);
+            let new = Piece { name: format!("day-{}-{}", build.trim_start_matches("planet-"), iso(to).replace(['-', ':'], "")), from: of, to };
+            let of: Vec<String> = gone.iter().map(|d| d.0.name.as_str()).chain(old.iter().map(|p| p.name.as_str())).map(|n| self.piece(n)).collect();
+            self.join(&self.piece(&new.name), &of)?;
+            let layer = self.publish(&new.name, &self.piece(&new.name), &[])?;
+            println!("the day's layer, to {}: {:.1} s", iso(to), t.elapsed().as_secs_f64());
+            day = Some((new, layer));
+        }
+        let t = Instant::now();
+        let mut layers: Vec<Layer> = day.iter().map(|d| d.1.clone()).collect();
+        if let Some(last) = top.last() {
+            let name = format!("new-{}-{}", build.trim_start_matches("planet-"), last.name);
+            let gob = self.work.join("tmp/new.gob").to_str().unwrap().to_string();
+            self.join(&gob, &top.iter().map(|p| self.piece(&p.name)).collect::<Vec<_>>())?;
+            let under: Vec<String> = day.iter().map(|d| self.piece(&d.0.name)).collect();
+            layers.push(self.publish(&name, &gob, &under.iter().map(|s| s.as_str()).collect::<Vec<_>>())?);
+            println!("what's come since: {:.1} s", t.elapsed().as_secs_f64());
+        }
+        let said = Said { build, names: build.replacen('-', "-names-", 1), to: iso(self.at.to), layers: &layers };
+        put(&self.out.join("latest.json"), &serde_json::to_vec(&said).unwrap())?;
+        self.at.day = day.map(|d| (build.to_string(), d.0, d.1));
+        self.save()?;
+        self.tidy(&layers)
+    }
+    /// An hour's pieces made one; and what's no longer needed deleted.
+    fn tidy(&mut self, layers: &[Layer]) -> Res<()> {
+        let (hour, first) = (self.at.to - self.at.to.rem_euclid(HOUR), self.at.to - PIECES);
+        let mut kept: Vec<Piece> = vec![];
+        for g in hours(&self.at.pieces, hour, first) {
+            let Some(last) = g.last() else { continue };
+            let mut one = last.clone();
+            if g.len() > 1 {
+                one = Piece { name: format!("{}-hour", last.name), from: g[0].from, to: last.to };
+                self.join(&self.piece(&one.name), &g.iter().map(|p| self.piece(&p.name)).collect::<Vec<_>>())?;
+            }
+            kept.push(one);
+        }
+        self.at.pieces = kept;
+        self.save()?;
+        // (After at.json no longer says them.)
+        let used: Vec<&str> = self.at.pieces.iter().chain(self.at.day.iter().map(|d| &d.1)).map(|p| p.name.as_str()).collect();
+        for f in all(&self.work.join("pieces")) {
+            let n = f.file_name().unwrap().to_str().unwrap_or_default().split('.').next().unwrap_or_default().to_string();
+            if !used.contains(&n.as_str()) { self.drop(&self.piece(&n)) }
+        }
+        self.drop(self.work.join("tmp/new.gob").to_str().unwrap());
+        for d in all(&self.out) {
+            let n = d.file_name().unwrap().to_str().unwrap_or_default();
+            // (Only what this made.)
+            let old = d.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).is_some_and(|t| t.as_secs() > KEEP);
+            if d.is_dir() && (n.starts_with("day-") || n.starts_with("new-")) && old && !layers.iter().any(|l| l.name == n) { let _ = std::fs::remove_dir_all(&d); }
+        }
+        Ok(())
+    }
+}
+/// Pieces, those of one whole hour together; but those from before `first`, no longer wanted. (One of several hours is as it is.)
+fn hours(pieces: &[Piece], hour: i64, first: i64) -> Vec<Vec<Piece>> {
+    let mut v: Vec<Vec<Piece>> = vec![];
+    for p in pieces.iter().filter(|p| p.to > first) {
+        match v.last_mut() {
+            Some(g) if p.to <= hour && (p.to - 1).div_euclid(HOUR) == g[0].from.div_euclid(HOUR) => g.push(p.clone()),
+            _ => v.push(vec![p.clone()]),
+        }
+    }
+    v
+}
+
+pub fn run(old: &str, work: &str, out: &str) -> Res<()> {
+    let t = Instant::now();
+    let var = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
+    let time = |k: &str| var(k).map(|v| secs(&v).ok_or(format!("{k}={v}: a time, 2026-12-31T01:00:00Z"))).transpose();
+    let full = |p: &str| { std::fs::create_dir_all(p).map_err(|e| format!("{p}: {e}"))?; std::fs::canonicalize(p).map_err(|e| e.to_string()) };
+    let (work, out) = (full(work)?, full(out)?);
+    for d in ["since", "pieces", "tmp", "log"] { full(work.join(d).to_str().unwrap())?; }
+    // (One at a time: held till it ends.)
+    let lock = std::fs::File::create(work.join("lock")).map_err(|e| e.to_string())?;
+    lock.try_lock().map_err(|_| "another run isn't done".to_string())?;
+    let at = match std::fs::read(work.join("at.json")) {
+        Ok(b) => serde_json::from_slice(&b).map_err(|e| format!("at.json: {e}"))?,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => At { to: time("FROM")?.ok_or("the first run: FROM, up to when what it has is")?, since: all(&work.join("since")).len(), ..At::default() },
+        Err(e) => return Err(format!("at.json: {e}")),
+    };
+    let repo = var("REPO").map_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."), PathBuf::from);
+    let client = reqwest::blocking::Client::builder().user_agent("furfle-edits").timeout(std::time::Duration::from_secs(120)).build().map_err(|e| e.to_string())?;
+    // (Its levels alone, made once: each step would read all of it.)
+    let qrank = match var("QRANK") { None => String::new(), Some(q) => {
+        let to = work.join("qrank.bin");
+        let when = |p: &Path| p.metadata().and_then(|m| m.modified());
+        let its = when(Path::new(&q)).map_err(|e| format!("QRANK={q}: {e}"))?;
+        if when(&to).map_or(true, |t| t < its) {
+            crate::qrank::flat(&q, work.join("tmp/qrank").to_str().unwrap());
+            std::fs::rename(work.join("tmp/qrank"), &to).map_err(|e| e.to_string())?;
+        }
+        to.to_str().unwrap().into()
+    } };
+    let mut job = Job { qrank, old: std::fs::canonicalize(old).map_err(|e| format!("{old}: {e}"))?.to_str().unwrap().into(), work, out, repo, exe: std::env::current_exe().map_err(|e| e.to_string())?, net: Net(client), at };
+    // (A run that stopped after its edits were added, and before it said so: it's to be done again.)
+    let since: Vec<PathBuf> = all(&job.work.join("since")).into_iter().filter(|p| p.extension().is_some_and(|e| e == "since")).collect();
+    if since.len() < job.at.since { return Err(format!("WORK/since has {} files, not {}", since.len(), job.at.since)) }
+    for f in &since[job.at.since..] { std::fs::remove_file(f).map_err(|e| e.to_string())?; }
+    let build = match var("BUILD") { Some(b) => b, None => {
+        let js = job.net.text("https://www.furfle.com/js/shared/live.js")?;
+        js.split("export const LIVE_GOBLIN = \"").nth(1).and_then(|s| s.split('"').next()).ok_or("live.js: no build")?.to_string()
+    } };
+    #[derive(Deserialize)] struct Source { timestamp: String }
+    #[derive(Deserialize)] struct Index { source: Source }
+    let index: Index = serde_json::from_slice(&job.net.get(&format!("https://files.furfle.com/site/goblin/{build}/index.json"))?).map_err(|e| format!("{build}: {e}"))?;
+    let of = secs(&index.source.timestamp).ok_or(format!("{build}: no time"))?;
+    let hours = var("HOURS").map_or(Ok(6), |h| h.parse::<i64>().ok().filter(|h| *h > 0).ok_or("HOURS: a number"))?;
+    let mut newest = job.net.state("minute", None)?;
+    if let Some(u) = time("UNTIL")? { newest = job.net.minute_at(newest, u)?; }
+    let mut any = false;
+    while job.read(newest, hours)? { any = true }
+    if any || job.at.day.as_ref().is_some_and(|d| d.0 != build) || !job.out.join("latest.json").exists() { job.layers(&build, of)?; }
+    println!("up to {} over {build}: {:.1} s in all", iso(job.at.to), t.elapsed().as_secs_f64());
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_is_read_next() {
+        let t = |s: &str| secs(&format!("2026-12-{s}:00Z")).unwrap();
+        // (Minutes to now, or to the hour; and hours when there's a whole one.)
+        assert_eq!(next(t("31T19:05"), t("31T19:10"), 6), Next::Minutes(t("31T19:10")));
+        assert_eq!(next(t("31T19:58"), t("31T20:03"), 6), Next::Minutes(t("31T20:00")));
+        assert_eq!(next(t("31T20:00"), t("31T20:03"), 6), Next::Minutes(t("31T20:03")));
+        assert_eq!(next(t("31T19:05"), t("31T19:05"), 6), Next::Nothing);
+        assert_eq!(next(t("31T19:05"), t("31T21:10"), 6), Next::Hours(t("31T20:00") + HOUR));
+        assert_eq!(next(t("31T02:00"), t("31T21:10"), 6), Next::Hours(t("31T08:00")));
+        // (Never over 01:00.)
+        assert_eq!(next(t("30T22:00"), t("31T21:10"), 6), Next::Hours(t("31T01:00")));
+        assert_eq!(next(t("31T01:00"), t("31T21:10"), 6), Next::Hours(t("31T07:00")));
+        assert_eq!(next(t("31T00:30"), t("31T21:10"), 6), Next::Hours(t("31T01:00")));
+    }
+    #[test]
+    fn a_minute_found() {
+        // (Every 61 s, and two gone missing.)
+        let state = |n: u64| Ok((n, 1000 + n as i64 * 61 + if n > 500 { 130 } else { 0 }));
+        let newest = state(900).unwrap();
+        for t in [1000 + 61 * 480, 1000 + 61 * 480 + 60, 1000 + 61 * 500 + 100, 1000 + 61 * 898 + 130, newest.1, newest.1 + 9] {
+            let got = last_by(newest, t, state).unwrap();
+            assert!(got.1 <= t && (got.0 == 900 || state(got.0 + 1).unwrap().1 > t), "{t}: {got:?}");
+        }
+        assert_eq!(said("#x\nsequenceNumber=7439250\ntimestamp=2026-12-31T19\\:47\\:06Z\n"), Some((7439250, secs("2026-12-31T19:47:06Z").unwrap())));
+        assert_eq!(path(7439250), "007/439/250");
+    }
+    #[test]
+    fn pieces_by_the_hour() {
+        let p = |from: i64, to: i64| Piece { name: format!("{from}-{to}"), from, to };
+        let of = [p(0, 7200), p(7200, 7500), p(7500, 10800), p(10800, 14400), p(14400, 14700), p(14700, 15000)];
+        assert_eq!(hours(&of, 14400, 0).iter().map(|g| g.len()).collect::<Vec<_>>(), [1, 2, 1, 1, 1]);
+        assert_eq!(hours(&of, 14400, 7200).len(), 4);
+        assert_eq!(after(&of, 10800).unwrap().len(), 3);
+        assert!(after(&of, 7300).is_err() && after(&[of[0].clone(), of[2].clone()], 0).is_err());
+        assert!(after(&of, 15000).unwrap().is_empty());
+    }
+}

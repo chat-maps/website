@@ -25,7 +25,20 @@ type Cells = HashMap<(i64, i64), Arc<Vec<Row>>>;
 #[derive(Default)]
 pub struct Kept(Mutex<(HashMap<(String, i32), Cells>, usize)>);
 
-fn read(e: &'static Engine, tag: &Tag, what: &str, b: [f64; 4], found: &mut impl FnMut(&Row, Pt)) -> Res<()> {
+/// The tags of a query's nearest() that it says as they are: nearest('amenity=cafe', …).
+pub fn tags_said(sql: &str) -> Vec<String> {
+    use crate::tagsql::{tokens, unquote, K};
+    let ks = tokens(sql);
+    let mut out: Vec<String> = ks.windows(3).filter(|w| w[0].t != K::Str && w[0].s.eq_ignore_ascii_case("nearest") && w[1].s == "(" && w[2].t == K::Str).map(|w| unquote(w[2].s)).filter(|t| tag_of(t).is_ok()).collect();
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+/// A tag's rows in a box, by the cells it covers, read if they aren't kept; and with them (in
+/// the same read), the same cells of the query's other nearest() tags that haven't them: a
+/// row's nearest of several tags, each in turn, then reads once, not once each (#1513).
+fn read(e: &'static Engine, tag: &Tag, what: &str, others: &[String], b: [f64; 4], found: &mut impl FnMut(&Row, Pt)) -> Res<()> {
     let level = ((b[2] - b[0]).max(b[3] - b[1]) / (CELL * SPAN)).log2().ceil().max(0.0) as i32;
     let size = CELL * 2f64.powi(level);
     let at = |v: f64| (v / size).floor() as i64;
@@ -47,20 +60,33 @@ fn read(e: &'static Engine, tag: &Tag, what: &str, b: [f64; 4], found: &mut impl
     }
     if let Some((a, b, c, d)) = need {
         let bbox = [a as f64 * size, b as f64 * size, (c + 1) as f64 * size, (d + 1) as f64 * size];
-        let mut into: HashMap<(i64, i64), Vec<Row>> = HashMap::new();
-        for r in e.data()?.query(std::slice::from_ref(tag), Area { bbox: Area::round(bbox), outline: None, ring: false, bare: false }, bbox, &None)? {
-            into.entry((at(r.x as f64 / 1e7), at(r.y as f64 / 1e7))).or_default().push(r);
+        let lacks = |cells: Option<&Cells>| cells.is_none_or(|cells| (a..=c).any(|x| (b..=d).any(|y| !cells.contains_key(&(x, y)))));
+        let mut each: Vec<(String, Tag)> = vec![(what.to_string(), tag.clone())];
+        for o in others.iter().filter(|o| *o != what && lacks(all.get(&(o.to_string(), level)))) {
+            if let Ok((t, _)) = tag_of(o) {
+                each.push((o.clone(), t));
+            }
         }
-        for x in a..=c {
-            for y in b..=d {
-                let rows = into.remove(&(x, y)).unwrap_or_default();
-                *held += rows.len();
-                if let Some(was) = cells.insert((x, y), Arc::new(rows)) {
-                    *held -= was.len();
+        let tags: Vec<&[Tag]> = each.iter().map(|x| std::slice::from_ref(&x.1)).collect();
+        let got = e.data()?.query_each(&tags, Area { bbox: Area::round(bbox), outline: None, ring: false, bare: false }, bbox, &None)?;
+        for ((w, _), rows) in each.iter().zip(got) {
+            let mut into: HashMap<(i64, i64), Vec<Row>> = HashMap::new();
+            for r in rows {
+                into.entry((at(r.x as f64 / 1e7), at(r.y as f64 / 1e7))).or_default().push(r);
+            }
+            let cells = all.entry((w.clone(), level)).or_default();
+            for x in a..=c {
+                for y in b..=d {
+                    let rows = into.remove(&(x, y)).unwrap_or_default();
+                    *held += rows.len();
+                    if let Some(was) = cells.insert((x, y), Arc::new(rows)) {
+                        *held -= was.len();
+                    }
                 }
             }
         }
     }
+    let cells = &all[&(what.to_string(), level)];
     for x in x0..=x1 {
         for y in y0..=y1 {
             for r in cells[&(x, y)].iter() {
@@ -85,7 +111,8 @@ fn tag_of(what: &str) -> Res<(Tag, String)> {
 
 #[derive(Default)]
 pub struct Cursor {
-    rows: Vec<(f64, Row)>,
+    /// How far, and which build's: the full one's, 0, or a layer's (latest.rs).
+    rows: Vec<(f64, Row, usize)>,
     i: usize,
     args: [Option<String>; 2],
     k: i64,
@@ -162,18 +189,29 @@ impl crate::vtab::Table for Nearest {
         let mut far = String::new();
         crate::shapes::num(&mut far, most);
         e.log.lock().unwrap().asked("nearest", what.clone(), vec![far + " m of a point"], Vec::new());
+        let others = e.near_tags.lock().unwrap().clone();
         let mut r = most.min(250.0);
-        let mut found: Vec<(f64, Row)> = Vec::new();
+        let mut found: Vec<(f64, Row, usize)> = Vec::new();
         loop {
             found.clear();
             let dy = r / (R * RAD);
             let dx = dy / (p[1] * RAD).cos().max(0.01);
-            read(e, &tag, what, [p[0] - dx, p[1] - dy, p[0] + dx, p[1] + dy], &mut |row, q| {
+            let of = |e: &'static Engine, late: usize, found: &mut Vec<(f64, Row, usize)>| read(e, &tag, what, &others, [p[0] - dx, p[1] - dy, p[0] + dx, p[1] + dy], &mut |row, q| {
                 let d = metres(&p, &q);
                 if d <= r && (start.is_empty() || row.tile.get(row.rec(), &tag.key).is_some_and(|v| v.to_lowercase().starts_with(&start))) {
-                    found.push((d, row.clone()));
+                    found.push((d, row.clone(), late));
                 }
-            })?;
+            });
+            match e.late.get() {
+                None => of(e, 0, &mut found)?,
+                Some(l) => {
+                    let mut new = vec![Vec::new(); l.all.len() - 1];
+                    let of = &of;
+                    let parts = new.iter_mut().enumerate().map(|(i, found)| Box::new(move || of(l.all[i + 1], i + 1, found)) as crate::latest::Part).collect();
+                    l.each(|| of(e, 0, &mut found), parts)?;
+                    found.extend(new.into_iter().flatten());
+                }
+            }
             if found.len() as f64 >= k || r >= most {
                 break;
             }
@@ -195,7 +233,8 @@ impl crate::vtab::Table for Nearest {
         c.i as i64
     }
     unsafe fn column(self, e: &'static Engine, c: &mut Cursor, ctx: Ctx, col: c_int) -> Res<()> {
-        let (d, r) = &c.rows[c.i];
+        let (d, r, late) = &c.rows[c.i];
+        let e = e.late.get().map_or(e, |l| l.all[*late]);
         match col - DISTANCE {
             0 => ffi::sqlite3_result_double(ctx, *d),
             a @ (1 | 2) => result_said(ctx, c.args[a as usize - 1].as_deref().unwrap_or("")),
@@ -210,5 +249,15 @@ impl crate::vtab::Table for Nearest {
             _ => pois_column(e, r, ctx, col)?,
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_querys_nearest_tags_as_said() {
+        let sql = "select * from pois g left join nearest('shop=supermarket', g.geom) b left join NEAREST('amenity=cafe', g.geom, 3) c
+            left join nearest(:tag, g.geom) d left join nearest('amenity=cafe', g.geom) e where 'nearest' = 'x' and nearest('bad', g.geom)";
+        assert_eq!(super::tags_said(sql), ["amenity=cafe", "shop=supermarket"]);
     }
 }

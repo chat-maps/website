@@ -20,7 +20,7 @@ zstd = "0.13"
 # bindings it ships, so the build needs no libclang.
 zstd-sys = { version = "=2.0.15+zstd.1.5.7", default-features = false, features = ["legacy", "zdict_builder"] }
 ryu-js = "1"
-serde = "1"
+serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 unicode-normalization = "0.1"
 rustc-hash = "2"

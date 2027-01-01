@@ -58,6 +58,7 @@ mod few;
 mod inhand;
 mod kinds;
 mod lately;
+pub mod latest;
 pub mod log;
 mod mistakes;
 mod memberat;
@@ -123,6 +124,10 @@ fn only_given(sql: &str) -> bool {
 
 impl Sql {
     pub fn open(host: std::sync::Arc<dyn host::Host>) -> Res<Sql> {
+        Sql::open_with(host, Vec::new(), None)
+    }
+    /// With layers over it, of what's changed since (latest.rs), up to a time if that's known.
+    pub fn open_with(host: std::sync::Arc<dyn host::Host>, layers: Vec<latest::Layer>, to: Option<String>) -> Res<Sql> {
         let db = match tempspace::vfs() {
             Some(v) => rusqlite::Connection::open_in_memory_with_flags_and_vfs(rusqlite::OpenFlags::default(), v),
             None => rusqlite::Connection::open_in_memory(),
@@ -132,6 +137,9 @@ impl Sql {
         db.query_row(&format!("pragma hard_heap_limit = {}", tempspace::MOST), [], |_| Ok(())).map_err(|e| e.to_string())?;
         // (For the process's life: SQLite holds it by its address.)
         let engine: &'static table::Engine = Box::leak(Box::new(table::Engine::new(host.clone())));
+        if !layers.is_empty() {
+            latest::Late::put(engine, layers, to);
+        }
         table::add(&db, engine)?;
         Ok(Sql(db, host, engine, Default::default()))
     }
@@ -146,7 +154,16 @@ impl Sql {
     }
     /// What's read from the network, and from the cache; None: from a disk.
     pub fn spent(&self) -> Option<crate::host::Spent> {
-        self.1.spent()
+        let late = self.2.late.get().map(|l| l.spent()).unwrap_or_default();
+        let all = self.1.spent()?;
+        Some(late.into_iter().fold(all, |all, l| crate::host::Spent { bytes: all.bytes + l.bytes, requests: all.requests + l.requests, kept: all.kept + l.kept, kept_reads: all.kept_reads + l.kept_reads }))
+    }
+    /// A query begins: nothing's spent.
+    pub fn begins(&self) {
+        self.1.begins();
+        if let Some(l) = self.2.late.get() {
+            l.begins();
+        }
     }
 
     /// What the last query asked of each table (whether or not it had an answer).
@@ -300,6 +317,7 @@ impl Sql {
         };
         let columns: Vec<String> = named_by.as_ref().unwrap_or(&st).column_names().into_iter().map(String::from).collect();
         self.2.keys(Vec::new());
+        *self.2.near_tags.lock().unwrap() = nearest::tags_said(&asked);
         let mut ran = asked.clone();
         // (What it asks of tags and shapes, with no JSON between: hidden.rs. Its columns called as they were.)
         if let Some((sql, keys)) = hidden::hidden(&asked) {

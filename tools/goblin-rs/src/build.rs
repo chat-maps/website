@@ -1175,7 +1175,7 @@ fn relation_geometry(ctx: &Ctx, tile: &Arc<Tile>, i: usize) -> RelGeom {
     let as_area = tile.relation(i).is_some_and(|r| r.area);
     let tags = if as_area { None } else { tile.tags(i, &ctx.strings) };
     let kind = tags.as_ref().and_then(|t| get(t, "type")).unwrap_or("");
-    let walk = |kind| walk_with(&|tip, tex| ctx.foreign(tip, tex), &ctx.strings, tile, i, as_area, kind, 2);
+    let walk = |kind| walk_with(&|tip, tex| ctx.foreign(tip, tex), &ctx.strings, tile, i, as_area, kind, LEVELS);
     let mut st = walk(kind);
     // (All it has are those left out: them, rather than nothing.)
     if st.less && st.lines.is_empty() {
@@ -1197,6 +1197,9 @@ fn once(lines: &mut Vec<Vec<f64>>) {
     let mut had: HashSet<Vec<u64>> = HashSet::with_capacity(lines.len());
     lines.retain(|l| had.insert(l.iter().map(|v| v.to_bits()).collect()));
 }
+
+/// How many relations down a relation's shape is from (layer.rs goes no further either).
+pub const LEVELS: u32 = 2;
 
 /// A relation's member ways and nodes (GeoDesk units), down `levels` levels
 /// of sub-relations.

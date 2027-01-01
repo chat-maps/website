@@ -55,11 +55,19 @@ pub struct Live {
 }
 
 impl Live {
-    /// budget: the most bytes a run may read from the network; keep: the most to keep on disk.
-    pub fn open(budget: u64, keep: u64) -> Res<Live> {
+    /// budget: the most bytes a run may read from the network; keep: the most to keep on disk; over: the build the latest is over, if it's asked for.
+    pub fn open(budget: u64, keep: u64, over: Option<[String; 2]>) -> Res<Live> {
         let mut l = Live { builds: Default::default(), cache: None, http: OnceLock::new(), budget: AtomicU64::new(budget), spent: AtomicU64::new(0), kept: AtomicU64::new(0), requests: AtomicU64::new(0), kept_reads: AtomicU64::new(0), had: Default::default(), begun: AtomicBool::new(false) };
         let dir = cache_dir().filter(|_| keep > 0);
-        let (live, sure) = l.live_now(dir.as_deref().map(|d| d.join("live.json")));
+        // (A build said, not the live one: not sure, so the cache keeps the others' files.)
+        let (live, sure) = match said_builds(std::env::var("FURFLE_BUILD").ok().as_deref())? {
+            Some(b) => (b, false),
+            None => match (over, l.live_now(dir.as_deref().map(|d| d.join("live.json")))) {
+                // (Till its layers are over the live one.)
+                (Some(b), (live, _)) if b != live => (b, false),
+                (_, live) => live,
+            },
+        };
         l.builds = live.clone();
         // (Nothing kept on disk, --cache 0 or no home: what a run reads still kept in memory for
         // it, and for a prompt's next queries, so a join's lookups don't read the same ranges
@@ -370,6 +378,26 @@ impl Host for Live {
     }
 }
 
+/// FURFLE_BUILD's builds (#1466), to read one that isn't live yet: a build ("planet-20261231a",
+/// its name index the one named as pipeline.sh names it, "planet-names-20261231a"), or both, a
+/// comma between ("planet-20261231a,planet-names-20261231a"). None: unset or empty, the live ones.
+pub fn said_builds(v: Option<&str>) -> Res<Option<[String; 2]>> {
+    let Some(v) = v.map(str::trim).filter(|v| !v.is_empty()) else { return Ok(None) };
+    let bad = || format!("FURFLE_BUILD={v}: a build, \"planet-20261231a\", or it and its names, \"planet-20261231a,planet-names-20261231a\"");
+    let ok = |n: &str| !n.is_empty() && n.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
+    let both = match v.split_once(',') {
+        Some((a, b)) => [a.trim().to_string(), b.trim().to_string()],
+        None => {
+            let (region, rest) = v.split_once('-').ok_or_else(bad)?;
+            [v.to_string(), format!("{region}-names-{rest}")]
+        }
+    };
+    if !both.iter().all(|n| ok(n)) {
+        return Err(bad());
+    }
+    Ok(Some(both))
+}
+
 pub fn cache_dir() -> Option<PathBuf> {
     let set = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
     let base = set("XDG_CACHE_HOME").or_else(|| set("HOME").or_else(|| set("USERPROFILE")).map(|h| h.join(".cache")))?;
@@ -633,7 +661,8 @@ impl Cache {
             tx.execute("insert into ranges (file, start, len, used) values (?, 0, ?, ?)", params![id, bytes.len() as i64, now()])?;
             tx.execute("insert into bytes (id, data) values (?, ?)", params![tx.last_insert_rowid(), bytes])?;
             tx.commit()?;
-            drop_files(db, "substr(path, 1, length(?1)) = ?1 and path <> ?2 and instr(?3, substr(path, length(?1) + 1)) = 0", params![dir, path, text])
+            // (The boundary file's pieces, <its name>.<n>.bin, aren't named: by the file's.)
+            drop_files(db, "substr(path, 1, length(?1)) = ?1 and path <> ?2 and instr(?3, substr(case when path like 'boundaries/%.%.bin' then rtrim(substr(path, 1, length(path) - 4), '0123456789') else path end, length(?1) + 1)) = 0", params![dir, path, text])
         });
     }
 }
@@ -671,6 +700,19 @@ fn shrink(db: &Connection) -> Sq<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// FURFLE_BUILD (#1466): a build and its names as pipeline.sh names them, or both said.
+    #[test]
+    fn a_build_said_not_the_live_one() {
+        let b = |v| said_builds(Some(v));
+        assert_eq!(b("planet-20261231a").unwrap(), Some(["planet-20261231a".into(), "planet-names-20261231a".into()]));
+        assert_eq!(b("ontario-20261230b").unwrap(), Some(["ontario-20261230b".into(), "ontario-names-20261230b".into()]));
+        assert_eq!(b(" planet-20261231a , planet-names-20261230a ").unwrap(), Some(["planet-20261231a".into(), "planet-names-20261230a".into()]));
+        assert_eq!((b("").unwrap(), said_builds(None).unwrap()), (None, None));
+        for v in ["planet", "../etc", "planet-2026,", "Planet-20261231a"] {
+            assert!(b(v).is_err(), "{v}");
+        }
+    }
 
     /// What the cache gives, of ranges kept: a piece of one, over several, or none if any's missing.
     #[test]
@@ -744,6 +786,22 @@ mod tests {
         // (A range whose bytes aren't as many as it says: not given, nor what needs some of it.)
         c.with(|db| db.execute("update bytes set data = x'00' where id = (select id from ranges where start = 20000)", [])).unwrap();
         check(&[(0, 20_000), (19_000, 21_000), (20_000, 20_010), (50_000, 50_010)], &|a, b| b <= 20_000 || a >= 50_000);
+        drop(c);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// The boundary file's pieces, which its pointer doesn't name: kept while it names their build.
+    #[test]
+    fn a_boundary_files_pieces_go_with_it() {
+        let dir = std::env::temp_dir().join(format!("furfle-cache-pieces-test-{}", std::process::id()));
+        let c = Cache { file: dir.join("sql.db"), limit: 1 << 20, live: None, db: Mutex::new(None) };
+        let files = ["boundaries/boundaries-ab12.0.bin", "boundaries/boundaries-ab12.12.bin", "boundaries/boundaries-ab12.idx", "places/places-ab12.bin"];
+        c.keep(&files.map(|f| (f.to_string(), 0, vec![1u8; 9], Some(9))));
+        let has = || files.map(|f| c.read(&[(0, f.into(), Some((0, 9)))])[0].is_some());
+        c.point(POINTERS[1], br#"{"fgb":"boundaries-ab12.fgb","idx":"boundaries-ab12.idx"}"#, "1");
+        assert_eq!(has(), [true; 4]);
+        c.point(POINTERS[1], br#"{"fgb":"boundaries-cd34.fgb","idx":"boundaries-cd34.idx"}"#, "2");
+        assert_eq!(has(), [false, false, false, true]);
         drop(c);
         std::fs::remove_dir_all(dir).unwrap();
     }

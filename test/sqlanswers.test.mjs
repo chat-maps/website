@@ -118,14 +118,18 @@ test("over budget: what it needs, and what to add to the query", async () => {
     return true;
   }));
   const cafe = "\\(tags ->> 'amenity' = 'cafe'\\)";
-  await over(`select osm from pois where ${ALL}`, new RegExp(`budget\\. Add a tag ${cafe}, or a smaller box$`));
-  await over(`select osm, note from (select osm, tags ->> 'note' note from pois where tags ->> 'natural' = 'water')`, /budget\. Add a box: within\(geom, 'Kitchener'\)$/);
-  await over("select osm from pois where has_tag(tags, 'surface')", new RegExp(`budget\\. The tag index doesn't have every feature with surface: .* Add another tag ${cafe}, or a box: within`));
+  await over(`select osm from pois where ${ALL}`, new RegExp(`budget\\. It reads everything in that box\\. Add a tag ${cafe}, or a smaller box$`));
+  await over(`select osm, note from (select osm, tags ->> 'note' note from pois where tags ->> 'natural' = 'water')`, /budget\. It reads every feature with natural=water, anywhere\. Add a box: within\(geom, 'Kitchener'\)$/);
+  await over("select osm from pois where has_tag(tags, 'surface')", new RegExp(`budget\\. It reads every feature with surface=\\*, anywhere\\. The tag index doesn't have every feature with surface: .* Add another tag ${cafe}, or a box: within`));
+  // (What looks as if it'd make it read less, but doesn't.)
+  await over(`select osm from pois where ${ALL} order by popularity desc limit 5`, /The limit doesn't help, as it's sorted by popularity after reading \(with a tag, it can stop early\)\. Add/);
+  await over("select osm from pois where tags ->> 'natural' = 'water' order by name limit 5", /The limit doesn't help, as it's sorted by name after reading\. Add/);
+  await over("select osm from pois where tags ->> 'natural' = 'water' and tags ->> 'water' like '%x%' and area(shape) > 5", /anywhere\. water and area\(shape\) are only checked after reading\. Add/);
   // (With neither, not a number that wouldn't be enough.)
   for (const [q, end] of [["select count(*) from pois", "$"], ["select osm from pois order by popularity desc", "$"], ["select osm from pois limit 5000", "\\. \\(With the limit: \\d+ found, of the 5000 asked for\\)$"]]) {
     await fresh((s) => assert.rejects(s.query(q, { budget: 0.05 }), (e) => e.overBudget && new RegExp(`^over budget: with no tag and no box, this query reads the whole planet, over its 51 kB budget\\. Add a tag ${cafe}, or a box: within\\(geom, 'Kitchener'\\)${end}`).test(e.message) || assert.fail(`${q}: ${e.message}`)));
   }
-  await over("select osm from pois where tags ->> 'natural' = 'water'", /budget\. Add a box: within\(geom, 'Kitchener'\)$/);
+  await over("select osm from pois where tags ->> 'natural' = 'water'", /budget\. It reads every feature with natural=water, anywhere\. Add a box: within\(geom, 'Kitchener'\)$/);
   // (What it has that doesn't make it read less: what to write in its place, not what to add, #1393.)
   for (const [q, use] of [["where tags->'natural' = 'water'", "tags->>'natural'"], ["where within(shape, 'Kitchener')", "within(geom, 'Kitchener')` for what's in it, or `intersects(shape, 'Kitchener')` for what's partly in it too"], ["order by distance(geom, '{}') limit 5", "select name, distance from nearest('amenity=cafe', '{}', 5)"]]) {
     await fresh((s) => assert.rejects(s.query(`select osm from pois ${q}`, { budget: 0.05 }), (e) => e.overBudget && /^over budget: this query reads the whole planet, over its 51 kB budget\. /.test(e.message) && e.message.replace(/`$/, "").endsWith(` -- use \`${use}`) || assert.fail(`${q}: ${e.message}`)));
@@ -207,7 +211,7 @@ test("a tag that's no kind (a brand), alone or beside one, in an area of many ti
     // (Over budget: not said to be missing from the index, which has them all, #1478.)
     const s = await openSql({ goblin: x.url, names: `${x.url}/names`, cache: 0 });
     try {
-      await assert.rejects(s.query("select osm from pois where tags ->> 'brand' = 'Far'", { budget: 0.03 }), (e) => e.overBudget && /budget\. The features with brand are spread over many places in the data\. Add another tag \(.*\), or a box: within/.test(e.message) || assert.fail(e.message));
+      await assert.rejects(s.query("select osm from pois where tags ->> 'brand' = 'Far'", { budget: 0.03 }), (e) => e.overBudget && /budget\. It reads every feature with brand=Far, anywhere\. The features with brand are spread over many places in the data\. Add another tag \(.*\), or a box: within/.test(e.message) || assert.fail(e.message));
     } finally { await s.close(); }
   } finally { x.close(); }
 });

@@ -37,6 +37,7 @@ test("on a phone, the map is above the table, and a tap on it doesn't scroll the
   assert.match(phone, /#side \{ display: contents; \}/);
   const order = (id) => +phone.match(new RegExp(`#${id} \\{ order: (\\d)`))[1];
   assert.ok(order("map") < order("out") && order("out") < order("log"));
+  assert.match(phone, /#out:has\(> \.err\) \{ order: 0;/, "an error, above the map");
   const rows = readFileSync(new URL("../js/sqlpage/rows.js", import.meta.url), "utf8");
   assert.doesNotMatch(rows, /scrollBy\(/);
   assert.match(rows, /if \(scroller\(\)\) tr\.scrollIntoView/);

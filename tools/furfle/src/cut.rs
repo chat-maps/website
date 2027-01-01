@@ -309,7 +309,7 @@ fn cut(o: Options) -> Res<()> {
         (Some(b), None) if !o.names => (b.clone(), b),
         // (planet-20261219's is planet-names-20261219.)
         (Some(b), None) => { let (a, z) = b.rsplit_once('-').ok_or("--build: and its --names?")?; (b.clone(), format!("{a}-names-{z}")) }
-        (None, n) => { let live = Live::open(0, 0)?; let [g, live_names] = live.builds().clone(); (g, n.unwrap_or(live_names)) }
+        (None, n) => { let live = Live::open(0, 0, None)?; let [g, live_names] = live.builds().clone(); (g, n.unwrap_or(live_names)) }
     };
     let url = |b: String| if b.starts_with("http://") || b.starts_with("https://") { b.trim_end_matches('/').to_string() } else { format!("{}/goblin/{b}", site()) };
     let net = Net::new(url(goblin), url(names))?;

@@ -2,6 +2,7 @@
 //! What to write instead, of an error or of a query that found nothing: the nearest name to one
 //! that's no table's, column's, function's, key's or value's (#1213, #1214).
 use crate::tagsql::{self, is_name, is_word, tokens, unquote, Token, K};
+use crate::table::WHY;
 use crate::{hidden, mistakes, Sql};
 
 /// The functions here beside SQLite's own, how each is called, and what it gives.
@@ -150,15 +151,42 @@ impl Sql {
 
     /// An error, and what to write instead, if that's likely plain.
     pub(crate) fn explained(&self, sql: &str, e: String) -> String {
+        let mut e = if e.contains(WHY) { e.replacen(WHY, &self.whys(sql, &e), 1).replace(WHY, "") } else { e };
+        // (A join's: each of the other's, one after another.)
+        if e.starts_with("over budget") && tokens(sql).iter().any(|k| is_word(Some(k), &["join"])) {
+            e = e.replace("that meets that area", "near each row of the other table").replace("in that area", "near each row of the other table");
+        }
         // (Of what it has, if that's what's wrong: in place of what else to add.)
         if let Some(more) = Some(&e).filter(|e| e.starts_with("over budget")).and_then(|_| mistakes::reads_all(sql)) {
-            let said = [". Add ", ". The tag index"].iter().filter_map(|s| e.find(s)).min().map_or(&*e, |at| &e[..at]);
+            let said = [". It reads ", ". Add ", ". The tag index"].iter().filter_map(|s| e.find(s)).min().map_or(&*e, |at| &e[..at]);
             return format!("{}. {more}", said.replace("with no tag and no box, ", ""));
         }
         match self.instead(sql, &e) {
             Some(more) => format!("{e}. {more}"),
             None => e,
         }
+    }
+    /// Of a query over its budget: what in it looks as if it'd make it read less, but doesn't, a
+    /// sentence each.
+    fn whys(&self, sql: &str, e: &str) -> String {
+        let mut out = String::new();
+        let asked = self.asked();
+        let (key, ks) = (asked.last().map_or("", |l| &l.key), tokens(sql));
+        // (Of one read alone: of a join's, which it's of isn't known here.)
+        if ks.iter().filter(|k| is_word(Some(k), &["from", "join"])).count() == 1 {
+            let late = mistakes::checked_late(&ks, |k| key.split(" and ").any(|t| t.split('=').next() == Some(k)));
+            if let Some((last, rest)) = late.split_last() {
+                let (all, is) = if rest.is_empty() { (last.clone(), "is") } else { (format!("{} and {last}", rest.join(", ")), "are") };
+                out += &format!(". {all} {is} only checked after reading");
+            }
+            if let Some((by, early)) = mistakes::sorted_late(sql, &ks).filter(|_| !e.contains("(With the limit")) {
+                out += &format!(". The limit doesn't help, as it's sorted by {by} after reading");
+                if early && key == "every kind" {
+                    out += " (with a tag, it can stop early)";
+                }
+            }
+        }
+        out
     }
     fn instead(&self, sql: &str, e: &str) -> Option<String> {
         let mean = |s: &str| format!("Did you mean {s}?");

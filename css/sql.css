@@ -52,6 +52,8 @@ td.geo { max-width: 16em; overflow: hidden; text-overflow: ellipsis; color: #6b7
   #side > textarea { width: auto; }
   #map { order: 1; flex: none; height: 300px; }
   #out { order: 2; margin-top: 12px; margin-bottom: 12px; }
+  /* (An error, in the rows' place: above the map, where it's seen.) */
+  #out:has(> .err) { order: 0; margin-top: 0; }
   #log { order: 3; }
 }
 .budget { color: #4b5563; white-space: nowrap; }
