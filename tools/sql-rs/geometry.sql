@@ -13,8 +13,10 @@ select k, collect(shape) from (select tags ->> 'leisure' k, shape from pois wher
 
 select collect(shape) from (select shape from pois where tags ->> 'amenity' = 'fire_station' and within(geom, 'Kitchener') order by osm)
 
+-- differs: distances in whole metres
 select a.osm a, b.osm b, distance(a.geom, b.geom) d from pois a, pois b where a.tags ->> 'amenity' = 'library' and within(a.geom, 'Kitchener') and b.tags ->> 'amenity' = 'cafe' and within(b.geom, 'Kitchener') and dwithin(a.geom, b.geom, 800)
 
+-- differs: distances in whole metres
 select a.osm a, b.osm b, distance(a.shape, b.shape) d from pois a, pois b where a.tags ->> 'amenity' = 'library' and within(a.geom, 'Kitchener') and b.tags ->> 'leisure' = 'park' and within(b.geom, 'Kitchener')
 
 select a.osm a, b.osm b from pois a, pois b where a.tags ->> 'amenity' = 'school' and within(a.geom, 'Kitchener') and b.tags ->> 'leisure' = 'playground' and within(b.geom, 'Kitchener') and dwithin(a.shape, b.shape, 100)
