@@ -3,7 +3,8 @@ import { loadCatalog, resolveFeature } from "./map/core/catalog.js";
 import { neighbourCandidates } from "./shared/boundaries.js";
 import { placement } from "./map/core/adjoin.js";
 import { namesBrands, withBrands, loadBrandLists } from "./map/core/brands.js";
-import { warmUp as warmData, warmLayer, fullShapes, smallFit, NAMES_URL, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, fromNameIndex, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, readsFor, primeSize, sizeOf } from "./map/core/data.js";
+import { whenOf } from "./shared/latest.js";
+import { warmUp as warmData, warmLayer, fullShapes, smallFit, NAMES_URL, latestTo, usingGoblin, takeTraffic, takeReadTime, sessionDownloads, fetchLayer, mapCountries, fetchOutline, describeQuery, progressDetail, layersDetail, findNamed, fromNameIndex, thingsIn, boundariesIn, findAddress, namedFeatures, containersAt, mallAt, adminLevelOf, bytesFor, isLight, readsFor, primeSize, sizeOf } from "./map/core/data.js";
 import { PIN_COLOR, pinsGeoJSON, pinAt, pinName, pinTextIn, streetStart, numberLast, addressPrefix, addressMatches, pinNameIn, nameSuggestions, suggestionLines, withAreaPlaces, crossingIn, crossingPins } from "./map/core/pins.js";
 import { summarize, summaryHTML, hitTest, headingOf } from "./map/core/featureinfo.js";
 import { snapLine, tileClass } from "./map/core/snap.js";
@@ -385,6 +386,7 @@ function setCredits() {
   }
   if (shadingOn()) parts.push(`Terrain: ${TERRAIN_CREDIT}`);
   else if (terrainUsed) parts.push(`Heights: ${TERRAIN_CREDIT}`); // once a profile has been shown
+  if (latestTo) parts.push(`Edits up to ${escText(whenOf(latestTo))}`); // (?latest)
   const html = parts.join(" · ");
   if (html === creditsShown) return;
   creditsShown = html;

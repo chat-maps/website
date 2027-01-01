@@ -99,7 +99,7 @@ pub extern "C" fn failed() -> *mut u8 {
 thread_local!(static SQL: RefCell<Option<Sql>> = const { RefCell::new(None) });
 
 /// Runs a query: `p` (from alloc, given up) a JSON { sql, params: { name: value }, outlines:
-/// whether shapes may be outlines (Sql::given) }, or { wholes: ids } (Sql::wholes); each may say the build's name. Its answer,
+/// whether shapes may be outlines (Sql::given) }, or { wholes: ids } (Sql::wholes); each may say the build's name, and the latest (latest.json's, its layers read as latest/NAME.layer). Its answer,
 /// to be freed: a byte, 1, then the columns' and rows' numbers (4 bytes each), and each name and
 /// value: a byte (0 null, 1 a whole number, 2 a number: 8 bytes; 3 text, 4 a blob: 4 bytes of
 /// length and it); then which are outlines. Or a byte, 0, and the error.
@@ -151,6 +151,8 @@ fn answer(ask: &[u8]) -> Res<Vec<u8>> {
         wholes: Option<Vec<String>>,
         #[serde(default)]
         build: Option<String>,
+        #[serde(default)]
+        latest: Option<crate::latest::Said>,
     }
     let ask: Ask = serde_json::from_slice(ask).map_err(|e| e.to_string())?;
     let params: Vec<(String, Value)> = ask.params.into_iter().map(|(k, v)| {
@@ -165,7 +167,11 @@ fn answer(ask: &[u8]) -> Res<Vec<u8>> {
     SQL.with_borrow_mut(|sql| {
         let sql = match sql {
             Some(s) => s,
-            None => sql.insert(Sql::open(Arc::new(Page(ask.build)))?),
+            None => {
+                let host: Arc<dyn Host> = Arc::new(Page(ask.build));
+                let layers = ask.latest.as_ref().map_or(Ok(Vec::new()), |l| l.layers(&host, "latest/"))?;
+                sql.insert(Sql::open_with(host, layers, ask.latest.map(|l| l.to))?)
+            }
         };
         let (a, metres) = if let Some(ids) = &ask.wholes {
             (sql.wholes(ids)?, 0.0)

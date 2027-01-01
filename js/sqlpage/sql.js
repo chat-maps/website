@@ -21,6 +21,7 @@ import { STRIP, SHRUNK, stripIndex } from "./strip.js";
 import { rowsTable } from "./rows.js";
 import { denseZoomOf } from "./density.js";
 import { LIVE_GOBLIN, LIVE_NAMES } from "../shared/live.js";
+import { latestUrl, readLatest, buildUrl, whenOf } from "../shared/latest.js";
 import { gone } from "../pages/gone.js";
 const SHEET = "https://sheets.new"; // (Google's: a new sheet of the reader's own)
 const $ = (id) => document.getElementById(id);
@@ -54,8 +55,13 @@ const localUrl = (k) => {
   const v = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get(k);
   return v ? new URL(v, location.href).href.replace(/\/+$/, "") : null;
 };
-const GOBLIN_URL = localUrl("goblinurl") || `https://files.furfle.com/site/goblin/${GOBLIN}`;
-const NAMES_URL = localUrl("namesurl") || `https://files.furfle.com/site/goblin/${NAMES}`;
+// ?latest: with the edits since (js/shared/latest.js), over the build they're of. One that can't be
+// read: the full build alone, which the header says.
+const LATEST = latestUrl();
+let latest = null, noLatest = null;
+if (LATEST) try { latest = { url: LATEST, ...await readLatest(LATEST) }; } catch (e) { noLatest = e.message; }
+const GOBLIN_URL = latest ? buildUrl(latest.build) : localUrl("goblinurl") || `https://files.furfle.com/site/goblin/${GOBLIN}`;
+const NAMES_URL = latest ? buildUrl(latest.names) : localUrl("namesurl") || `https://files.furfle.com/site/goblin/${NAMES}`;
 // The help (help.js): its button, or "?" outside the query's box. Try it: an example loaded
 // and run, once start() has said how (else: only loaded).
 let tryIt = ({ sql }) => { $("sql").value = sql; };
@@ -97,8 +103,8 @@ function start() {
   const reader = new Worker(new URL("../sqlwasm/reads.js", import.meta.url), { type: "module", name: FROM });
   const db = new Worker(new URL("../sqlwasm/db.js", import.meta.url), { type: "module" });
   for (const [w, who] of [[reader, "The index's reader"], [db, "SQLite"]]) w.addEventListener("error", (e) => { $("status").textContent = `${who} didn't start: ${e.message || "an error"}`; });
-  reader.postMessage({ port: port1, ctrl, data, base: NAMES_URL, goblin: GOBLIN_URL }, [port1]);
-  db.postMessage({ port: port2, ctrl, data, build: GOBLIN_URL.split("/").pop() }, [port2]);
+  reader.postMessage({ port: port1, ctrl, data, base: NAMES_URL, goblin: GOBLIN_URL, latest }, [port1]);
+  db.postMessage({ port: port2, ctrl, data, build: GOBLIN_URL.split("/").pop(), latest }, [port2]);
 
   const map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/positron", center: [-80.52, 43.46], zoom: 11, attributionControl: false });
   // Its credits (#803): on a desktop's layout, always shown; on a phone's (css/sql.css, 800
@@ -954,7 +960,13 @@ function showProvenance({ source, built }) {
   const date = Object.assign(document.createElement("span"), { textContent: `data as of ${at.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}` });
   const name = (u) => String(u).replace(/\/+$/, "").split("/").pop();
   date.title = [`OpenStreetMap revision ${source.revision}`, `${source.timestamp.replace("T", " ").replace(/:\d\d(\.\d+)?Z$/, "")} UTC`, `build ${name(GOBLIN_URL)}, names ${name(NAMES_URL)}`].join("\n");
-  box.replaceChildren(date);
+  // (With ?latest: up to when its edits are, and the full build's date for the rest.)
+  if (latest) {
+    const edits = Object.assign(document.createElement("span"), { textContent: `edits up to ${whenOf(latest.to)}`, title: "Routes, borders and whole rivers are as of the full build." });
+    date.textContent = `routes and borders ${date.textContent.slice("data ".length)}`;
+    box.classList.add("edits");
+    box.replaceChildren(edits, " · ", date);
+  } else box.replaceChildren(...(noLatest ? [Object.assign(document.createElement("span"), { textContent: "couldn't get the latest edits", title: noLatest }), " · "] : []), date);
   if (built?.commit) {
     const a = Object.assign(document.createElement("a"), { href: `https://github.com/furflehq/website/commit/${built.commit}`, textContent: built.commit.slice(0, 7), target: "_blank", rel: "noopener" });
     a.title = "The commit this data was built from";

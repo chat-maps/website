@@ -9,6 +9,7 @@
 import { FROM } from "../../pages/provenance.js";
 import { openGob, DEFAULT_GOB_URL, GobChangedError } from "../../gob/index.js";
 import { openGoblin, shapesAnswer } from "../../goblin/index.js";
+import { openLatest } from "../../goblin/latest.js";
 import { hintsOf } from "../../goblin/themes.js";
 import { planned, plannedBy, sized } from "../../goblin/plan.js";
 import { cacheStore } from "./tilestore.js";
@@ -22,6 +23,7 @@ import { buildingOutlines } from "./buildingrels.js";
 import { WALK_RULES } from "./routing.js";
 import { boundaryOf, parentsOf } from "../../shared/boundaries.js";
 import { CUT } from "../../shared/cut.js";
+import { latestUrl } from "../../shared/latest.js";
 import { LIVE_GOBLIN, LIVE_NAMES } from "../../shared/live.js";
 import { gone } from "../../pages/gone.js";
 import { mainBox } from "./mainbox.js";
@@ -168,6 +170,11 @@ const GOBLIN_URL = CUT || (local && params.get("goblinurl") && !params.has("gobl
   ? new URL(params.get("goblinurl"), location.href).href.replace(/\/+$/, "")
   : `https://files.furfle.com/site/goblin/${/^[a-z0-9-]+$/.test(params.get("goblin") || "") ? params.get("goblin") : LIVE_GOBLIN}`);
 export const usingGoblin = () => GOBLIN;
+// ?latest: with the edits since (js/shared/latest.js), over the build they're of, not ?goblin's.
+// (Name search and suggestions are still the full build's.)
+const LATEST = CUT ? null : latestUrl();
+/** Up to when those edits are, once they're read; else null. */
+export let latestTo = null;
 // A name index (goblin-rs names, #334) for pins by name and address: the planet's,
 // or ?names=<name> (files.furfle.com/site/goblin/<name>), or none with ?names=none; on a
 // local server, ?namesurl=<url> too. (Where there's no page, in tests, none.)
@@ -182,6 +189,7 @@ async function openWithGoblin() {
   // catalog, from a 140 GB file) is seconds the sidecar's own queries needn't wait.
   let gobPromise = null;
   const gob = () => (gobPromise ||= (typeof Worker === "undefined" ? openHere() : openWorker()).catch((err) => { gobPromise = null; throw err; }));
+  latestTo = goblin.info?.latest ?? null;
   const e = goblin.extent;
   // (A region's cut, tools/furfle: every query, cut to its region, not the GOB's:
   // it's what's been taken to use here.)
@@ -220,7 +228,7 @@ function goblinColumns() {
 }
 
 async function goblinHere() {
-  const g = await openGoblin(GOBLIN_URL, { bust: params.has("goblinbust"), ...goblinColumns() });
+  const g = await (LATEST ? openLatest : openGoblin)(LATEST || GOBLIN_URL, { bust: params.has("goblinbust"), ...goblinColumns() });
   const coarse = new Map(); // (as js/goblin/worker.js's)
   return {
     info: g.info,
@@ -273,7 +281,7 @@ async function goblinWorker() {
       reject(signal.reason);
     }, { once: true });
   });
-  const { info, extent } = await call({ op: "open", url: GOBLIN_URL, bust: params.has("goblinbust"), ...goblinColumns() });
+  const { info, extent } = await call({ op: "open", url: GOBLIN_URL, latest: LATEST, bust: params.has("goblinbust"), ...goblinColumns() });
   return {
     info,
     extent,

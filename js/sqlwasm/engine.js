@@ -7,8 +7,9 @@ const enc = new TextEncoder(), dec = new TextDecoder();
 
 /** The engine, of its module: { query }. read(wants): the bytes of each [file, at, n (null: all
  *  of it)], in order, as Uint8Arrays; what it throws is the query's error. build: its name,
- *  for the table meta. */
-export function openEngine(module, read, build = null) {
+ *  for the table meta. latest: latest.json's (js/shared/latest.js), to read its layers too, as
+ *  latest/NAME.layer. */
+export function openEngine(module, read, build = null, latest = null) {
   let x;
   const heap = () => new Uint8Array(x.memory.buffer);
   // (A buffer of its own, after 4 bytes of its length: alloc's. Taken by who it's given to.)
@@ -46,7 +47,7 @@ export function openEngine(module, read, build = null) {
 
   // An ask's { columns, rows, coarse, metres } (src/web.rs query).
   const run = (what) => {
-    const ask = enc.encode(JSON.stringify({ ...what, build }));
+    const ask = enc.encode(JSON.stringify({ ...what, build, latest }));
     let p;
     try { p = x.query(give(ask.length, (b) => b.set(ask))) >>> 0; } catch (e) { throw crashed(e); }
     try {
