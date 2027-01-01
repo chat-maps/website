@@ -28,6 +28,13 @@ where r.tags ->> 'highway' is not null and r.name not like :street || '%'
 order by r.name`,
   },
   {
+    label: "what's at 1 Ferry Building, San Francisco",
+    shows: "map",
+    sql: `select osm_summary(tags) as kind, *
+from pois
+where address match '1 ferry building san francisco' and name is not null`,
+  },
+  {
     label: "every address on a street",
     shows: "map",
     sql: `select * from pois
