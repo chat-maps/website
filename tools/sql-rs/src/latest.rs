@@ -13,6 +13,7 @@ use crate::tiles::{By, Data};
 use crate::vtab::{Ctx, Table, Value};
 use crate::Res;
 use rusqlite::ffi;
+use std::collections::HashMap;
 use std::ffi::{c_int, CStr};
 use std::sync::{atomic::{AtomicU64, Ordering::Relaxed}, Arc, Mutex};
 
@@ -150,6 +151,59 @@ pub struct SaidLayer {
     pub name: String,
     pub has: bool,
     pub old: Vec<usize>,
+    /// How much of its file to read first (goblin-rs latest).
+    pub first: u64,
+}
+impl Said {
+    /// Its layers, in `host`'s files: what every query of each reads, read at once.
+    pub fn layers(&self, host: &Arc<dyn Host>, dir: &str) -> Res<Vec<Layer>> {
+        let file = |l: &SaidLayer| format!("{dir}{}.layer", l.name);
+        let first = host.read_all(&self.layers.iter().map(|l| Want { file: file(l), at: 0, n: Some(l.first as usize) }).collect::<Vec<_>>())?;
+        self.layers.iter().zip(first).map(|(l, b)| {
+            let places = crate::onefile::places(&b).ok_or_else(|| format!("{}: not a layer", file(l)))?;
+            Ok(Layer { host: Arc::new(File { host: host.clone(), file: file(l), places, first: b }), has: l.has, old: Some(l.old.clone()) })
+        }).collect()
+    }
+}
+/// A layer's files, in the one they're in.
+struct File {
+    host: Arc<dyn Host>,
+    file: String,
+    places: HashMap<String, (u64, u64)>,
+    /// The front of it, in hand.
+    first: Vec<u8>,
+}
+impl Host for File {
+    fn read_all(&self, want: &[Want]) -> Res<Vec<Vec<u8>>> {
+        let (mut out, mut left, mut of) = (vec![Vec::new(); want.len()], Vec::new(), Vec::new());
+        for (i, w) in want.iter().enumerate() {
+            let &(from, len) = self.places.get(&w.file).ok_or_else(|| format!("{}: no {}", self.file, w.file))?;
+            let n = w.n.map_or(len.saturating_sub(w.at), |n| n as u64);
+            if w.at.checked_add(n).is_none_or(|e| e > len) {
+                return Err(format!("{}: {} is {len} bytes, not {}", self.file, w.file, w.at.saturating_add(n)));
+            }
+            let at = from + w.at;
+            match self.first.get(at as usize..(at + n) as usize) {
+                Some(b) => out[i] = b.to_vec(),
+                None => {
+                    left.push(Want { file: self.file.clone(), at, n: Some(n as usize) });
+                    of.push(i);
+                }
+            }
+        }
+        if !left.is_empty() {
+            for (i, b) in of.into_iter().zip(self.host.read_all(&left)?) {
+                out[i] = b;
+            }
+        }
+        Ok(out)
+    }
+    fn local(&self) -> bool {
+        self.host.local()
+    }
+    fn budget(&self) -> Option<u64> {
+        self.host.budget()
+    }
 }
 /// What a layer replaces of something it's over.
 pub struct Gone {

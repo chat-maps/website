@@ -12,6 +12,8 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const SITE: &str = "https://files.furfle.com/site";
+/// Where the latest is (goblin-rs latest's UPLOAD).
+pub const LATEST: &str = "https://files.furfle.com/site/latest";
 const LIVE: &str = "https://www.furfle.com/js/shared/live.js";
 /// (The build this was written for: where the site can't say, and never has.)
 const LIVE_JS: &str = include_str!("../../../js/shared/live.js");
@@ -39,7 +41,15 @@ pub fn mb(b: u64) -> String {
     if m < 1.0 { format!("{} kB", (b as f64 / 1024.0).round()) } else if m < 10.0 { format!("{m:.1} MB") } else { format!("{m:.0} MB") }
 }
 
+/// What the latest is over: a build and its names; or what the latest.json at a URL says.
+pub enum Over {
+    Build([String; 2]),
+    At(String),
+}
+
 pub struct Live {
+    /// The latest's, if it was asked for by its URL: where its files are (as Want says them), and what it says.
+    pub said: Option<(String, crate::latest::Said)>,
     /// The map's data, and the name index.
     builds: [String; 2],
     cache: Option<Cache>,
@@ -55,12 +65,26 @@ pub struct Live {
 }
 
 impl Live {
-    /// budget: the most bytes a run may read from the network; keep: the most to keep on disk; over: the build the latest is over, if it's asked for.
-    pub fn open(budget: u64, keep: u64, over: Option<[String; 2]>) -> Res<Live> {
-        let mut l = Live { builds: Default::default(), cache: None, http: OnceLock::new(), budget: AtomicU64::new(budget), spent: AtomicU64::new(0), kept: AtomicU64::new(0), requests: AtomicU64::new(0), kept_reads: AtomicU64::new(0), had: Default::default(), begun: AtomicBool::new(false) };
+    /// budget: the most bytes a run may read from the network; keep: the most to keep on disk; over: what the latest is over, if it's asked for.
+    pub fn open(budget: u64, keep: u64, over: Option<Over>) -> Res<Live> {
+        let mut l = Live { said: None, builds: Default::default(), cache: None, http: OnceLock::new(), budget: AtomicU64::new(budget), spent: AtomicU64::new(0), kept: AtomicU64::new(0), requests: AtomicU64::new(0), kept_reads: AtomicU64::new(0), had: Default::default(), begun: AtomicBool::new(false) };
+        let over = match over {
+            None => None,
+            Some(Over::Build(b)) => Some(b),
+            // (Asked for each time: a cache's would be of minutes ago.)
+            Some(Over::At(url)) => {
+                let b = l.get(&format!("{url}/latest.json"), None, None).map_err(|e| format!("--latest: {e}"))?.bytes.unwrap_or_default();
+                l.spent.fetch_add(b.len() as u64, Relaxed);
+                let said: crate::latest::Said = serde_json::from_slice(&b).map_err(|e| format!("{url}/latest.json: {e}"))?;
+                let over = [said.build.clone(), said.names.clone()];
+                l.said = Some((format!("{url}/"), said));
+                Some(over)
+            }
+        };
         let dir = cache_dir().filter(|_| keep > 0);
         // (A build said, not the live one: not sure, so the cache keeps the others' files.)
         let (live, sure) = match said_builds(std::env::var("FURFLE_BUILD").ok().as_deref())? {
+            Some(b) if over.as_ref().is_some_and(|o| *o != b) => return Err(format!("FURFLE_BUILD isn't {}, which --latest is over", over.unwrap_or_default()[0])),
             Some(b) => (b, false),
             None => match (over, l.live_now(dir.as_deref().map(|d| d.join("live.json")))) {
                 // (Till its layers are over the live one.)
@@ -127,7 +151,8 @@ impl Live {
 
     /// A file's path in the bucket: the build's, or the places' and boundaries', which are their own.
     fn path(&self, file: &str) -> String {
-        if file.starts_with("places/") || file.starts_with("boundaries/") { file.into() } else { match file.strip_prefix("names/") {
+        // (A layer's, by its URL.)
+        if file.starts_with("http") || file.starts_with("places/") || file.starts_with("boundaries/") { file.into() } else { match file.strip_prefix("names/") {
             Some(f) => format!("goblin/{}/{f}", self.builds[1]),
             None => format!("goblin/{}/{file}", self.builds[0]),
         } }
@@ -139,7 +164,7 @@ impl Live {
         let mut wait = Duration::from_millis(250);
         for tries in 0.. {
             self.requests.fetch_add(1, Relaxed);
-            let mut r = http.get(format!("{SITE}/{path}"));
+            let mut r = http.get(if path.starts_with("http") { path.to_string() } else { format!("{SITE}/{path}") });
             if let Some((a, b)) = span {
                 r = r.header("range", format!("bytes={a}-{}", b - 1));
             }

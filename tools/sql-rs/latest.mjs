@@ -5,11 +5,11 @@
 //   node tools/sql-rs/latest.mjs
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { zstdCompressSync } from "node:zlib";
 import { boxOf } from "../../js/goblin/tilesbin.js";
-import { served } from "../../test/goblin.helper.mjs";
+import { goblinRs, served } from "../../test/goblin.helper.mjs";
 
 const BIN = process.env.FURFLE_SQL || new URL("target/release/furfle-sql", import.meta.url).pathname;
 let seed = 11;
@@ -77,10 +77,10 @@ for (const [dir, ids] of [[over, hide], [one, firstHide], [two, laterHide]]) {
 
 // As goblin-rs latest leaves them: latest.json says what each has. The last has nothing.
 const pub = mkdtempSync(`${tmpdir()}/latest-`);
-for (const [name, dir] of [["day", one], ["new", two]]) symlinkSync(dir, `${pub}/${name}`);
-mkdirSync(`${pub}/none`);
-writeFileSync(`${pub}/none/hide.bin`, zstdCompressSync(Buffer.from([])));
-writeFileSync(`${pub}/latest.json`, JSON.stringify({ build: "planet-1", names: "planet-names-1", to: "2026-12-31T19:00:00Z", layers: [{ name: "day", has: true, old: [0] }, { name: "new", has: true, old: [0, 1] }, { name: "none", has: false, old: [] }] }));
+const none = mkdtempSync(`${tmpdir()}/none-`);
+writeFileSync(`${none}/hide.bin`, zstdCompressSync(Buffer.from([])));
+const layers = [["day", one, true, [0]], ["new", two, true, [0, 1]], ["none", none, false, []]].map(([name, dir, has, old]) => ({ name, has, old, first: Number(execFileSync(goblinRs(), ["layer", "file", dir, `${pub}/${name}.layer`], { encoding: "utf8" })) }));
+writeFileSync(`${pub}/latest.json`, JSON.stringify({ build: "planet-1", names: "planet-names-1", to: "2026-12-31T19:00:00Z", layers }));
 
 const ask = (sql, ...args) => execFileSync(BIN, [...args, "--format", "json", sql], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 const [w, s] = boxes[0].bbox, moved = [...hide].filter((id) => layer.has(id)).slice(0, 3), dead = [...hide].find((id) => !now.has(id));
@@ -124,20 +124,20 @@ try {
   ];
   for (const sql of all) {
     const want = ask(sql, "--cut", full);
-    assert.equal(ask(sql, "--cut", old, "--latest", over), want, sql);
-    assert.equal(ask(sql, "--cut", old, "--latest", one, "--latest", two), want, `two layers: ${sql}`);
-    assert.equal(ask(sql, "--cut", old, "--latest", pub), want, `latest.json: ${sql}`);
+    assert.equal(ask(sql, "--cut", old, `--latest=${over}`), want, sql);
+    assert.equal(ask(sql, "--cut", old, `--latest=${one}`, `--latest=${two}`), want, `two layers: ${sql}`);
+    assert.equal(ask(sql, "--cut", old, `--latest=${pub}`), want, `latest.json: ${sql}`);
     stale += ask(sql, "--cut", old) !== want;
   }
   // (Each says something of what's changed, but the last and one of a feature or two.)
   assert.ok(stale >= all.length - 4, `${stale} of ${all.length} differ without the layer`);
   // (How recent it is: as latest.json says; not said of a layer by itself.)
   const when = (...args) => JSON.parse(ask("select osm_timestamp t, osm_revision r from meta", "--cut", old, ...args));
-  assert.deepEqual(when("--latest", pub), { t: "2026-12-31T19:00:00.000Z", r: null });
-  assert.ok(!when("--latest", over).t);
-  assert.throws(() => ask("select shared_node_count('w3', 'w6') n", "--cut", old, "--latest", over), /not with --latest yet/);
+  assert.deepEqual(when(`--latest=${pub}`), { t: "2026-12-31T19:00:00.000Z", r: null });
+  assert.ok(!when(`--latest=${over}`).t);
+  assert.throws(() => ask("select shared_node_count('w3', 'w6') n", "--cut", old, `--latest=${over}`), /not with --latest yet/);
   console.log(`${all.length} answers with --latest are a full build's, of one layer and of two; ${stale} aren't without it`);
 } finally {
   built.forEach((x) => x.close());
-  rmSync(pub, { recursive: true });
+  for (const d of [pub, none]) rmSync(d, { recursive: true });
 }

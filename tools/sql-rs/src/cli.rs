@@ -2,6 +2,7 @@
 //! The SQL page's queries from a terminal (#726, #1056): on the live planet, or on a region's cut.
 //! furfle-sql (src/main.rs), and furfle sql (tools/furfle).
 use crate::latest::{Layer, Said};
+use crate::live::Over;
 use crate::{about, host::{Cut, Host}, live::Live, printed::{shows, Format, Printer}, prompt, Res, Rows, Sql};
 use std::sync::Arc;
 use std::time::Instant;
@@ -10,7 +11,8 @@ use std::io::{IsTerminal, Read, Write};
 
 const USAGE: &str = "[options] \"select …\"     (or - : the query from stdin; or none: a prompt)
   --cut DIR             a region's cut on disk, not the live planet
-  --latest DIR          what's changed since that data, over it: a folder of goblin-rs latest's, or a layer's; again, for one over that (experimental)
+  --latest              with what's changed since that data: up to a few minutes ago, but for routes, borders and long rivers (experimental)
+  --latest=DIR          the same, from a folder of goblin-rs latest's, or its URL; or a layer's folder, and again for one over that
   --format table|extended|csv|tsv|json|geojson
                         (table on a terminal, else csv; extended: a line a column; json: an object a line)
   --param name=value    a value for :name (again for each)
@@ -85,7 +87,8 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
                 return print(&format!("{}\n{}", usage(), about::help()));
             }
             "--cut" => cut = Some(value()?),
-            "--latest" => latest.push(value()?),
+            // (Its value only after a "=": a query may follow it.)
+            "--latest" => latest.push(had.clone().unwrap_or_else(|| crate::live::LATEST.into())),
             "--format" => format = Some(value()?),
             "--budget" => budget = value()?.parse().ok().filter(|n: &f64| *n > 0.0).ok_or("--budget: a number of MB")?,
             "--cache" => keep = value()?.parse().ok().filter(|n: &f64| *n >= 0.0).ok_or("--cache: a number of MB")?,
@@ -117,20 +120,34 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
     // (latest.json: which build they're over, and them. Else each is a layer.)
     let (mut layers, mut over, mut to) = (Vec::new(), None, None);
     for dir in &latest {
+        if dir.starts_with("https://") || dir.starts_with("http://") {
+            if latest.len() > 1 || cut.is_some() {
+                return Err("--latest from the network is over the live planet, by itself".into());
+            }
+            over = Some(Over::At(dir.trim_end_matches('/').into()));
+            continue;
+        }
         let Ok(b) = std::fs::read(format!("{dir}/latest.json")) else {
             layers.push(Layer { host: Arc::new(Cut::open(dir)?), has: true, old: None });
             to = None;
             continue;
         };
         let said: Said = serde_json::from_slice(&b).map_err(|e| format!("{dir}/latest.json: {e}"))?;
-        for l in said.layers {
-            layers.push(Layer { host: Arc::new(Cut::layer(&format!("{dir}/{}", l.name))), has: l.has, old: Some(l.old) });
-        }
-        (over, to) = (Some([said.build, said.names]), Some(said.to));
+        layers.extend(said.layers(&(Arc::new(Cut::layer(dir)) as Arc<dyn Host>), "")?);
+        (over, to) = (Some(Over::Build([said.build, said.names])), Some(said.to));
     }
     let host: Arc<dyn Host> = match cut {
         Some(dir) => Arc::new(Cut::open(&dir)?),
-        None => Arc::new(Live::open((budget * 1048576.0) as u64, (keep * 1048576.0) as u64, over)?),
+        None => {
+            let mut live = Live::open((budget * 1048576.0) as u64, (keep * 1048576.0) as u64, over)?;
+            let said = live.said.take();
+            let live: Arc<dyn Host> = Arc::new(live);
+            if let Some((dir, said)) = said {
+                layers = said.layers(&live, &dir)?;
+                to = Some(said.to);
+            }
+            live
+        }
     };
     let mut s = Session { engine: Sql::open_with(host.clone(), layers, to)?, host, params, format, was: None };
     if prompt {
