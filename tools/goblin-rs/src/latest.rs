@@ -16,6 +16,7 @@
 //   QRANK    qrank.db, as the build's; MOVES: the build's nodes.moves; REPO: the checkout whose tools/goblin/*.mjs it runs
 //   UPLOAD   where OUT goes too, as rclone says it (:s3:furfle-patches, with R2's keys as AWS_ACCESS_KEY_ID and
 //            AWS_SECRET_ACCESS_KEY; or a folder): the layers, then latest.json (none: nowhere)
+//   PACKED   a folder for the edits of WORK/since, packed (since.rs): on an SSD, if WORK isn't (WORK/since.packed)
 //   HOURS    at most so many hours' diffs in a piece, when it's behind (6)
 //   UNTIL    no diffs after this; TIMES=1: each step's
 use crate::meta::{format_time as iso, parse_time as secs};
