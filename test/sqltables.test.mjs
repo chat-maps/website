@@ -506,6 +506,10 @@ test("name match: a word after an apostrophe", async () => {
       assert.deepEqual((await e.query(`select osm from pois where ${q}`)).rows, want ? [[want]] : [], q);
       assert.deepEqual((await e.query(`select count(*) from pois where ${q}`)).rows, [[want ? 1 : 0]], `count: ${q}`);
     }
+    // (nearest()'s rows have pois' address too: the nearest address to a point.)
+    const address = (await e.query("select address from pois where osm = 'n6'")).rows;
+    assert.ok(address[0][0], "the house has an address");
+    assert.deepEqual((await e.query("select address from nearest('addr:housenumber=%', (select geom from pois where osm = 'n6'), 1, 50)")).rows, address);
   } finally { await e.close(); b.close(); }
 });
 
