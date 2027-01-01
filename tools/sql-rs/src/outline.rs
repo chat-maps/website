@@ -9,6 +9,8 @@ pub struct Outline {
     /// The level ones, which a point's test has no use for.
     flat: Vec<[f64; 4]>,
     bands: Vec<Vec<u32>>,
+    /// Each edge's polygon: a point is in it if it's in any of them, each even-odd (#1532).
+    poly: Vec<u32>,
     s: f64,
     h: f64,
 }
@@ -148,19 +150,28 @@ pub fn whole(h: &dyn Host, osm: &str) -> Res<Option<(Shape, String, String, Vec<
 }
 
 impl Outline {
+    /// Rings, even-odd, as one polygon's outer ring and holes.
     pub fn new(rings: &[Vec<Pt>]) -> Outline {
+        Outline::of(std::slice::from_ref(&rings.to_vec()))
+    }
+    /// Polygons, each its rings: a point's in it if it's in any of them, even-odd in each. (So
+    /// where two overlap, it's in both: as a MultiPolygon's parts are, and collect()'s.)
+    pub fn of(polys: &[Vec<Vec<Pt>>]) -> Outline {
         const NONE: [f64; 4] = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
         let mut bbox = NONE;
-        let (mut edges, mut flat) = (Vec::new(), Vec::new());
-        for r in rings {
-            for (i, p) in r.iter().enumerate() {
-                bbox = [bbox[0].min(p[0]), bbox[1].min(p[1]), bbox[2].max(p[0]), bbox[3].max(p[1])];
-                let q = r[if i == 0 { r.len() - 1 } else { i - 1 }];
-                let e = [p[0], p[1], q[0], q[1]];
-                if p[1] != q[1] {
-                    edges.push(e);
-                } else {
-                    flat.push(e);
+        let (mut edges, mut flat, mut poly) = (Vec::new(), Vec::new(), Vec::new());
+        for (k, rings) in polys.iter().enumerate() {
+            for r in rings {
+                for (i, p) in r.iter().enumerate() {
+                    bbox = [bbox[0].min(p[0]), bbox[1].min(p[1]), bbox[2].max(p[0]), bbox[3].max(p[1])];
+                    let q = r[if i == 0 { r.len() - 1 } else { i - 1 }];
+                    let e = [p[0], p[1], q[0], q[1]];
+                    if p[1] != q[1] {
+                        edges.push(e);
+                        poly.push(k as u32);
+                    } else {
+                        flat.push(e);
+                    }
                 }
             }
         }
@@ -175,7 +186,8 @@ impl Outline {
                 b.push(k as u32);
             }
         }
-        Outline { bbox, edges, flat, bands, s, h }
+        // (A band's edges in the order they were pushed: by polygon, which has() goes by.)
+        Outline { bbox, edges, flat, bands, poly, s, h }
     }
     /// Whether anything in a box may be inside: an edge crosses it, or it's all inside.
     pub fn meets(&self, b: &[f64; 4]) -> bool {
@@ -232,14 +244,23 @@ impl Outline {
         let at = |y: f64| (((y - self.s) / self.h).floor().max(0.0) as usize).min(n);
         self.bands[at(b[1])..=at(b[3])].iter().flatten().any(|&e| crosses(&self.edges[e as usize], b)) || self.flat.iter().any(|e| crosses(e, b))
     }
-    /// Even-odd, as GeoJSON's rings and holes.
+    /// Even-odd in each polygon, as GeoJSON's rings and holes; in any of them.
     pub fn has(&self, [x, y]: Pt) -> bool {
         let b = (y - self.s) / self.h;
         let Some(band) = (b >= 0.0).then(|| self.bands.get(b as usize)).flatten() else { return false };
-        band.iter().fold(false, |odd, &e| {
+        let (mut at, mut odd) = (u32::MAX, false);
+        for &e in band {
+            let k = self.poly[e as usize];
+            if k != at {
+                if odd {
+                    return true;
+                }
+                (at, odd) = (k, false);
+            }
             let [xi, yi, xj, yj] = self.edges[e as usize];
-            odd ^ ((yi > y) != (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi)
-        })
+            odd ^= (yi > y) != (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi;
+        }
+        odd
     }
 }
 
@@ -297,6 +318,28 @@ mod tests {
         let o = Outline::new(&[vec![[0.0, 0.0], [10.0, 0.0], [10.0, 1.0], [0.0, 1.0], [0.0, 0.0]]]);
         assert!(o.meets(&[4.0, -1.0, 5.0, 2.0]));
         assert!(o.meets(&[-50.0, -50.0, 50.0, 50.0])); // all of it inside the box
+    }
+
+    #[test]
+    fn a_point_is_in_polygons_if_its_in_any_each_even_odd() {
+        let sq = |x: f64, y: f64, d: f64| vec![[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]];
+        // (Two that overlap; a third with a hole, an islet in the hole, a fourth over the hole's corner.)
+        let o = Outline::of(&[vec![sq(0.0, 0.0, 2.0)], vec![sq(1.0, 1.0, 2.0)], vec![sq(10.0, 0.0, 6.0), sq(11.0, 1.0, 4.0)], vec![sq(12.0, 2.0, 1.0)], vec![sq(14.5, 4.5, 2.0)]]);
+        assert!(o.has([1.5, 1.5]) && o.has([0.5, 0.5]) && o.has([2.5, 2.5])); // both, and each
+        assert!(!o.has([3.5, 3.5]) && !o.has([5.0, 1.0]));
+        assert!(o.has([10.5, 0.5]) && !o.has([11.5, 1.5])); // the holed one, and its hole
+        assert!(o.has([12.5, 2.5])); // the islet in the hole
+        assert!(o.has([14.75, 4.75]) && o.has([16.2, 6.2])); // the one over the hole's corner
+        // (The same rings as one polygon: even-odd, the overlap out.)
+        assert!(!Outline::new(&[sq(0.0, 0.0, 2.0), sq(1.0, 1.0, 2.0)]).has([1.5, 1.5]));
+        assert!(o.meets(&[1.4, 1.4, 1.6, 1.6]) && o.holds(&[1.4, 1.4, 1.6, 1.6])); // a box in both
+        let line: Vec<f64> = (0..=8).map(|i| i as f64 * 0.5 - 0.25).collect();
+        let grid = o.squares(&line, &line);
+        for (k, of) in grid.into_iter().enumerate() {
+            let b = [line[k % 8], line[k / 8], line[k % 8 + 1], line[k / 8 + 1]];
+            assert_eq!(of == Square::All, o.holds(&b), "{b:?}");
+            assert_eq!(of == Square::None, !o.meets(&b), "{b:?}");
+        }
     }
 
     #[test]
