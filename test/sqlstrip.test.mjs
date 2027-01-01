@@ -21,10 +21,12 @@ test("a query is its card's while it is the example's SQL", () => {
   assert.equal(stripIndex(ex.sql + " limit 1", EXAMPLES), -1);
 });
 
-test("a visit with no query runs the strip's first, the Underground", () => {
+test("a visit with no query is an empty box, nothing run; the strip's there, the Underground first", () => {
   assert.match(STRIP[0].label, /London Underground/);
   const js = readFileSync(new URL("../js/sqlpage/sql.js", import.meta.url), "utf8");
-  assert.match(js, /else load\(EXAMPLES\.find\(\(e\) => e\.label === STRIP\[0\]\.label\)\)/);
+  // (Only the benchmark loads one.)
+  assert.match(js, /else if \(location\.hash === "#bench"\) load\(EXAMPLES\.find\(\(e\) => e\.label === STRIP\[0\]\.label\)\)/);
+  assert.match(js, /location\.hash === "#bench" \? bench\(\) : \$\("sql"\)\.value\.trim\(\) && run\(\)/);
   const html = readFileSync(new URL("../sql.html", import.meta.url), "utf8");
   for (const id of ["strip", "strip-cards", "strip-x", "strip-open"]) assert.match(html, new RegExp(`id="${id}"`));
 });

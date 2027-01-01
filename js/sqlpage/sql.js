@@ -478,7 +478,7 @@ function start() {
   };
 
   let ready = 0, asked = 0;
-  const go = () => { if (++ready === 2) { busy(false); $("run-label").textContent = "Run"; location.hash === "#bench" ? bench() : run(); } };
+  const go = () => { if (++ready === 2) { busy(false); $("run-label").textContent = "Run"; location.hash === "#bench" ? bench() : $("sql").value.trim() && run(); } };
   reader.addEventListener("message", ({ data: m }) => { if (m.ready) { showProvenance(m); go(); } });
   // Each query's answer, by id; one at a time (each waits for the one before).
   const waiting = new Map();
@@ -927,13 +927,14 @@ function start() {
   $("run").addEventListener("click", () => (running ? stop() : run()));
   for (const box of ["sql", "budget"]) $(box).addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!$("run").disabled) run(); } });
   const hash = location.hash === "#bench" ? new URLSearchParams() : new URLSearchParams(location.hash.slice(1));
-  // A visit with no query of its own: the strip's first, as load() has it (run once started).
+  // A visit with no query of its own: an empty box, nothing run (but the benchmark's, which
+  // has the strip's first, as load() has it).
   if (hash.get("sql")) {
     $("sql").value = hash.get("sql");
     for (const [k, v] of hash) if (!(isViewport(k) && viewTo(v)) && /^:/.test(k)) values.set(k, v);
     showParams();
     if (Number(hash.get("budget")) > 0) $("budget").value = hash.get("budget");
-  } else load(EXAMPLES.find((e) => e.label === STRIP[0].label));
+  } else if (location.hash === "#bench") load(EXAMPLES.find((e) => e.label === STRIP[0].label));
   mark();
   // Copy link: this query's (run or not), with its budget.
   $("copy").addEventListener("click", async () => {
