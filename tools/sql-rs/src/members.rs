@@ -24,10 +24,22 @@ pub struct Lists {
     asked: HashSet<Sort>,
     /// How many were looked up together last. 0: none yet.
     last: usize,
+    /// As a part of a read began: those two; and the relations told since.
+    before: (HashSet<Sort>, usize, Vec<i64>),
 }
 impl Lists {
     pub fn begins(&mut self) {
         *self = Lists::default();
+    }
+    /// A part of a read begins (Engine::tries).
+    pub fn part(&mut self) {
+        self.before = (self.asked.clone(), self.last, Vec::new());
+    }
+    /// It's to be done over: as it was when it began.
+    pub fn again(&mut self) {
+        let (asked, last, told) = std::mem::take(&mut self.before);
+        (self.asked, self.last) = (asked, last);
+        self.lists.iter_mut().filter(|l| told.contains(&l.0.1)).for_each(|l| l.2 = false);
     }
     /// A list handed to the query.
     pub fn gives(&mut self, whose: Whose, list: impl ExactSizeIterator<Item = Member>) {
@@ -46,6 +58,7 @@ impl Lists {
         let l = self.lists.iter_mut().find(|l| l.1.iter().any(|m| m.0 == id && m.1.0 == t))?;
         let ((2, rel, true), false) = (l.0, l.2) else { return None };
         l.2 = true;
+        self.before.2.push(rel);
         Some((rel, l.1.iter().map(|m| (m.1.0, m.0)).collect()))
     }
     /// What to look up with a feature: it, and those next in the list it's in, more each time; of
@@ -92,6 +105,21 @@ mod tests {
         assert_eq!(l.untold(1, 2), Some((7, vec![(1, 0), (1, 1), (1, 2)])));
         assert_eq!(l.untold(1, 1), None);
         assert_eq!(l.untold(2, 5), None, "a feature's parents");
+    }
+    #[test]
+    fn a_part_done_over_is_as_it_was() {
+        let mut l = Lists::default();
+        l.gives((2, 7, true), ways(1000).into_iter());
+        for again in [false, true, true] {
+            if again {
+                l.again();
+            }
+            l.part();
+            assert_eq!(l.next(1, 0, false).len(), 32);
+            assert_eq!(l.untold(1, 2).map(|u| u.0), Some(7));
+            assert_eq!(l.untold(1, 2), None);
+        }
+        assert_eq!(l.next(1, 32, false).len(), 128);
     }
     #[test]
     fn only_of_the_sorts_asked_for_and_each_once() {

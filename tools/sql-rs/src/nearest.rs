@@ -208,8 +208,20 @@ impl crate::vtab::Table for Nearest {
                 Some(l) => {
                     let mut new = vec![Vec::new(); l.all.len() - 1];
                     let of = &of;
-                    let parts = new.iter_mut().enumerate().map(|(i, found)| Box::new(move || of(l.all[i + 1], i + 1, found)) as crate::latest::Part).collect();
-                    l.each(|| of(e, 0, &mut found), parts)?;
+                    let parts = new.iter_mut().enumerate().map(|(i, found)| {
+                        let mut again = false;
+                        Box::new(move || {
+                            l.all[i + 1].tries(std::mem::replace(&mut again, true));
+                            found.clear();
+                            of(l.all[i + 1], i + 1, found)
+                        }) as crate::latest::Part
+                    }).collect();
+                    let mut again = false;
+                    l.each(|| {
+                        e.tries(std::mem::replace(&mut again, true));
+                        found.clear();
+                        of(e, 0, &mut found)
+                    }, parts)?;
                     found.extend(new.into_iter().flatten());
                 }
             }

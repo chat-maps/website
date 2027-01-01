@@ -537,6 +537,7 @@ pub struct Data {
     seen: [Mutex<HashSet<u64>>; 4],
     /// And what they've cost to read, in all.
     taken: AtomicU64,
+    lately: Mutex<Since>,
     tags: Option<TagParts>,
     tags_root: Once<tagindex::Root>,
     tagix: Option<TagParts>,
@@ -572,6 +573,13 @@ pub struct Data {
     /// What a layer over it replaces (latest.rs), and that as it was: for what's counted unread.
     pub hide: Hide,
     pub old: Vec<&'static crate::table::Engine>,
+}
+/// Since a part of a read began: what of `seen` and `asked` is new; and `taken` as it did.
+#[derive(Default)]
+struct Since {
+    seen: Vec<(usize, u64)>,
+    asked: Vec<(Vec<Tag>, bool)>,
+    taken: u64,
 }
 struct Asked {
     tags: Vec<Tag>,
@@ -659,7 +667,7 @@ impl Data {
         let edits = if i.region.as_ref().is_some_and(|r| !r.edits) { lastedit::Edits::new(None, None) } else { lastedit::Edits::new(i.meta, kmeta) };
         let n = |v: Option<u64>| v.map_or_else(|| "?".to_string(), |n| n.to_string());
         let packs = format!("{}/{}", n(i.tiles.count), n(i.tiles.pieces.bytes));
-        Ok(Data { hide: Hide::default(), old: Vec::new(), packs, host, reach: i.reach.filter(|_| i.region.as_ref().is_none_or(|r| r.reach)), reach_had: Default::default(), placed: i.format != "goblin-14", format: i.format, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), said: Default::default(), ahead: Default::default(), runs: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), tags: tag_parts, tags_root: Once::default(), tagix: i.tagix, tagix_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), places: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], members: i.members, placed_at: Default::default(), all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
+        Ok(Data { hide: Hide::default(), old: Vec::new(), packs, host, reach: i.reach.filter(|_| i.region.as_ref().is_none_or(|r| r.reach)), reach_had: Default::default(), placed: i.format != "goblin-14", format: i.format, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), said: Default::default(), ahead: Default::default(), runs: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), lately: Default::default(), tags: tag_parts, tags_root: Once::default(), tagix: i.tagix, tagix_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), places: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], members: i.members, placed_at: Default::default(), all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
     }
     /// What its index says of the data: its source, its build, and a region's cut's own, with its box.
     pub fn about(&self) -> (&meta::Source, &meta::Built, Option<&meta::Cut>, Option<[f64; 4]>) {
@@ -790,6 +798,9 @@ impl Data {
                         asked.remove(0);
                     }
                     asked.push(Asked { tags: tags.to_vec(), ring: area.ring, tiles: Default::default(), boxes: Default::default() });
+                    if crate::together::part() {
+                        self.lately.lock().unwrap().asked.push((tags.to_vec(), area.ring));
+                    }
                 }
                 had
             }).collect()
@@ -1409,7 +1420,23 @@ impl Data {
     }
     fn saw(&self, of: usize, list: &[(u64, u64)]) {
         self.taken.fetch_add(self.cost(of, list), Relaxed);
-        self.seen[of].lock().unwrap().extend(list.iter().map(|r| r.0));
+        let (mut seen, mut lately) = (self.seen[of].lock().unwrap(), self.lately.lock().unwrap());
+        for r in list {
+            if seen.insert(r.0) && crate::together::part() {
+                lately.seen.push((of, r.0));
+            }
+        }
+    }
+    /// A part of a read begins, or (again) does over: what it then had read isn't what it has (Engine::tries).
+    pub fn tries(&self, again: bool) {
+        let was = std::mem::take(&mut *self.lately.lock().unwrap());
+        if again {
+            was.seen.into_iter().for_each(|(of, at)| { self.seen[of].lock().unwrap().remove(&at); });
+            // (Asked for twice is a join, whose next are read with it.)
+            self.asked.lock().unwrap().retain(|a| !was.asked.iter().any(|(tags, ring)| a.tags == *tags && a.ring == *ring));
+            self.taken.store(was.taken, Relaxed);
+        }
+        self.lately.lock().unwrap().taken = self.taken.load(Relaxed);
     }
     /// Whether it's what reaches a place that is itself in few of the list's pieces.
     fn is_small(&self, area: &Area) -> bool {
@@ -1696,7 +1723,9 @@ impl Data {
     /// how many of each. None: it can't say (a key of many values, whose hashes it has; a cut;
     /// or a build whose counts have some twice).
     pub fn counted(&self, tag: Option<&Tag>, key: Option<&str>, any: bool) -> Res<Option<Vec<(Option<String>, u64)>>> {
-        let (Some(mut all), Some(gone)) = crate::latest::both(|| self.counted_all(tag, key, any), || self.old.iter().map(|o| o.data()?.counted_all(tag, key, false)).collect::<Res<Option<Vec<_>>>>())? else { return Ok(None) };
+        let each = crate::latest::all(self.old.len() + 1, |i| if i == 0 { self.counted_all(tag, key, any) } else { self.old[i - 1].data()?.counted_all(tag, key, false) })?;
+        let Some(mut gone) = each.into_iter().collect::<Option<Vec<_>>>() else { return Ok(None) };
+        let mut all = gone.remove(0);
         // (Without those a layer replaces, as they were.)
         for gone in gone {
             let gone: HashMap<_, _> = gone.into_iter().collect();

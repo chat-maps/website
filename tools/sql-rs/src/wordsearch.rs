@@ -30,6 +30,8 @@ struct Index {
     #[serde(default)]
     parts: std::collections::HashMap<String, Vec<u64>>,
 }
+/// A count (Words::counted): how many are sure; the others, and their blocks.
+pub type Counted = (usize, Vec<(u8, i64)>, Vec<[u64; 3]>);
 /// A feature to check for a count (goblin-rs words.rs): its number, flags, type and id.
 type Check = (u32, u8, u8, i64);
 
@@ -404,8 +406,7 @@ impl Words {
     /// the lists: those whose words are of one name tag, counted; the others, by type and id,
     /// with their blocks to read and test. None: the lists can't say (no words, or a
     /// prefix of many words left to the blocks).
-    #[allow(clippy::type_complexity)]
-    pub fn counted(&self, q: &str, any: bool) -> Res<Option<(usize, Vec<(u8, i64)>, Vec<[u64; 3]>)>> {
+    pub fn counted(&self, q: &str, any: bool) -> Res<Option<Counted>> {
         let q = Query::of(q);
         if q.is_empty() {
             return Ok(None);

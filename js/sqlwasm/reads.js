@@ -190,7 +190,21 @@ function keep(file, a, body) {
   for (const [f, l] of kept) kept.set(f, l.filter((x) => x.body));
 }
 
-async function readAll(wants) {
+// Batches begun and not yet given to the engine, by their numbers.
+const begun = new Map();
+async function readAny(batches) {
+  for (const [n, wants] of batches) {
+    const got = readAll(wants, 8).then((all) => { const v = new DataView(all.buffer); v.setUint32(0, n, true); v.setUint32(4, wants.length, true); return [n, all]; });
+    got.catch(() => {}); // (its turn to be waited for may not come)
+    begun.set(n, got);
+  }
+  const [n, all] = await Promise.race(begun.values());
+  begun.delete(n);
+  return all;
+}
+
+// (head: so many bytes before it all, for who asks to fill.)
+async function readAll(wants, head = 0) {
   const mine = stop, out = new Array(wants.length), runs = [], whole = new Map();
   const by = new Map();
   // (Those of them, only: a Promise.all of more than 2^21 never settles in V8, and a query of
@@ -225,8 +239,8 @@ async function readAll(wants) {
     }),
   ]);
   if (mine.signal.aborted) throw new Error("stopped");
-  const all = new Uint8Array(out.reduce((n, b) => n + 4 + b.length, 0)), lens = new DataView(all.buffer);
-  let at = 4 * out.length;
+  const all = new Uint8Array(out.reduce((n, b) => n + 4 + b.length, head)), lens = new DataView(all.buffer, head);
+  let at = head + 4 * out.length;
   out.forEach((b, i) => { lens.setUint32(4 * i, b.length, true); all.set(b, at); at += b.length; });
   return all;
 }
@@ -253,10 +267,10 @@ onmessage = async ({ data: m }) => {
   ctrl = new Int32Array(m.ctrl);
   port.onmessage = async ({ data: q }) => {
     if (q.next) return chunk();
-    if (q.begin) { stop.abort(new Error("stopped")); epoch++; spent = 0; stop = new AbortController(); budget = q.budget ?? Infinity; return answer(new Uint8Array(0)); }
+    if (q.begin) { stop.abort(new Error("stopped")); begun.clear(); epoch++; spent = 0; stop = new AbortController(); budget = q.budget ?? Infinity; return answer(new Uint8Array(0)); }
     try {
       if (stop.signal.aborted) throw stop.signal.reason;
-      answer(await readAll(q.wants));
+      answer(await (q.any ? readAny(q.any) : readAll(q.wants)));
     } catch (e) {
       // (One failed: its others, no more. The engine may ask again: told the same, the first
       // that went wrong, as over budget, or that it was stopped.)

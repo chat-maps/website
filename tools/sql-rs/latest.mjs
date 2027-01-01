@@ -87,11 +87,24 @@ writeFileSync(`${pub}/latest.json`, JSON.stringify({ build: "planet-1", names: "
 const ask = (sql, cut, ...over) => execFileSync(BIN, ["--cut", cut, ...(over.length ? ["--latest"] : []), "--format", "json", sql], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, FURFLE_LATEST: over.join(",") } });
 const [w, s] = boxes[0].bbox, moved = [...hide].filter((id) => layer.has(id)).slice(0, 3), dead = [...hide].find((id) => !now.has(id));
 // The SQL page's: latest/NAME.layer is read from where latest.json is, the rest of the full build.
-const page = process.argv[2] && openEngine(new WebAssembly.Module(readFileSync(process.argv[2])), (wants) => wants.map(([file, at, n]) => {
-  const b = readFileSync(file.startsWith("latest/") ? `${pub}/${file.slice(7)}` : `${old}/${file}`);
-  return n === null ? b : b.subarray(at, at + n);
-}), "planet-1", JSON.parse(readFileSync(`${pub}/latest.json`, "utf8")));
-const asked = (sql) => { const { columns, rows } = page.query(sql); return rows.map((r) => `${JSON.stringify(Object.fromEntries(columns.map((c, i) => [c, r[i]])))}\n`).join(""); };
+// Two of it: one that reads the full build's and the layers' parts side by side, each run again once what it asked for is there; and one
+// that reads them one after another. How much each reads, of the same queries: the first no more, or a part done over didn't begin as it did.
+const engineOf = (apart) => {
+  const e = { read: 0 }, begun = [];
+  const bytes = (wants) => wants.map(([file, at, n]) => {
+    const b = readFileSync(file.startsWith("latest/") ? `${pub}/${file.slice(7)}` : `${old}/${file}`), got = n === null ? b : b.subarray(at, at + n);
+    e.read += got.length;
+    return got;
+  });
+  // (Of what's begun, the last first: an order as unlike the one it's asked for in as can be.)
+  bytes.any = (batches) => { begun.push(...batches); const [n, wants] = begun.pop(); return { n, got: bytes(wants) }; };
+  bytes.apart = apart;
+  const open = openEngine(new WebAssembly.Module(readFileSync(process.argv[2])), bytes, "planet-1", JSON.parse(readFileSync(`${pub}/latest.json`, "utf8")));
+  e.query = (sql) => { const from = e.read, got = open.query(sql); return { ...got, read: e.read - from }; };
+  return e;
+};
+const page = process.argv[2] && engineOf(false), apart = page && engineOf(true);
+const asked = (sql) => { const { columns, rows, read } = page.query(sql); page.lately = read; return rows.map((r) => `${JSON.stringify(Object.fromEntries(columns.map((c, i) => [c, r[i]])))}\n`).join(""); };
 let stale = 0;
 try {
   const all = [
@@ -137,7 +150,11 @@ try {
     assert.equal(ask(sql, old, over), want, sql);
     assert.equal(ask(sql, old, one, two), want, `two layers: ${sql}`);
     assert.equal(ask(sql, old, pub), want, `latest.json: ${sql}`);
-    if (page) assert.equal(asked(sql), want, `the page's: ${sql}`);
+    if (page) {
+      assert.equal(asked(sql), want, `the page's: ${sql}`);
+      const [a, b] = [page.lately, apart.query(sql).read];
+      assert.ok(a <= b, `${a} bytes read side by side, ${b} one after another: ${sql}`);
+    }
     stale += ask(sql, old) !== want;
   }
   // (Each says something of what's changed, but one of popularity, and some of a few features.)

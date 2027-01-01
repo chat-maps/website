@@ -30,11 +30,17 @@ function ask(msg) {
   return all;
 }
 // Each one's bytes: their lengths (4 bytes each), then them.
-function read(wants) {
-  const all = ask({ wants }), lens = new DataView(all.buffer, all.byteOffset);
-  let at = 4 * wants.length;
-  return wants.map((_, i) => { const n = lens.getUint32(4 * i, true); at += n; return all.subarray(at - n, at); });
+function read(wants) { return each(ask({ wants }), wants.length); }
+function each(all, n) {
+  const lens = new DataView(all.buffer, all.byteOffset);
+  let at = 4 * n;
+  return Array.from({ length: n }, (_, i) => { const n = lens.getUint32(4 * i, true); at += n; return all.subarray(at - n, at); });
 }
+// (After its number, how many it's of.)
+read.any = (batches) => {
+  const all = ask({ any: batches }), v = new DataView(all.buffer, all.byteOffset);
+  return { n: v.getUint32(0, true), got: each(all.subarray(8), v.getUint32(4, true)) };
+};
 
 onmessage = async ({ data: m }) => {
   if (m.port) {

@@ -51,6 +51,8 @@ pub struct Log {
     by: FxHashMap<(&'static str, String, Vec<String>, Vec<String>), usize>,
     /// The line of the read being begun: its cursor's to take.
     now: Option<usize>,
+    /// The lines added to since a part of a read began (Engine::tries). None: none has.
+    pub said: Option<Vec<usize>>,
 }
 impl Log {
     pub fn asked(&mut self, table: &'static str, key: String, places: Vec<String>, crossing: Vec<String>) {
@@ -64,7 +66,16 @@ impl Log {
             lines.len() - 1
         });
         self.lines[i].times += 1;
+        if let Some(s) = &mut self.said {
+            s.push(i);
+        }
         self.now = Some(i);
+    }
+    /// What's been said since a part of a read began, unsaid: it's to be said again.
+    pub fn unsay(&mut self) {
+        for i in self.said.take().unwrap_or_default() {
+            self.lines[i].times -= 1;
+        }
     }
     pub fn take(&mut self) -> Option<usize> {
         self.now.take()

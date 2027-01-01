@@ -16,6 +16,7 @@ use crate::shapes::{list, metres, num, Place, Shape as Any};
 use crate::places::Index as Places;
 use crate::outline::Square;
 use crate::tiledec::{self, Geom, Links, Rec};
+use crate::wordsearch::Counted;
 use crate::tiles::{box_of, Big, Area, Data, Row, Tag, Want};
 use crate::vtab::{binary, bounds, placed, with_number, said, unsaid, caught, each_in, result_error, result_said, result_text, take_in, text, Bounds, Ctx, Value, EQ, HAS_TAG, INTERSECTS, LIKE, SHARES, WITHIN};
 use crate::named::Which;
@@ -251,6 +252,7 @@ pub struct Engine {
     /// What this query has gone through by a Scan, which keeps nothing: asked again, its rows are
     /// kept. And what those before went through to the end, of few enough rows to keep (true).
     scanned: Mutex<Vec<(Key, bool)>>,
+    before: Mutex<Before>,
     few: Lately<FewKey, Arc<Mutex<Few>>>,
     sorted: Lately<FewKey, Sorted>,
     /// What this query asked for by dates: asked the same by others (a join's, a row at a time),
@@ -270,7 +272,7 @@ pub struct Engine {
     lists: Mutex<Lists>,
     /// A query's lookups of names by the name index, by their tags, box and place (#1331): a
     /// join's inner table, looked up for each outer row, is read by its box after a few.
-    by_names: Mutex<HashMap<(Vec<Tag>, Option<[u64; 4]>, Option<String>), usize>>,
+    by_names: Mutex<HashMap<ByName, usize>>,
     /// Whether the query's found no name index to open: not asked for again till the next.
     no_names: AtomicBool,
     stops: AtomicBool,
@@ -296,9 +298,17 @@ pub struct Engine {
     pub shares: Mutex<crate::shares::Shares>,
 }
 
+type ByName = (Vec<Tag>, Option<[u64; 4]>, Option<String>);
+/// As a part of a read began: how many there were `scanned`, and no_names; and what's been added to by_names since.
+#[derive(Default)]
+struct Before {
+    scanned: usize,
+    no_names: bool,
+    names: Vec<ByName>,
+}
 impl Engine {
     pub fn new(host: Arc<dyn Host>) -> Engine {
-        Engine { host, late: OnceLock::new(), gone: OnceLock::new(), under: OnceLock::new(), careful: AtomicBool::new(false), lists: Default::default(), by_names: Default::default(), no_names: AtomicBool::new(false), data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), bare: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), alike: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), dated: Default::default(), near: Default::default(), near_tags: Default::default(), shares: Default::default(), words: Once::default() }
+        Engine { host, late: OnceLock::new(), gone: OnceLock::new(), under: OnceLock::new(), careful: AtomicBool::new(false), lists: Default::default(), by_names: Default::default(), no_names: AtomicBool::new(false), data: Once::default(), places: Once::default(), outlines: Default::default(), given: Default::default(), kept: Default::default(), bare: Default::default(), held: Default::default(), shaped: Default::default(), by_ids: Default::default(), givens: AtomicBool::new(false), brief: AtomicUsize::new(0), handed: Default::default(), scanned: Default::default(), before: Default::default(), few: Default::default(), sorted: Default::default(), names: Once::default(), counts: AtomicBool::new(false), alike: AtomicBool::new(false), limited: AtomicBool::new(false), stops: AtomicBool::new(false), log: Default::default(), keys: Default::default(), called: Default::default(), dated: Default::default(), near: Default::default(), near_tags: Default::default(), shares: Default::default(), words: Once::default() }
     }
 
     /// The name index, read at the first asking.
@@ -340,6 +350,26 @@ impl Engine {
         }
     }
 
+    /// A part of a read begins; or (again) does over, as if it hadn't (together.rs): what it said besides what it read, unsaid.
+    pub fn tries(&self, again: bool) {
+        let (mut before, mut scanned, mut log) = (self.before.lock().unwrap(), self.scanned.lock().unwrap(), self.log.lock().unwrap());
+        let mut lists = self.lists.lock().unwrap();
+        if again {
+            scanned.truncate(before.scanned);
+            self.no_names.store(before.no_names, Relaxed);
+            let mut by = self.by_names.lock().unwrap();
+            before.names.iter().for_each(|k| if let Some(n) = by.get_mut(k) { *n -= 1; });
+            lists.again();
+            log.unsay();
+        }
+        lists.part();
+        // (What's read weighs in how the rest is: as it did at first.)
+        if let Some(d) = self.data.had() {
+            d.tries(again);
+        }
+        *before = Before { scanned: scanned.len(), no_names: self.no_names.load(Relaxed), names: Vec::new() };
+        log.said = crate::together::part().then(Vec::new);
+    }
     /// The keys that the next statement's _t columns are of.
     pub fn keys(&self, keys: Vec<String>) {
         *self.keys.lock().unwrap() = Arc::new(keys);
@@ -366,9 +396,13 @@ impl Engine {
         if self.no_names.load(Relaxed) {
             return Ok(None);
         }
-        let Ok(n) = self.names() else {
-            self.no_names.store(true, Relaxed);
-            return Ok(None);
+        let n = match self.names() {
+            Ok(n) => n,
+            Err(e) if crate::together::later(&e) => return Err(e),
+            Err(_) => {
+                self.no_names.store(true, Relaxed);
+                return Ok(None);
+            }
         };
         let d = self.data()?;
         if n.packs.as_deref() != Some(d.packs.as_str()) || !d.about().0.same(&n.source) {
@@ -379,8 +413,12 @@ impl Engine {
         let whole = bbox.is_none() && place.is_none();
         if !whole {
             let mut by = self.by_names.lock().unwrap();
-            let k = by.entry((tags.to_vec(), bbox.map(|b| b.map(f64::to_bits)), place.map(str::to_string))).or_default();
+            let key: ByName = (tags.to_vec(), bbox.map(|b| b.map(f64::to_bits)), place.map(str::to_string));
+            let k = by.entry(key.clone()).or_default();
             *k += 1;
+            if crate::together::part() {
+                self.before.lock().unwrap().names.push(key);
+            }
             if *k > FEW {
                 return Ok(None);
             }
@@ -539,27 +577,31 @@ impl Engine {
         // (All there are, then without those a layer replaces, as they were.)
         // (Of what a layer replaces, as it was: how many the lists are sure of, which are taken away; and those to test. It has only its
         // lists, no blocks to test them in: but the full build's have them still, so they're tested there, with the rest, or not.)
+        // (All asked at once.)
+        let each: Vec<&Engine> = std::iter::once(self).chain(self.gone().iter().filter_map(|g| g.was)).collect();
+        let mut counted = crate::latest::all(each.len(), |i| each[i].words()?.counted(q, any))?;
+        let own = counted.remove(0);
         let (mut sure, mut unsure) = (0, rustc_hash::FxHashSet::default());
-        for was in self.gone().iter().filter_map(|g| g.was) {
-            let (n, ids, _) = was.words()?.counted(q, any)?.ok_or(EACH)?;
+        for c in counted {
+            let (n, ids, _) = c.ok_or(EACH)?;
             sure += n as i64;
             unsure.extend(ids);
         }
-        Ok(self.matched_count_all(q, any, &unsure)? - sure)
+        Ok(self.matched_count_all(q, any, own, &unsure)? - sure)
     }
     fn gone(&self) -> &[crate::latest::Gone] {
         self.gone.get().map_or(&[], |g| g)
     }
     /// not: those not to count, if the lists aren't sure of them. (If one of those is sure here, as a line's in one block here and in two
     /// there, it was counted, and there's no telling whether it was to be: each row's then asked for.)
-    fn matched_count_all(&self, q: &str, any: bool, not: &rustc_hash::FxHashSet<(u8, i64)>) -> Res<i64> {
+    fn matched_count_all(&self, q: &str, any: bool, counted: Option<Counted>, not: &rustc_hash::FxHashSet<(u8, i64)>) -> Res<i64> {
         let d = self.data()?;
         let n = self.names()?;
         if n.packs.as_deref() != Some(d.packs.as_str()) || !d.about().0.same(&n.source) {
             return Err("name match: this name index isn't of these packs".into());
         }
         let late = !self.gone().is_empty();
-        let Some((sure, ids, blocks)) = self.words()?.counted(q, any)? else {
+        let Some((sure, ids, blocks)) = counted else {
             if late {
                 return Err(EACH.into());
             }
@@ -665,9 +707,13 @@ impl Engine {
         if self.no_names.load(Relaxed) {
             return Ok(None);
         }
-        let Ok(n) = self.names() else {
-            self.no_names.store(true, Relaxed);
-            return Ok(None);
+        let n = match self.names() {
+            Ok(n) => n,
+            Err(e) if crate::together::later(&e) => return Err(e),
+            Err(_) => {
+                self.no_names.store(true, Relaxed);
+                return Ok(None);
+            }
         };
         let d = self.data()?;
         if n.packs.as_deref() != Some(d.packs.as_str()) || !d.about().0.same(&n.source) {
@@ -677,8 +723,12 @@ impl Engine {
         // read, kept for every outer row's.)
         if let Some((bbox, place)) = area {
             let mut by = self.by_names.lock().unwrap();
-            let k = by.entry((Vec::new(), bbox.map(|b| b.map(f64::to_bits)), place.map(str::to_string))).or_default();
+            let key: ByName = (Vec::new(), bbox.map(|b| b.map(f64::to_bits)), place.map(str::to_string));
+            let k = by.entry(key.clone()).or_default();
             *k += 1;
+            if crate::together::part() {
+                self.before.lock().unwrap().names.push(key);
+            }
             if *k > JOIN_FEW {
                 return Ok(None);
             }
@@ -747,7 +797,7 @@ impl Engine {
     /// The map's data, its index read at the first asking.
     pub fn data(&self) -> Res<&Data> {
         self.data.get(|| {
-            crate::latest::over(self.gone(), || Data::open(self.host.clone()))
+            crate::latest::over(self.gone(), &|| Data::open(self.host.clone()))
         })
     }
 
@@ -2003,7 +2053,11 @@ pub fn seek(e: &'static Engine, c: &mut Cursor, order: c_int, sought: Option<Sou
     // (A start of too many words, name match 'air*': read by what else is asked, as if it
     // weren't there, and SQLite tests it of each. So all of them, whatever the limit.)
     // (A layer without a name index: read by what else is asked, and SQLite tests each.)
-    if matching.is_some() && e.under.get().is_some() && e.names().is_err() {
+    let none = || match e.names() {
+        Err(why) if crate::together::later(&why) => Err(why),
+        n => Ok(n.is_err()),
+    };
+    if matching.is_some() && e.under.get().is_some() && none()? {
         if counting {
             return Err(EACH.into());
         }
@@ -2860,5 +2914,39 @@ mod brief {
             }
         }
         assert!(starts(&Geom::Point([0.0, 0.0]), 5).is_none());
+    }
+}
+
+#[cfg(test)]
+mod part_tests {
+    use super::*;
+
+    struct Nothing;
+    impl Host for Nothing {
+        fn read_all(&self, _: &[crate::host::Want]) -> Res<Vec<Vec<u8>>> {
+            Err("nothing".into())
+        }
+    }
+    /// (A join's count of the times a name's asked for matters only in big places: none in latest.mjs's made-up files.)
+    #[test]
+    fn a_part_done_over_begins_as_it_did() {
+        let e = Engine::new(Arc::new(Nothing));
+        let key: ByName = (Vec::new(), None, Some("Kitchener".into()));
+        e.by_names.lock().unwrap().insert(key.clone(), 2);
+        let now = || (e.by_names.lock().unwrap()[&key], e.scanned.lock().unwrap().len(), e.no_names.load(Relaxed), e.log.lock().unwrap().lines.iter().map(|l| l.times).sum::<u64>());
+        for again in [false, true, true] {
+            e.tries(again);
+            assert_eq!(now(), (2, 0, false, 0));
+            *e.by_names.lock().unwrap().get_mut(&key).unwrap() += 1;
+            e.before.lock().unwrap().names.push(key.clone());
+            e.scanned.lock().unwrap().push(((Vec::new(), None, None, None, None), false));
+            e.no_names.store(true, Relaxed);
+            let mut log = e.log.lock().unwrap();
+            log.said = Some(Vec::new());
+            log.asked("pois", "a".into(), Vec::new(), Vec::new());
+        }
+        // (Done: what it said stays.)
+        e.tries(false);
+        assert_eq!(now(), (3, 1, true, 1));
     }
 }

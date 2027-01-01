@@ -29,6 +29,7 @@ pub mod mercator;
 mod square;
 mod shares;
 pub mod tempspace;
+mod together;
 #[path = "../../goblin-rs/src/tiledec.rs"]
 pub mod tiledec;
 #[path = "../../goblin-rs/src/runs.rs"]
