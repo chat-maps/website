@@ -13,17 +13,18 @@ where address match '327 northlake dr waterloo'`,
   {
     label: "where streets meet Weber",
     shows: "map",
+    params: { ":street": "Weber Street", ":place": "Region of Waterloo" },
     sql: `with weber as (
   select osm, shared_nodes from pois
-  where tags ->> 'highway' is not null and name like 'weber street%'
-    and within(geom, 'Region of Waterloo')
+  where tags ->> 'highway' is not null and name like :street || '%'
+    and within(geom, :place)
 )
 select distinct r.name, a.value ->> 0 as lon, a.value ->> 1 as lat
 from weber w
 join pois r on shared_node_count(w.osm, r.osm) > 0
 join json_each(w.shared_nodes) a
 join json_each(r.shared_nodes) b on a.value = b.value
-where r.tags ->> 'highway' is not null and r.name not like 'weber street%'
+where r.tags ->> 'highway' is not null and r.name not like :street || '%'
 order by r.name`,
   },
   {
@@ -213,13 +214,14 @@ having count(*) = 1 and is_end and kind in ('residential', 'tertiary', 'unclassi
     label: "where roads cross railways in Kitchener",
     caption: "A road and a railway that share a point. Many are tagged [`railway=level_crossing`](https://wiki.openstreetmap.org/wiki/Tag:railway%3Dlevel_crossing) in OSM, but not all of them.",
     shows: "map",
+    params: { ":place": "Kitchener" },
     sql: `with roads as materialized (
   select name, p.value as node from pois, json_each(shared_nodes) p
   where tags ->> 'highway' in ('trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'service')
-    and intersects(shape, 'Kitchener')
+    and intersects(shape, :place)
 ), rails as materialized (
   select name, p.value as node from pois, json_each(shared_nodes) p
-  where tags ->> 'railway' in ('rail', 'light_rail') and intersects(shape, 'Kitchener')
+  where tags ->> 'railway' in ('rail', 'light_rail') and intersects(shape, :place)
 )
 select node ->> 0 as lon, node ->> 1 as lat, group_concat(distinct r.name) as road, group_concat(distinct t.name) as railway
 from roads r join rails t using (node)
@@ -314,41 +316,38 @@ from (select * from crawl order by step)
     caption: "Inspect addresses from `pois`, so that we can link back to OSM for fixing. Surface objects who seem to refer to a non-existent street in the surrounding city.",
     shows: "map",
     budget: 20,
+    params: { ":place": "Waterloo, Ontario" },
     sql: `select a.tags ->> 'addr:housenumber' as number,
   a.tags ->> 'addr:street' as street, a.osm, a.lon, a.lat
 from pois a
-where a.tags ->> 'addr:housenumber' is not null and within(a.geom, 'Waterloo, Ontario')
+where a.tags ->> 'addr:housenumber' is not null and within(a.geom, :place)
   and a.tags ->> 'addr:street' is not null
   and not exists (select 1 from pois s
-    where s.tags ->> 'highway' is not null and intersects(s.shape, 'Waterloo, Ontario')
+    where s.tags ->> 'highway' is not null and intersects(s.shape, :place)
       and s.name = a.tags ->> 'addr:street')
 order by street, number`,
   },
   {
     label: "how far you can bike from home without crossing a busy road",
-    caption: "Fill in your own `:home` and `:place`. `with recursive` spreads from the point of a street nearest your home to every point reachable by quiet streets.",
+    caption: "Fill in your own `:home`. `with recursive` spreads from the point of a street nearest your home to every point reachable by quiet streets.",
     shows: "map",
-    params: {":home":"327 Northlake Drive",":place":"Waterloo, Ontario",":busy":"secondary",":metres":"1500"},
+    params: { ":home": "327 Northlake Drive Waterloo" },
     sql: `with recursive
   home as materialized (
     select geom from pois
-    where address match :home and within(geom, :place)
+    where address match :home
     limit 1
   ),
-  -- Roads, biggest first: busy is :busy and every one bigger.
-  roads(kind, rank) as (values ('highway=trunk', 1), ('highway=primary', 2), ('highway=secondary', 3), ('highway=tertiary', 4)),
   ways as materialized (
-    select osm, 'highway=' || (tags ->> 'highway') as kind, name, shape from home, pois
+    select osm, tags ->> 'highway' as kind, name, shape from home, pois
     where tags ->> 'highway' in ('residential', 'living_street', 'service', 'footway',
         'path', 'cycleway', 'unclassified',
         'tertiary', 'secondary', 'primary', 'trunk')
-      and within(pois.geom, around(home.geom, :metres))
+      and within(pois.geom, around(home.geom, 1500))
     group by osm
   ),
-  busy as materialized (
-    select ways.* from ways join roads using (kind)
-    where rank <= (select rank from roads where kind = 'highway=' || :busy)
-  ),
+  -- Busy: secondary roads, and every one bigger.
+  busy as materialized (select * from ways where kind in ('trunk', 'primary', 'secondary')),
   -- Every point on a busy road: you'd have to cross it there.
   stop as materialized (select distinct p.value as node from busy, json_each(busy.shape, '$.coordinates') p),
   -- Each step from a quiet way's point to its next, both ways round.
@@ -382,11 +381,12 @@ select 'home', '#111827', null, geom from home`,
     label: "parks and bus stops in the Region of Waterloo",
     caption: "You can show multiple layers by using `union all` to join queries.",
     shows: "map",
+    params: { ":place": "Region of Waterloo" },
     sql: `select name, 'parks' as layer, 'green' as color, null as size, shape
-from pois where tags ->> 'leisure' = 'park' and within(geom, 'Region of Waterloo')
+from pois where tags ->> 'leisure' = 'park' and within(geom, :place)
 union all
 select name, 'bus stops', 'blue', 3, geom
-from pois where tags ->> 'highway' = 'bus_stop' and within(geom, 'Region of Waterloo')`,
+from pois where tags ->> 'highway' = 'bus_stop' and within(geom, :place)`,
   },
   {
     label: "the London Underground",
@@ -417,26 +417,33 @@ from n order by cafes desc`,
     label: "what drains into the Grand River",
     caption: "OSM's topology tracks the way a stream flows. `with recursive` finds all the streams upstream from the Grand.",
     shows: "map",
+    budget: 10,
+    params: { ":river": "Grand River", ":place": "Ontario", ":km": "40" },
     sql: `with recursive
-  -- The rivers and streams around the Grand. OSM draws each the way it flows.
+  -- The river, and the rivers and streams within :km km of it. OSM draws each the way it flows.
+  river as materialized (
+    select osm, shape, members from pois
+    where name = :river and tags ->> 'waterway' = 'river' and osm like 'r%' and within(geom, :place)
+    limit 1
+  ),
   ways as materialized (
-    select osm, name, shape, shape ->> '$.coordinates[#-1]' as mouth
-    from pois
-    where tags ->> 'waterway' in ('river', 'stream') and osm like 'w%'
-      and lon between -81 and -79.5 and lat between 42.8 and 44.25
+    select p.osm, p.name, p.shape, p.shape ->> '$.coordinates[#-1]' as mouth
+    from river, pois p
+    where p.tags ->> 'waterway' in ('river', 'stream') and p.osm like 'w%'
+      and within(p.geom, around(river.shape, :km * 1000))
   ),
   points as materialized (select p.value as point, osm from ways, json_each(shape, '$.coordinates') p),
   -- One whose last point is on another drains into it.
   drains as materialized (
     select ways.osm, name, points.osm as into_osm from ways join points on point = mouth and points.osm <> ways.osm
   ),
-  -- Up from the Grand, each keeping the name of the tributary it's part of.
+  -- Up from the river's own ways, each keeping the name of the tributary it's part of.
   basin(osm, tributary) as (
-    select osm, 'Grand River' from ways where name like 'Grand River%'
+    select m.value ->> 'osm', :river from river, json_each(river.members) m
     union
-    select d.osm, iif(tributary = 'Grand River', coalesce(d.name, '(unnamed)'), tributary)
+    select d.osm, iif(tributary = :river, coalesce(d.name, '(unnamed)'), tributary)
     from basin b join drains d on into_osm = b.osm
-    where d.name is null or d.name not like 'Grand River%'
+    where d.name is null or d.name <> :river
   ),
   tributaries as (
     select tributary, count(*) as streams, round(sum(line_length(shape)) / 1000) as km, collect(shape) as shape
@@ -444,8 +451,8 @@ from n order by cafes desc`,
     group by tributary
   )
 select tributary, streams, km, shape,
-  case when tributary = 'Grand River' or row_number() over (order by km desc) <= 7 then tributary else 'others' end as layer,
-  iif(tributary = 'Grand River', 4, 1) as size
+  case when tributary = :river or row_number() over (order by km desc) <= 7 then tributary else 'others' end as layer,
+  iif(tributary = :river, 4, 1) as size
 from tributaries
 order by size desc, km desc`,
   },
@@ -491,9 +498,10 @@ order by n.distance is null, n.distance`,
     label: "Kitchener in a grid: which spots have a school, a grocery store, a café, a pub and a park within 800 m",
     caption: "A 15-minute neighbourhood map: a 400 m grid (`with recursive`), and each cell's `nearest()` of each kind. Green has all five within a walk; red, none. It takes ten seconds or so.",
     shows: "map",
+    params: { ":place": "Kitchener", ":metres": "400", ":walk": "800" },
     sql: `with recursive
   -- The place, the grid's cell and the walk, in metres.
-  p(place, metres, walk) as (select 'Kitchener', 400, 800),
+  p(place, metres, walk) as (select :place, cast(:metres as real), cast(:walk as real)),
   box as (
     select min(value ->> '$[0]') as w, min(value ->> '$[1]') as s, max(value ->> '$[0]') as e, max(value ->> '$[1]') as n,
       metres / 111320.0 as dy, metres / 111320.0 / cos(radians(avg(value ->> '$[1]'))) as dx, place, walk
@@ -528,17 +536,19 @@ select has as of_5,
 from near`,
   },
   {
-    label: "Kitchener's busiest bus corridors",
+    label: "Metro Vancouver's busiest bus corridors",
     caption: "Each street drawn by how many bus routes run along it. `as materialized` reads each side once: a plain join of `pois` to `pois` here reads the streets again for every route's every member, and takes minutes.",
     shows: "map",
+    budget: 15,
+    params: { ":place": "Metro Vancouver" },
     sql: `with top as materialized (
   select m.value ->> 'osm' as osm, count(distinct r.osm) as routes
   from pois r, json_each(r.members) m
-  where r.tags ->> 'route' = 'bus' and within(r.geom, 'Kitchener') and m.value ->> 'osm' like 'w%'
+  where r.tags ->> 'route' = 'bus' and within(r.geom, :place) and m.value ->> 'osm' like 'w%'
   group by 1),
 streets as materialized (
   select osm, name, shape from pois
-  where tags ->> 'highway' is not null and within(geom, 'Kitchener'))
+  where tags ->> 'highway' is not null and within(geom, :place))
 select s.name, t.routes, s.shape, 1 + t.routes / 2.0 as size,
   case when t.routes >= 8 then '#b91c1c' when t.routes >= 4 then '#f97316' else '#fbbf24' end as color
 from top t join streets s using (osm)
