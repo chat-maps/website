@@ -5,15 +5,75 @@
   <link href="https://www.furfle.com/blog" />
   <link rel="self" href="https://www.furfle.com/blog/feed.xml" />
   <id>https://www.furfle.com/blog</id>
-  <updated>2026-12-20T00:00:00Z</updated>
+  <updated>2026-12-26T00:00:00Z</updated>
   <author><name>Furfle</name></author>
+  <entry>
+    <title>The `furfle` CLI tool</title>
+    <link href="https://www.furfle.com/blog/furfle-cli" />
+    <id>https://www.furfle.com/blog/furfle-cli</id>
+    <updated>2026-12-26T00:00:00Z</updated>
+    <summary>Query OSM data using SQL from the command line, with no database server.</summary>
+    <content type="html">&lt;p&gt;&lt;a href=&quot;https://www.furfle.com/sql&quot;&gt;Furfle SQL&lt;/a&gt; can be used in the browser. You may also want to use it from the command line, for example, as part of a script.&lt;/p&gt;
+&lt;h2 id=&quot;install&quot;&gt;Install&lt;/h2&gt;
+&lt;p&gt;To install on Linux or Mac:&lt;/p&gt;
+&lt;pre&gt;&lt;code class=&quot;language-bash&quot;&gt;curl -fL --create-dirs -o ~/.local/bin/furfle &amp;quot;https://github.com/furflehq/website/releases/download/furfle/furfle-$(uname -s | sed &amp;#39;s/Linux/linux/;s/Darwin/macos/&amp;#39;)-$(uname -m | sed s/aarch64/arm64/)&amp;quot;
+chmod +x ~/.local/bin/furfle
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;&lt;em&gt;Note: &lt;code&gt;~/.local/bin&lt;/code&gt; must be on your &lt;code&gt;PATH&lt;/code&gt; variable.&lt;/em&gt;&lt;/p&gt;
+&lt;p&gt;Once installed, you can keep it updated by periodically running &lt;code&gt;furfle update&lt;/code&gt;.&lt;/p&gt;
+&lt;h2 id=&quot;furfle-sql&quot;&gt;&lt;code&gt;furfle sql&lt;/code&gt;&lt;/h2&gt;
+&lt;p&gt;You can run arbitrary SQL:&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt;$ furfle sql &amp;quot;select count(1) from pois where name = &amp;#39;CN Tower&amp;#39;&amp;quot;
+count(1)
+────────
+       5
+1 row · 0.46 s · 0.3 MB (0.3 MB live), 15 req (15 live)
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Running just &lt;code&gt;furfle sql&lt;/code&gt; with no query will launch an interactive shell.&lt;/p&gt;
+&lt;p&gt;The long-lived process of the interactive shell can be a faster experience for iterating than one-off commands, as it is able to re-use the results of certain intermediate computation steps.&lt;/p&gt;
+&lt;h3 id=&quot;read-budget&quot;&gt;Read budget&lt;/h3&gt;
+&lt;p&gt;The CLI still obeys the &lt;a href=&quot;https://www.furfle.com/sql/help#budget&quot;&gt;read budget&lt;/a&gt; to prevent accidentally downloading tens of gigabytes of data.&lt;/p&gt;
+&lt;p&gt;You can increase it, for example with &lt;code&gt;--budget 100&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;The budget is not used if you are querying a local cut, see below.&lt;/p&gt;
+&lt;h3 id=&quot;cache&quot;&gt;Cache&lt;/h3&gt;
+&lt;p&gt;By default, up to one gigabyte of blocks will be cached locally so future queries don&amp;#39;t need to use the live network.&lt;/p&gt;
+&lt;p&gt;You can adjust this with &lt;code&gt;--cache NN&lt;/code&gt;, where NN is the size of the cache in megabytes.&lt;/p&gt;
+&lt;h3 id=&quot;output-formats&quot;&gt;Output formats&lt;/h3&gt;
+&lt;p&gt;&lt;code&gt;furfle sql&lt;/code&gt; returns the results using a formatter that can be configured via &lt;code&gt;--format csv&lt;/code&gt; or similar.&lt;/p&gt;
+&lt;p&gt;The options:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;csv&lt;/code&gt;&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;tsv&lt;/code&gt;&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;json&lt;/code&gt;&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;geojson&lt;/code&gt;&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;table&lt;/code&gt;&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;extended&lt;/code&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;code&gt;table&lt;/code&gt; and &lt;code&gt;extended&lt;/code&gt; are not very machine-readable, but are convenient for humans.&lt;/p&gt;
+&lt;h2 id=&quot;furfle-cut&quot;&gt;&lt;code&gt;furfle cut&lt;/code&gt;&lt;/h2&gt;
+&lt;p&gt;This is a somewhat experimental feature.&lt;/p&gt;
+&lt;p&gt;You can extract a specific region of the planet by running &lt;code&gt;furfle cut &amp;lt;region&amp;gt;&lt;/code&gt;:&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt;$ furfle cut &amp;quot;region of waterloo&amp;quot;
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;...that cut can then be queried without being online:&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt;$ furfle sql --cut region-of-waterloo &amp;quot;select name from pois where tags-&amp;gt;&amp;gt;&amp;#39;amenity&amp;#39; = &amp;#39;cafe&amp;#39; limit 5&amp;quot;
+name
+─────────────────
+Local Renaissance
+Second Cup
+MeMe&amp;#39;s Cafe
+Phidellia&amp;#39;s
+Tim Hortons
+5 rows · 0.02 s · 0.2 MB (0 MB live), 13 req (0 live)
+&lt;/code&gt;&lt;/pre&gt;</content>
+  </entry>
   <entry>
     <title>Introducing Furfle SQL</title>
     <link href="https://www.furfle.com/blog/introducing-furfle-sql" />
     <id>https://www.furfle.com/blog/introducing-furfle-sql</id>
     <updated>2026-12-20T00:00:00Z</updated>
     <summary>Query OSM data using SQL in the browser, with no database server.</summary>
-    <content type="html">&lt;p&gt;&lt;em&gt;I released a way to query OSM objects using SQL, entirely in the browser, without a database server: &lt;a href=&quot;https://www.furfle.com/sql&quot;&gt;Furfle SQL&lt;/a&gt;. There&amp;#39;s a &lt;a href=&quot;https://www.furfle.com/sql/help&quot;&gt;help guide with examples&lt;/a&gt;. There&amp;#39;s also a CLI tool.&lt;/em&gt;&lt;/p&gt;
+    <content type="html">&lt;p&gt;&lt;em&gt;I released a way to query OSM objects using SQL, entirely in the browser, without a database server: &lt;a href=&quot;https://www.furfle.com/sql&quot;&gt;Furfle SQL&lt;/a&gt;. There&amp;#39;s a &lt;a href=&quot;https://www.furfle.com/sql/help&quot;&gt;help guide with examples&lt;/a&gt;. There&amp;#39;s also a &lt;a href=&quot;https://www.furfle.com/blog/furfle-cli&quot;&gt;CLI tool&lt;/a&gt;.&lt;/em&gt;&lt;/p&gt;
 &lt;p&gt;Furfle Maps seemed to work reasonably well on top of &lt;a href=&quot;https://www.furfle.com/blog/serving-static-files&quot;&gt;the collection of static files&lt;/a&gt;.&lt;/p&gt;
 &lt;p&gt;I wondered...could those files drive other apps? What would be a general-purpose thing that tested their suitability for reuse?&lt;/p&gt;
 &lt;p&gt;Two things from my past informed where my mind went next:&lt;/p&gt;

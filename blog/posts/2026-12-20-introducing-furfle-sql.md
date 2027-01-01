@@ -4,7 +4,7 @@ date: 2026-12-20
 description: "Query OSM data using SQL in the browser, with no database server."
 ---
 
-*I released a way to query OSM objects using SQL, entirely in the browser, without a database server: [Furfle SQL](https://www.furfle.com/sql). There's a [help guide with examples](https://www.furfle.com/sql/help). There's also a CLI tool.*
+*I released a way to query OSM objects using SQL, entirely in the browser, without a database server: [Furfle SQL](https://www.furfle.com/sql). There's a [help guide with examples](https://www.furfle.com/sql/help). There's also a [CLI tool](https://www.furfle.com/blog/furfle-cli).*
 
 Furfle Maps seemed to work reasonably well on top of [the collection of static files](https://www.furfle.com/blog/serving-static-files).
 

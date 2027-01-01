@@ -342,6 +342,7 @@ const legend = () => el("p", "help-legend", `<span class="read">Green</span>: li
       "<li><b>Where:</b> <code>within()</code> limits results to only those inside of a named administrative boundary.</li>" +
       "<li><b>Checked after:</b> other <code>where</code> clauses are evaluated after the data is fetched, they don't help to limit network reads.</li>"));
     parts.push(el("p", "help-lede", "Results are streamed until the query is complete or the <a href=\"#\" data-go=\"budget\">configurable data read limit</a> is reached."));
+    parts.push(el("div", "help-note", "<b>Prefer to use the command line?</b>Use the <a href=\"/blog/furfle-cli\"><code>furfle</code> command line tool</a> to query the dataset."));
     ROADMAP.forEach(([h, pages]) => {
       const g = el("div", "help-cards help-grid");
       for (const [p, line] of pages) g.append(link(p, line));
