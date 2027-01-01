@@ -47,7 +47,7 @@ pub trait Host: Send + Sync {
 }
 
 /// What a query has read: bytes from the network and the requests that took (each try, and
-/// each pointer's check that it's the same), and bytes from the cache and the reads
+/// each pointer's check that it's the same), and bytes from the disk (the cache, or a cut) and the reads
 /// that took. Each piece once, for where it first came from.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Spent {
@@ -130,7 +130,8 @@ impl Host for Cut {
         self.asked.store(0, Relaxed);
     }
     fn spent(&self) -> Option<Spent> {
-        Some(Spent { bytes: self.read.load(Relaxed), requests: self.asked.load(Relaxed), kept: 0, kept_reads: 0 })
+        // (From the disk, none of it from the network.)
+        Some(Spent { bytes: 0, requests: 0, kept: self.read.load(Relaxed), kept_reads: self.asked.load(Relaxed) })
     }
     fn read_all(&self, want: &[Want]) -> Res<Vec<Vec<u8>>> {
         {
@@ -210,6 +211,17 @@ mod tests {
         assert_eq!(once.get(|| Err("stopped".into())), Err("stopped".into()));
         assert_eq!(once.get(|| Ok(1)), Ok(&1));
         assert_eq!(once.get(|| Err("not asked again".into())), Ok(&1));
+    }
+
+    #[test]
+    fn a_cut_reads_nothing_from_the_network() {
+        let dir = std::env::temp_dir().join(format!("furfle-read-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("a"), [0; 1000]).unwrap();
+        let cut = Cut::layer(dir.to_str().unwrap());
+        cut.read_all(&[Want { file: "a".into(), at: 0, n: Some(1000) }]).unwrap();
+        assert_eq!(cut.spent(), Some(Spent { bytes: 0, requests: 0, kept: 1000, kept_reads: 1 }));
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     /// Whoever reads may hold a lock that all of rayon's threads wait for (#1194).
