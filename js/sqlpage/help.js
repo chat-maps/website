@@ -255,20 +255,19 @@ const PAGES = [
   ...["tags", "names", "addresses"].map((g) => [g, GUIDES[g].title]),
   ["connections", GUIDES.connections.title, "Going further"],
   ["relations", "Relations", "Going further"], ["functions", "Places & geometry", "Going further"], ["styling", "Map styling", "Going further"], ["advanced", "Advanced examples", "Going further"],
-  ["osm", "Finding things in OSM", "Reference"], ["params", "Parameters", "Reference"], ["budget", "The read budget", "Reference"], ["meta", "About the data", "Reference"],
+  ["params", "Parameters", "Reference"], ["budget", "The read budget", "Reference"], ["meta", "About the data", "Reference"],
 ];
 // Start here's roadmap: its steps after the tables, each its pages, with a line each.
 // (Claude's rough draft of the headings and lines, for Colin to rewrite.)
 const ROADMAP = [
   ["Finding things", [["tags", "Features by what they are and where."], ["names", "Features by name."], ["addresses", "Features by address."]]],
   ["Go further", [["connections", "Where roads and paths meet."], ["relations", "Routes, boundaries and what they're made of."], ["functions", "Lengths, areas, distances, and what's inside what."], ["styling", "Colours, labels and widths on the map."], ["advanced", "Bigger queries, built up a step at a time."]]],
-  ["When you're stuck", [["osm", "What OSM calls the thing you're after."], ["params", "Inputs for a query: :place."], ["budget", "Why a query stopped, and how to let it read more."], ["meta", "How recent the data is, and where it's from."]]],
+  ["When you're stuck", [["params", "Inputs for a query: :place."], ["budget", "Why a query stopped, and how to let it read more."], ["meta", "How recent the data is, and where it's from."]]],
 ];
 // Each page's examples, by label (examples.js's: test/sqlhelp.test.mjs).
 export const PAGE_EXAMPLES = {
   ...Object.fromEntries(Object.entries(TABLES).map(([t, d]) => [t, d.examples])),
   ...Object.fromEntries(Object.entries(GUIDES).map(([g, d]) => [g, d.examples])),
-  osm: ["Kitchener's commonest amenities", "...then list one of them: Kitchener's places of worship", "what tags Kitchener's cafés have", "Kitchener's cafés, by cuisine", "every tag of each thing named Kitchener City Hall"],
   functions: ["Drawing the shape of Canada", "grocery stores within 800 m of each ION station", "playgrounds within 200 m of the Iron Horse Trail", "Kitchener's neighbourhoods with no playground", "Waterloo homes, coloured by how far they are from a bus stop"],
   styling: ["cafés in each Paris arrondissement", "parks and bus stops in the Region of Waterloo", "Kitchener's bus routes, in their own colours", "dams and weirs on the Grand River"],
   advanced: ["what drains into the Grand River", "Kitchener in a grid: which spots have a school, a grocery store, a café, a pub and a park within 800 m", "Kitchener's busiest bus corridors", "a brewery crawl across the Region of Waterloo, the nearest one next", "how far you can bike from home without crossing a busy road", "Waterloo addresses with nonexistent streets"],
@@ -398,10 +397,6 @@ const legend = () => el("p", "help-legend", `<span class="read">Green</span>: li
     // (Claude's rough draft, for Colin to rewrite.)
     parts.push(el("h3", "", "Relations"));
     parts.push(el("p", "help-lede", 'Routes, boundaries and multipolygons are <a href="https://wiki.openstreetmap.org/wiki/Relation" target="_blank" rel="noopener">relations</a>: OSM\'s way of grouping other features. In <a href="#" data-go="pois"><code>pois</code></a>, a relation\'s <code>members</code> lists what\'s in it, and every feature\'s <code>parents</code> lists the relations it\'s in. A relation can be found by its id anywhere, with no box: <code>osm = \'r5936749\'</code>.'));
-    parts.push(legend(), ...examplesOf(id));
-  } else if (id === "osm") {
-    parts.push(el("h3", "", "Finding things in OSM"));
-    parts.push(el("p", "help-lede", 'Not sure what OpenStreetMap calls something? Wiki\'s <a href="https://wiki.openstreetmap.org/wiki/Map_features" target="_blank" rel="noopener">map features</a> page is a good starting point.'));
     parts.push(legend(), ...examplesOf(id));
   } else if (id === "params") {
     parts.push(el("h3", "", "Parameters"));

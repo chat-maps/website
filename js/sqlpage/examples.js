@@ -236,21 +236,6 @@ where tags ->> 'leisure' = 'park' and within(geom, 'Waterloo, Ontario')
 order by m2 desc limit 10`,
   },
   {
-    label: "what tags Kitchener's cafés have",
-    caption: "Use `json_each` to unroll an object's tags for further analysis.",
-    sql: `select j.key, count(*) as n
-from pois, json_each(pois.tags) j
-where tags ->> 'amenity' = 'cafe' and within(geom, 'Kitchener')
-group by j.key order by n desc`,
-  },
-  {
-    label: "Kitchener's cafés, by cuisine",
-    sql: `select tags ->> 'cuisine' as cuisine, count(*) as n
-from pois
-where tags ->> 'amenity' = 'cafe' and within(geom, 'Kitchener')
-group by cuisine order by n desc`,
-  },
-  {
     label: "ski runs in Colorado, by ski area and difficulty",
     caption: "Named downhill runs by difficulty, grouped by ski area, as mapped in OSM: often more than a resort's own count.",
     params: { ":region": "Colorado" },
@@ -394,22 +379,6 @@ union all
 select 'home', '#111827', null, geom from home`,
   },
   {
-    label: "Kitchener's commonest amenities",
-    sql: `select tags ->> 'amenity' as amenity, count(*) as n
-from pois
-where tags ->> 'amenity' is not null and within(geom, 'Kitchener')
-group by amenity
-order by n desc limit 20`,
-  },
-  {
-    label: "...then list one of them: Kitchener's places of worship",
-    shows: "map",
-    sql: `select name, tags ->> 'religion' as religion, lon, lat
-from pois
-where tags ->> 'amenity' = 'place_of_worship' and within(geom, 'Kitchener')
-order by religion nulls last`,
-  },
-  {
     label: "parks and bus stops in the Region of Waterloo",
     caption: "You can show multiple layers by using `union all` to join queries.",
     shows: "map",
@@ -517,12 +486,6 @@ left join nearest('highway=bus_stop', h.geom) n
 where h.tags ->> 'addr:housenumber' is not null
   and within(h.geom, 'Waterloo, Ontario')
 order by n.distance is null, n.distance`,
-  },
-  {
-    label: "every tag of each thing named Kitchener City Hall",
-    sql: `select p.osm, t.key || '=' || t.value as tag
-from pois p, json_each(p.tags) t
-where p.name = 'Kitchener City Hall' and within(p.geom, 'Kitchener')`,
   },
   {
     label: "Kitchener in a grid: which spots have a school, a grocery store, a café, a pub and a park within 800 m",
