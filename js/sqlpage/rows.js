@@ -26,8 +26,7 @@ export function rowsInView(top, bottom, height, count, over = OVER) {
  *  page itself: null). -> { table, pick(i), row(i) }: pick(i) shows row i picked (scrolled
  *  to in its scroller, if it's not in view; not the page, which would leave the map, above
  *  the table on a phone; -1, none); row(i) its <tr> where it's drawn. A row's <tr> says its
- *  index: dataset.i. hover(i): row i marked as under the pointer on the map, and scrolled to
- *  as pick's is (-1, none). */
+ *  index: dataset.i. */
 export function rowsTable(columns, rows, { cell, scroller = () => null }) {
   const table = document.createElement("table");
   const head = document.createElement("tr");
@@ -35,12 +34,11 @@ export function rowsTable(columns, rows, { cell, scroller = () => null }) {
   const thead = document.createElement("thead"), body = document.createElement("tbody");
   thead.append(head);
   table.append(thead, body);
-  let picked = -1, hovered = -1;
+  let picked = -1;
   const make = (i) => {
     const tr = document.createElement("tr");
     tr.dataset.i = i;
     if (i === picked) tr.classList.add("picked");
-    if (i === hovered) tr.classList.add("hovered");
     rows[i].forEach((v, k) => tr.append(cell(columns[k], v, k, i)));
     return tr;
   };
@@ -82,12 +80,12 @@ export function rowsTable(columns, rows, { cell, scroller = () => null }) {
     rows.forEach((_, i) => { const tr = make(i); drawn.set(i, tr); body.append(tr); });
     const mark = (cls) => (i) => {
       for (const tr of body.querySelectorAll(`tr.${cls}`)) tr.classList.remove(cls);
-      if (cls === "picked") picked = i; else hovered = i;
+      if (cls === "picked") picked = i;
       const tr = row(i);
       // (Clear of the header: sql.css's scroll-margin.)
       if (tr) { tr.classList.add(cls); tr.style.scrollMarginTop = `${head.getBoundingClientRect().height}px`; if (scroller()) tr.scrollIntoView({ block: "nearest" }); }
     };
-    return { table, pick: mark("picked"), hover: mark("hovered"), row, start: listen };
+    return { table, pick: mark("picked"), row, start: listen };
   }
   // Many: the spacers, and what's drawn between them.
   const spacer = () => { const tr = document.createElement("tr"); tr.className = "spacer"; tr.append(Object.assign(document.createElement("td"), { colSpan: columns.length })); return tr; };
@@ -137,7 +135,7 @@ export function rowsTable(columns, rows, { cell, scroller = () => null }) {
   };
   const mark = (cls) => (i) => {
     for (const tr of body.querySelectorAll(`tr.${cls}`)) tr.classList.remove(cls);
-    if (cls === "picked") picked = i; else hovered = i;
+    if (cls === "picked") picked = i;
     if (i < 0 || !height) return;
     // (Out of the scroller's view: scrolled to, it in the middle.)
     const s = scroller();
@@ -150,5 +148,5 @@ export function rowsTable(columns, rows, { cell, scroller = () => null }) {
     }
     row(i)?.classList.add(cls);
   };
-  return { table, pick: mark("picked"), hover: mark("hovered"), row, start };
+  return { table, pick: mark("picked"), row, start };
 }

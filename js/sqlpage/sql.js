@@ -218,8 +218,8 @@ function start() {
       const near = at([[p.x - 3, p.y - 3], [p.x + 3, p.y + 3]], SHAPES.slice(0, 3));
       return pick(near.length ? near : at(p, SHAPES.slice(3)));
     };
-    // (The row under the pointer on the map: marked in the table, and scrolled to there, its
-    // shape picked out; once a frame. A layer's of its own isn't in the table.)
+    // (The row under the pointer on the map: its shape picked out, once a frame. Not marked in
+    // the table: that was too distracting.)
     let over = -1, overQueued = null;
     const hoverAt = (p) => {
       overQueued = p;
@@ -232,8 +232,6 @@ function start() {
         map.getCanvas().style.cursor = i >= 0 ? "pointer" : "";
         if (i === over) return;
         over = i;
-        const inTable = i >= 0 && !shown.layers.some((l) => i >= l.from && i < l.from + l.rows.length);
-        shownTable?.hover?.(inTable ? i : -1);
         light(i);
       });
     };
@@ -311,8 +309,8 @@ function start() {
   // (Made when first wanted: el is defined below.)
   let drawerEl = null;
   // (While it's open on a wide screen, the query and its table slide aside for the map, the
-  // table's first columns still showing (css/sql.css, body.drawn): hovering the map marks its
-  // rows there. A button at the pane's top brings the query back.)
+  // table's first columns still showing (css/sql.css, body.drawn). A button at the pane's top
+  // brings the query back.)
   let backTab = null;
   const wide = () => matchMedia("(min-width: 801px)").matches;
   function aside(on, then) {
