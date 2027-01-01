@@ -4,7 +4,7 @@
 // One run brings it up to now: every few minutes, by a timer. OLD: a planet GOB's state (state.rs), of the live build's day or
 // before. WORK: its own. OUT: what's published, a folder for now:
 //   latest.json    a full build, and the layers over it, each over those before (Said)
-//   NAME.layer     a layer, in one file (onefile.rs). Never written again, so whoever read latest.json has what it said, for KEEP seconds more.
+//   NAME.layer     a layer, in one file (onefile.rs). Never written again, so whoever read latest.json has what it said, for KEEP seconds after another's there.
 // Three layers, the big ones made less often: the day's, every BIG hours; over it, the hours' since, once an hour; and over them
 // what's come since, which is small, and made each run.
 //
@@ -14,7 +14,7 @@
 //   BUILD    the full build (planet-20261231a, whose names are planet-names-20261231a; default: the live one)
 //   FROM     the first run's: what's in OLD, and in WORK/since if there's any there, is up to this (2026-12-31T01:00:00Z)
 //   QRANK    qrank.db, as the build's; MOVES: the build's nodes.moves; REPO: the checkout whose tools/goblin/*.mjs it runs
-//   UPLOAD   where OUT goes too, as rclone says it (:s3:chat-maps/site/latest, with R2's keys as AWS_ACCESS_KEY_ID and
+//   UPLOAD   where OUT goes too, as rclone says it (:s3:furfle-patches, with R2's keys as AWS_ACCESS_KEY_ID and
 //            AWS_SECRET_ACCESS_KEY; or a folder): the layers, then latest.json (none: nowhere)
 //   HOURS    at most so many hours' diffs in a piece, when it's behind (6)
 //   UNTIL    no diffs after this; TIMES=1: each step's
@@ -53,11 +53,16 @@ struct At {
     /// The layers of whole hours, as published: their build, and each and up to when.
     #[serde(default)]
     made: Option<(String, Vec<(Piece, Layer)>)>,
-    /// The layers uploaded, and up to when the latest.json is that was.
+    /// Where it's uploaded to; the layers there, and up to when the latest.json there is.
+    #[serde(default)]
+    place: String,
     #[serde(default)]
     sent: Vec<String>,
     #[serde(default)]
     said: Option<String>,
+    /// Those of them it no longer says, and since when.
+    #[serde(default)]
+    gone: std::collections::BTreeMap<String, i64>,
 }
 #[derive(Serialize)]
 struct Said<'a> { build: &'a str, names: String, to: String, layers: &'a [Layer] }
@@ -312,14 +317,22 @@ impl Job {
             println!("what's come since: {:.1} s", t.elapsed().as_secs_f64());
         }
         let said = Said { build, names: build.replacen('-', "-names-", 1), to: iso(self.at.to), layers: &layers };
+        // (What the last one said is there KEEP from now, not from when it was made: the big one's hours old by then.)
+        if let Ok(was) = std::fs::read(self.out.join("latest.json")) {
+            #[derive(Deserialize)] struct Was { layers: Vec<Layer> }
+            let was: Was = serde_json::from_slice(&was).map_err(|e| format!("latest.json: {e}"))?;
+            for l in &was.layers { if let Ok(f) = std::fs::File::options().write(true).open(self.layer(&l.name)) { f.set_modified(std::time::SystemTime::now()).map_err(|e| e.to_string())?; } }
+        }
         put(&self.out.join("latest.json"), &serde_json::to_vec(&said).unwrap())?;
         self.at.made = Some((build.to_string(), made));
         self.save()?;
         self.tidy(&layers)
     }
     /// What's in OUT and not where it's uploaded to: the layers, then latest.json, so that it never says one that isn't there; and then those
-    /// no longer in OUT, deleted there.
+    /// it hasn't said for KEEP, deleted there.
     fn upload(&mut self, to: &str) -> Res<()> {
+        // (Another place than the last run's: nothing's there yet.)
+        if self.at.place != to { (self.at.place, self.at.sent, self.at.said, self.at.gone) = (to.into(), vec![], None, Default::default()); }
         #[derive(Deserialize)] struct Its { to: String, layers: Vec<Layer> }
         let its: Its = serde_json::from_slice(&std::fs::read(self.out.join("latest.json")).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
         if self.at.said.as_ref() == Some(&its.to) { return Ok(()) }
@@ -334,11 +347,14 @@ impl Job {
         }
         self.rclone("upload latest.json", &["copyto", "--ignore-times", self.out.join("latest.json").to_str().unwrap(), &format!("{to}/latest.json"), "--header-upload", "Content-Type: application/json", "--header-upload", "Cache-Control: public, max-age=30"])?;
         self.at.said = Some(its.to);
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64;
+        let (sent, said): (_, Vec<String>) = (self.at.sent.clone(), its.layers.into_iter().map(|l| l.name).collect());
+        let old = unsaid(&mut self.at.gone, &sent, &said, now);
         self.save()?;
-        for name in self.at.sent.clone() {
-            if self.layer(&name).exists() { continue }
+        for name in old {
             self.rclone("delete", &["deletefile", &format!("{to}/{name}.layer")])?;
             self.at.sent.retain(|n| *n != name);
+            self.at.gone.remove(&name);
             self.save()?;
         }
         println!("uploaded: {:.1} MB, {:.1} s", bytes as f64 / 1e6, t.elapsed().as_secs_f64());
@@ -385,6 +401,12 @@ impl Job {
 fn again(of: i64, made: &[i64], hour: i64) -> Option<(usize, i64)> {
     if made.last().map_or(of, |t| *t) >= hour { return None }
     match made.first() { Some(big) if hour - big < BIG * HOUR => Some((1, *big)), _ => Some((0, of)) }
+}
+/// Which of the layers sent haven't been said for KEEP; and, in `gone`, since when each hasn't.
+fn unsaid(gone: &mut std::collections::BTreeMap<String, i64>, sent: &[String], said: &[String], now: i64) -> Vec<String> {
+    gone.retain(|n, _| !said.contains(n));
+    for n in sent.iter().filter(|n| !said.contains(n)) { gone.entry(n.clone()).or_insert(now); }
+    gone.iter().filter(|(_, t)| now - **t > KEEP as i64).map(|(n, _)| n.clone()).collect()
 }
 fn stamp(t: i64) -> String { iso(t).replace(['-', ':'], "") }
 /// Pieces, those of one whole hour together; but those from before `first`, no longer wanted. (One of several hours is as it is.)
@@ -480,6 +502,16 @@ mod tests {
         assert_eq!(again(h(1), &[h(2), h(7)], h(7)), None);
         assert_eq!(again(h(1), &[h(2), h(6)], h(7)), Some((1, h(2))));
         assert_eq!(again(h(1), &[h(2), h(7)], h(8)), Some((0, h(1))));
+    }
+    #[test]
+    fn a_layer_replaced_stays_a_while() {
+        let (mut gone, v) = (Default::default(), |s: &[&str]| s.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+        let (sent, keep) = (v(&["day-1", "day-2", "new-1"]), KEEP as i64);
+        // (However long ago it was made: from when it's first not said.)
+        assert!(unsaid(&mut gone, &sent, &v(&["day-1", "new-1"]), 9 * keep).is_empty());
+        assert!(unsaid(&mut gone, &sent, &v(&["day-2"]), 9 * keep + 60).is_empty());
+        assert!(unsaid(&mut gone, &sent, &v(&["day-2"]), 10 * keep + 60).is_empty());
+        assert_eq!(unsaid(&mut gone, &sent, &v(&["day-2"]), 10 * keep + 61), v(&["day-1", "new-1"]));
     }
     #[test]
     fn a_minute_found() {

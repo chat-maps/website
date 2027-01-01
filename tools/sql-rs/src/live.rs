@@ -13,7 +13,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const SITE: &str = "https://files.furfle.com/site";
 /// Where the latest is (goblin-rs latest's UPLOAD).
-pub const LATEST: &str = "https://files.furfle.com/site/latest";
+pub const LATEST: &str = "https://patches.furfle.com";
 const LIVE: &str = "https://www.furfle.com/js/shared/live.js";
 /// (The build this was written for: where the site can't say, and never has.)
 const LIVE_JS: &str = include_str!("../../../js/shared/live.js");
