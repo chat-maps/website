@@ -62,6 +62,7 @@ mod lossy;
 mod mercator;
 pub mod meta;
 mod names;
+mod onefile;
 pub mod pack;
 mod packparts;
 mod points;
@@ -418,6 +419,10 @@ pub fn main(args: Vec<String>) {
     }
     if args.len() == 6 && args[1] == "layer" && args[2] == "edits" {
         layer::edits(&args[3], &args[4], &args[5]);
+        return;
+    }
+    if args.len() == 5 && args[1] == "layer" && args[2] == "file" {
+        println!("{}", latest::file(std::path::Path::new(&args[3]), std::path::Path::new(&args[4])).unwrap_or_else(|e| panic!("{e}")));
         return;
     }
     if args.len() > 5 && args[1] == "layer" && args[2] == "over" {

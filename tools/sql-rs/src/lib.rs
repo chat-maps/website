@@ -33,6 +33,8 @@ pub mod tempspace;
 pub mod tiledec;
 #[path = "../../goblin-rs/src/runs.rs"]
 mod runs;
+#[path = "../../goblin-rs/src/onefile.rs"]
+mod onefile;
 #[path = "../../goblin-rs/src/meta.rs"]
 pub mod edited;
 

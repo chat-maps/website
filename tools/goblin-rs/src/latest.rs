@@ -4,8 +4,9 @@
 // One run brings it up to now: every few minutes, by a timer. OLD: a planet GOB's state (state.rs), of the live build's day or
 // before. WORK: its own. OUT: what's published, a folder for now:
 //   latest.json    a full build, and the layers over it, each over those before (Said)
-//   NAME/          a layer. Never written again, so whoever read latest.json has what it said, for KEEP seconds more.
-// Two layers: the day's, made once an hour, and over it what's come since, which is small, and made each run.
+//   NAME.layer     a layer, in one file (onefile.rs). Never written again, so whoever read latest.json has what it said, for KEEP seconds more.
+// Three layers, the big ones made less often: the day's, every BIG hours; over it, the hours' since, once an hour; and over them
+// what's come since, which is small, and made each run.
 //
 // WORK/at.json: how far it's got. WORK/since: every edit since OLD's (since.rs). WORK/pieces: a layer for each run's diffs, joined to
 // one an hour. None is of both sides of an hour, and a full build is of all up to an hour: so the layers over a newer build
@@ -13,6 +14,8 @@
 //   BUILD    the full build (planet-20261231a, whose names are planet-names-20261231a; default: the live one)
 //   FROM     the first run's: what's in OLD, and in WORK/since if there's any there, is up to this (2026-12-31T01:00:00Z)
 //   QRANK    qrank.db, as the build's; MOVES: the build's nodes.moves; REPO: the checkout whose tools/goblin/*.mjs it runs
+//   UPLOAD   where OUT goes too, as rclone says it (:s3:chat-maps/site/latest, with R2's keys as AWS_ACCESS_KEY_ID and
+//            AWS_SECRET_ACCESS_KEY; or a folder): the layers, then latest.json (none: nowhere)
 //   HOURS    at most so many hours' diffs in a piece, when it's behind (6)
 //   UNTIL    no diffs after this; TIMES=1: each step's
 use crate::meta::{format_time as iso, parse_time as secs};
@@ -29,6 +32,12 @@ const HOUR: i64 = 3600;
 const KEEP: u64 = 7200;
 /// How long pieces do: a build's a day old when it goes live, or two.
 const PIECES: i64 = 4 * 24 * HOUR;
+/// How often the big layer's made: hours.
+const BIG: i64 = 6;
+/// A layer's GOB over this, and what it's packed beside isn't packed at once: each may take a GB or two.
+const AT_ONCE: u64 = 20_000_000;
+/// R2's S3 (tools/goblin/pipeline.sh's too).
+const R2: &str = "https://8bff8eb260187c73b1cbd37122c44312.r2.cloudflarestorage.com";
 
 /// (from, to]: seconds.
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
@@ -41,15 +50,21 @@ struct At {
     /// How many files of WORK/since are of those.
     since: usize,
     pieces: Vec<Piece>,
-    /// The day's layer, as published: its build, and up to when.
-    day: Option<(String, Piece, Layer)>,
+    /// The layers of whole hours, as published: their build, and each and up to when.
+    #[serde(default)]
+    made: Option<(String, Vec<(Piece, Layer)>)>,
+    /// The layers uploaded, and up to when the latest.json is that was.
+    #[serde(default)]
+    sent: Vec<String>,
+    #[serde(default)]
+    said: Option<String>,
 }
 #[derive(Serialize)]
 struct Said<'a> { build: &'a str, names: String, to: String, layers: &'a [Layer] }
 /// has: whether there's anything in it, or it only hides; old: which of what it's over it replaces anything of (0: the build).
-/// (What has nothing isn't made: no step of a build's is for that.)
+/// first: how much of its file is worth reading at once. (What has nothing isn't made: no step of a build's is for that.)
 #[derive(Serialize, Deserialize, Clone)]
-struct Layer { name: String, has: bool, old: Vec<usize> }
+struct Layer { name: String, has: bool, old: Vec<usize>, first: u64 }
 fn any(gob: &str) -> bool { std::fs::metadata(format!("{gob}.only")).is_ok_and(|m| m.len() > 0) }
 
 /// A whole file or none.
@@ -58,6 +73,31 @@ fn put(path: &Path, bytes: &[u8]) -> Res<()> {
     std::fs::write(&part, bytes).and_then(|_| std::fs::rename(&part, path)).map_err(|e| format!("{}: {e}", path.display()))
 }
 fn all(dir: &Path) -> Vec<PathBuf> { let mut v: Vec<_> = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).collect(); v.sort(); v }
+
+/// A layer's folder as one file: how much of it to read first. That's what's small, or read by every query. Not what furfle doesn't read of
+/// a layer: the kinds as JSON (kinds.pieces.bin and kinds.root.bin have them), and what a region's cut is made by.
+pub fn file(dir: &Path, to: &Path) -> Res<u64> {
+    let fail = |e: std::io::Error| format!("{}: {e}", to.display());
+    let (mut left, mut files) = (vec![dir.to_path_buf()], vec![]);
+    while let Some(d) = left.pop() {
+        for p in all(&d) {
+            if p.is_dir() { left.push(p); continue }
+            let (name, len) = (p.strip_prefix(dir).unwrap().to_str().unwrap().replace('\\', "/"), p.metadata().map_err(fail)?.len());
+            let last = name.rsplit('/').next().unwrap();
+            if last == "kinds.json" || last.starts_with("kinds.cut.") { continue }
+            let first = len <= 8192 || last == "tiles.parts.json" || last == "hide.bin" || last == "index.json" && !name.contains("names/");
+            files.push((!first, name, len, p));
+        }
+    }
+    files.sort();
+    let head = crate::onefile::head(&files.iter().map(|f| (f.1.clone(), f.2)).collect::<Vec<_>>());
+    let part = to.with_extension("part");
+    let mut o = std::io::BufWriter::new(std::fs::File::create(&part).map_err(fail)?);
+    std::io::Write::write_all(&mut o, &head).map_err(fail)?;
+    for (_, _, len, p) in &files { if std::io::copy(&mut std::fs::File::open(p).map_err(fail)?, &mut o).map_err(fail)? != *len { return Err(format!("{}: changed", p.display())) } }
+    o.into_inner().map_err(|e| fail(e.into_error()))?.sync_all().and_then(|_| std::fs::rename(&part, to)).map_err(fail)?;
+    Ok(head.len() as u64 + files.iter().filter(|f| !f.0).map(|f| f.2).sum::<u64>())
+}
 
 struct Net(reqwest::blocking::Client);
 impl Net {
@@ -179,7 +219,7 @@ impl Job {
         let t = Instant::now();
         let files = all(&dir).len();
         if files > 0 {
-            let name = iso(to).replace(['-', ':'], "");
+            let name = stamp(to);
             let out = self.piece(&name);
             self.goblin("layer", ["layer", &self.old, dir.to_str().unwrap(), &out, self.work.join("since").to_str().unwrap()], &[])?;
             self.at.pieces.push(Piece { name, from, to });
@@ -211,24 +251,27 @@ impl Job {
         let _ = std::fs::remove_file(&bounds);
         std::fs::remove_dir_all(&side).map_err(|e| e.to_string())
     }
-    /// A layer's folder: it, and what it replaces of the build and of each under it.
-    fn publish(&self, name: &str, gob: &str, under: &[&str]) -> Res<Layer> {
-        let to = self.out.join(name);
+    /// A layer's file: it, and what it replaces of the build and of each under it.
+    fn publish(&self, name: &str, gob: &str, under: &[String]) -> Res<Layer> {
+        let to = self.work.join("tmp").join(format!("{name}.d"));
         let _ = std::fs::remove_dir_all(&to);
         let mut of = vec![(name.to_string(), gob.to_string(), to.clone())];
         if under.is_empty() { of.push((format!("{name}-old"), format!("{gob}.was"), to.join("old"))) } else {
-            self.goblin("over", ["layer", "over", &self.old, gob].into_iter().chain(under.iter().copied()), &[])?;
+            self.goblin("over", ["layer", "over", &self.old, gob].into_iter().chain(under.iter().map(|s| s.as_str())), &[])?;
             of.push((format!("{name}-old"), format!("{gob}.old"), to.join("old")));
             of.extend((1..=under.len()).map(|i| (format!("{name}-old{i}"), format!("{gob}.old.{i}"), to.join(format!("old.{i}")))));
         }
-        let layer = Layer { name: name.into(), has: any(gob), old: (0..of.len() - 1).filter(|i| any(&of[i + 1].1)).collect() };
+        let (has, old) = (any(gob), (0..of.len() - 1).filter(|i| any(&of[i + 1].1)).collect());
         of.retain(|o| any(&o.1));
         std::fs::create_dir_all(&to).map_err(|e| e.to_string())?;
-        // (At once: but a day's, which are big, one by one.)
         let one = |(what, gob, to): &(String, String, PathBuf)| self.pack(what, gob, to);
-        if under.is_empty() { of.iter().try_for_each(one)? } else { std::thread::scope(|s| of.iter().map(|o| s.spawn(move || one(o))).collect::<Vec<_>>().into_iter().try_for_each(|t| t.join().unwrap()))? }
-        std::fs::copy(format!("{gob}.hide.bin"), to.join("hide.bin")).map(|_| layer).map_err(|e| e.to_string())
+        if of.iter().any(|o| std::fs::metadata(&o.1).is_ok_and(|m| m.len() > AT_ONCE)) { of.iter().try_for_each(one)? } else { std::thread::scope(|s| of.iter().map(|o| s.spawn(move || one(o))).collect::<Vec<_>>().into_iter().try_for_each(|t| t.join().unwrap()))? }
+        std::fs::copy(format!("{gob}.hide.bin"), to.join("hide.bin")).map_err(|e| e.to_string())?;
+        let first = file(&to, &self.layer(name))?;
+        std::fs::remove_dir_all(&to).map_err(|e| e.to_string())?;
+        Ok(Layer { name: name.into(), has, old, first })
     }
+    fn layer(&self, name: &str) -> PathBuf { self.out.join(format!("{name}.layer")) }
     /// Files of a layer's GOB.
     fn drop(&self, gob: &str) {
         let p = Path::new(gob);
@@ -240,36 +283,71 @@ impl Job {
     fn layers(&mut self, build: &str, of: i64) -> Res<()> {
         if self.at.to < of { return Err(format!("{build} is of {}, and the diffs read up to {}", iso(of), iso(self.at.to))) }
         let pieces = after(&self.at.pieces, of)?;
-        let mut day = self.at.day.clone().filter(|d| d.0 == build && self.out.join(&d.1.name).join("hide.bin").exists()).map(|d| (d.1, d.2));
-        let had = day.as_ref().map_or(of, |d| d.0.to);
-        // (Whole hours, to the day's.)
+        let mut made = self.at.made.clone().filter(|m| m.0 == build && m.1.iter().all(|l| self.layer(&l.1.name).exists())).map_or(vec![], |m| m.1);
+        // (Whole hours: into the big layer, or the one over it.)
         let hour = self.at.to - self.at.to.rem_euclid(HOUR);
-        let (old, top): (Vec<Piece>, Vec<Piece>) = pieces.into_iter().filter(|p| p.to > had).partition(|p| p.to <= hour);
-        if !old.is_empty() {
+        if let Some((keep, from)) = again(of, &made.iter().map(|m| m.0.to).collect::<Vec<_>>(), hour) {
             let t = Instant::now();
-            let (gone, to) = (day.take(), old.last().unwrap().to);
-            let new = Piece { name: format!("day-{}-{}", build.trim_start_matches("planet-"), iso(to).replace(['-', ':'], "")), from: of, to };
-            let of: Vec<String> = gone.iter().map(|d| d.0.name.as_str()).chain(old.iter().map(|p| p.name.as_str())).map(|n| self.piece(n)).collect();
-            self.join(&self.piece(&new.name), &of)?;
-            let layer = self.publish(&new.name, &self.piece(&new.name), &[])?;
-            println!("the day's layer, to {}: {:.1} s", iso(to), t.elapsed().as_secs_f64());
-            day = Some((new, layer));
+            // (From what's there of it, and the pieces after that.)
+            let had = made.get(keep).map(|m| m.0.clone());
+            let to_had = made.last().map_or(of, |m| m.0.to);
+            let rest: Vec<String> = made.drain(keep..).map(|m| m.0.name).collect();
+            let new: Vec<&Piece> = pieces.iter().filter(|p| p.to > to_had && p.to <= hour).collect();
+            if let Some(last) = new.last() {
+                let piece = Piece { name: format!("{}-{}-{}", ["day", "hours"][keep], build.trim_start_matches("planet-"), stamp(last.to)), from: had.map_or(from, |h| h.from), to: last.to };
+                self.join(&self.piece(&piece.name), &rest.iter().chain(new.iter().map(|p| &p.name)).map(|n| self.piece(n)).collect::<Vec<_>>())?;
+                let layer = self.publish(&piece.name, &self.piece(&piece.name), &made.iter().map(|m| self.piece(&m.0.name)).collect::<Vec<_>>())?;
+                println!("{}: {:.1} s", piece.name, t.elapsed().as_secs_f64());
+                made.push((piece, layer));
+            }
         }
         let t = Instant::now();
-        let mut layers: Vec<Layer> = day.iter().map(|d| d.1.clone()).collect();
+        let mut layers: Vec<Layer> = made.iter().map(|m| m.1.clone()).collect();
+        let top: Vec<&Piece> = pieces.iter().filter(|p| p.to > made.last().map_or(of, |m| m.0.to)).collect();
         if let Some(last) = top.last() {
             let name = format!("new-{}-{}", build.trim_start_matches("planet-"), last.name);
             let gob = self.work.join("tmp/new.gob").to_str().unwrap().to_string();
             self.join(&gob, &top.iter().map(|p| self.piece(&p.name)).collect::<Vec<_>>())?;
-            let under: Vec<String> = day.iter().map(|d| self.piece(&d.0.name)).collect();
-            layers.push(self.publish(&name, &gob, &under.iter().map(|s| s.as_str()).collect::<Vec<_>>())?);
+            layers.push(self.publish(&name, &gob, &made.iter().map(|m| self.piece(&m.0.name)).collect::<Vec<_>>())?);
             println!("what's come since: {:.1} s", t.elapsed().as_secs_f64());
         }
         let said = Said { build, names: build.replacen('-', "-names-", 1), to: iso(self.at.to), layers: &layers };
         put(&self.out.join("latest.json"), &serde_json::to_vec(&said).unwrap())?;
-        self.at.day = day.map(|d| (build.to_string(), d.0, d.1));
+        self.at.made = Some((build.to_string(), made));
         self.save()?;
         self.tidy(&layers)
+    }
+    /// What's in OUT and not where it's uploaded to: the layers, then latest.json, so that it never says one that isn't there; and then those
+    /// no longer in OUT, deleted there.
+    fn upload(&mut self, to: &str) -> Res<()> {
+        #[derive(Deserialize)] struct Its { to: String, layers: Vec<Layer> }
+        let its: Its = serde_json::from_slice(&std::fs::read(self.out.join("latest.json")).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        if self.at.said.as_ref() == Some(&its.to) { return Ok(()) }
+        let (t, mut bytes) = (Instant::now(), 0);
+        for l in &its.layers {
+            if self.at.sent.contains(&l.name) { continue }
+            let from = self.layer(&l.name);
+            bytes += from.metadata().map_err(|e| e.to_string())?.len();
+            self.rclone("upload", &["copyto", from.to_str().unwrap(), &format!("{to}/{}.layer", l.name), "--header-upload", "Content-Type: application/octet-stream", "--header-upload", "Cache-Control: public, max-age=86400, immutable"])?;
+            self.at.sent.push(l.name.clone());
+            self.save()?;
+        }
+        self.rclone("upload latest.json", &["copyto", "--ignore-times", self.out.join("latest.json").to_str().unwrap(), &format!("{to}/latest.json"), "--header-upload", "Content-Type: application/json", "--header-upload", "Cache-Control: public, max-age=30"])?;
+        self.at.said = Some(its.to);
+        self.save()?;
+        for name in self.at.sent.clone() {
+            if self.layer(&name).exists() { continue }
+            self.rclone("delete", &["deletefile", &format!("{to}/{name}.layer")])?;
+            self.at.sent.retain(|n| *n != name);
+            self.save()?;
+        }
+        println!("uploaded: {:.1} MB, {:.1} s", bytes as f64 / 1e6, t.elapsed().as_secs_f64());
+        Ok(())
+    }
+    fn rclone(&self, name: &str, args: &[&str]) -> Res<()> {
+        let mut c = Command::new("rclone");
+        for (k, v) in [("RCLONE_S3_PROVIDER", "Cloudflare"), ("RCLONE_S3_ENV_AUTH", "true"), ("RCLONE_S3_ENDPOINT", R2), ("RCLONE_S3_NO_CHECK_BUCKET", "true")] { if std::env::var_os(k).is_none() { c.env(k, v); } }
+        self.step(name, { c.args(args).args(["--retries", "5", "--low-level-retries", "20"]); c })
     }
     /// An hour's pieces made one; and what's no longer needed deleted.
     fn tidy(&mut self, layers: &[Layer]) -> Res<()> {
@@ -287,21 +365,28 @@ impl Job {
         self.at.pieces = kept;
         self.save()?;
         // (After at.json no longer says them.)
-        let used: Vec<&str> = self.at.pieces.iter().chain(self.at.day.iter().map(|d| &d.1)).map(|p| p.name.as_str()).collect();
+        let used: Vec<&str> = self.at.pieces.iter().chain(self.at.made.iter().flat_map(|m| m.1.iter().map(|l| &l.0))).map(|p| p.name.as_str()).collect();
         for f in all(&self.work.join("pieces")) {
             let n = f.file_name().unwrap().to_str().unwrap_or_default().split('.').next().unwrap_or_default().to_string();
             if !used.contains(&n.as_str()) { self.drop(&self.piece(&n)) }
         }
         self.drop(self.work.join("tmp/new.gob").to_str().unwrap());
         for d in all(&self.out) {
-            let n = d.file_name().unwrap().to_str().unwrap_or_default();
+            let n = d.file_name().unwrap().to_str().unwrap_or_default().trim_end_matches(".layer");
             // (Only what this made.)
             let old = d.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).is_some_and(|t| t.as_secs() > KEEP);
-            if d.is_dir() && (n.starts_with("day-") || n.starts_with("new-")) && old && !layers.iter().any(|l| l.name == n) { let _ = std::fs::remove_dir_all(&d); }
+            if ["day-", "hours-", "new-"].iter().any(|k| n.starts_with(k)) && old && !layers.iter().any(|l| l.name == n) { let _ = if d.is_dir() { std::fs::remove_dir_all(&d) } else { std::fs::remove_file(&d) }; }
         }
         Ok(())
     }
 }
+/// Which of the layers of whole hours is to be made again, and from when it's of: 0, the big one, when there's BIG hours since it, or none; 1,
+/// the one over it. (`made`: up to when each there is.) None: they're of all the whole hours.
+fn again(of: i64, made: &[i64], hour: i64) -> Option<(usize, i64)> {
+    if made.last().map_or(of, |t| *t) >= hour { return None }
+    match made.first() { Some(big) if hour - big < BIG * HOUR => Some((1, *big)), _ => Some((0, of)) }
+}
+fn stamp(t: i64) -> String { iso(t).replace(['-', ':'], "") }
 /// Pieces, those of one whole hour together; but those from before `first`, no longer wanted. (One of several hours is as it is.)
 fn hours(pieces: &[Piece], hour: i64, first: i64) -> Vec<Vec<Piece>> {
     let mut v: Vec<Vec<Piece>> = vec![];
@@ -360,7 +445,8 @@ pub fn run(old: &str, work: &str, out: &str) -> Res<()> {
     if let Some(u) = time("UNTIL")? { newest = job.net.minute_at(newest, u)?; }
     let mut any = false;
     while job.read(newest, hours)? { any = true }
-    if any || job.at.day.as_ref().is_some_and(|d| d.0 != build) || !job.out.join("latest.json").exists() { job.layers(&build, of)?; }
+    if any || job.at.made.as_ref().is_none_or(|m| m.0 != build) || !job.out.join("latest.json").exists() { job.layers(&build, of)?; }
+    if let Some(to) = var("UPLOAD") { job.upload(to.trim_end_matches('/'))?; }
     println!("up to {} over {build}: {:.1} s in all", iso(job.at.to), t.elapsed().as_secs_f64());
     Ok(())
 }
@@ -383,6 +469,17 @@ mod tests {
         assert_eq!(next(t("30T22:00"), t("31T21:10"), 6), Next::Hours(t("31T01:00")));
         assert_eq!(next(t("31T01:00"), t("31T21:10"), 6), Next::Hours(t("31T07:00")));
         assert_eq!(next(t("31T00:30"), t("31T21:10"), 6), Next::Hours(t("31T01:00")));
+    }
+    #[test]
+    fn which_layer_is_made() {
+        let h = |n: i64| n * HOUR;
+        assert_eq!(again(h(1), &[], h(1)), None);
+        assert_eq!(again(h(1), &[], h(2)), Some((0, h(1))));
+        assert_eq!(again(h(1), &[h(2)], h(2)), None);
+        assert_eq!(again(h(1), &[h(2)], h(3)), Some((1, h(2))));
+        assert_eq!(again(h(1), &[h(2), h(7)], h(7)), None);
+        assert_eq!(again(h(1), &[h(2), h(6)], h(7)), Some((1, h(2))));
+        assert_eq!(again(h(1), &[h(2), h(7)], h(8)), Some((0, h(1))));
     }
     #[test]
     fn a_minute_found() {
