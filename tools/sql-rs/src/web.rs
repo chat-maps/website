@@ -11,7 +11,8 @@ use std::sync::Arc;
 extern "C" {
     /// Reads what a JSON [[file, at, bytes or null], …] asks for. Where its answer is (from alloc),
     /// its first 4 bytes the length of the rest: a byte, 1; each one's length (4 bytes); then
-    /// each one's bytes. Or a byte, 0, and why not.
+    /// each one's bytes. Or a byte, 0, and why not. Or of a JSON { any: [[n, [[file, …], …]], …] }, batches to begin, by
+    /// their numbers: one's that's done, of those begun; its number (4 bytes) after the 1.
     fn read(ptr: *const u8, len: usize) -> *mut u8;
     /// The time, in ms, and how far its zone is from UTC then, in seconds.
     fn now() -> f64;
@@ -46,18 +47,40 @@ impl Host for Page {
         self.0.clone()
     }
     fn read_all(&self, want: &[Want]) -> Res<Vec<Vec<u8>>> {
+        crate::together::read(want)
+    }
+}
+const CUT_SHORT: &str = "the page's answer to a read is cut short";
+thread_local!(static BEGUN: RefCell<std::collections::HashMap<u32, usize>> = RefCell::default());
+impl Page {
+    fn now(want: &[Want]) -> Res<Vec<Vec<u8>>> {
         if want.is_empty() {
             return Ok(Vec::new());
         }
         let ask = serde_json::to_vec(&want.iter().map(|w| (&w.file, w.at, w.n)).collect::<Vec<_>>()).map_err(|e| e.to_string())?;
+        Self::each(&Self::answer(&ask)?, want.len())
+    }
+    fn any(new: &[crate::together::Batch]) -> Res<(u32, Vec<Vec<u8>>)> {
+        let ask = serde_json::json!({ "any": new.iter().map(|(n, want)| (n, want.iter().map(|w| (&w.file, w.at, w.n)).collect::<Vec<_>>())).collect::<Vec<_>>() }).to_string();
+        BEGUN.with_borrow_mut(|b| b.extend(new.iter().map(|(n, want)| (*n, want.len()))));
+        let all = Self::answer(ask.as_bytes())?;
+        let (n, rest) = all.split_first_chunk().ok_or(CUT_SHORT)?;
+        let n = u32::from_le_bytes(*n);
+        let long = BEGUN.with_borrow_mut(|b| b.remove(&n)).ok_or("the page's answer is to a read that wasn't asked for")?;
+        Ok((n, Self::each(rest, long)?))
+    }
+    fn answer(ask: &[u8]) -> Res<Vec<u8>> {
         // SAFETY: the worker's answer is a buffer it had from alloc, given up to us.
-        let all = unsafe { given(read(ask.as_ptr(), ask.len())) };
-        let bad = || "the page's answer to a read is cut short".to_string();
-        let (ok, rest) = all.split_first().ok_or_else(bad)?;
-        if *ok != 1 {
-            return Err(String::from_utf8_lossy(rest).into_owned());
+        let mut all = unsafe { boxed(read(ask.as_ptr(), ask.len())) }.into_vec();
+        match all.get(4) {
+            None => Err(CUT_SHORT.into()),
+            Some(1) => Ok(all.split_off(5)),
+            _ => Err(String::from_utf8_lossy(&all[5..]).into_owned()),
         }
-        let (lens, mut data) = rest.split_at_checked(want.len() * 4).ok_or_else(bad)?;
+    }
+    fn each(rest: &[u8], n: usize) -> Res<Vec<Vec<u8>>> {
+        let bad = || CUT_SHORT.to_string();
+        let (lens, mut data) = rest.split_at_checked(n * 4).ok_or_else(bad)?;
         lens.chunks_exact(4).map(|n| {
             let (one, left) = data.split_at_checked(u32::from_le_bytes([n[0], n[1], n[2], n[3]]) as usize).ok_or_else(bad)?;
             data = left;
@@ -153,6 +176,9 @@ fn answer(ask: &[u8]) -> Res<Vec<u8>> {
         build: Option<String>,
         #[serde(default)]
         latest: Option<crate::latest::Said>,
+        /// Each layer's part after the one before (a test's).
+        #[serde(default)]
+        apart: bool,
     }
     let ask: Ask = serde_json::from_slice(ask).map_err(|e| e.to_string())?;
     let params: Vec<(String, Value)> = ask.params.into_iter().map(|(k, v)| {
@@ -164,10 +190,12 @@ fn answer(ask: &[u8]) -> Res<Vec<u8>> {
             v => Value::Text(v.to_string()),
         })
     }).collect();
+    crate::together::apart(ask.apart);
     SQL.with_borrow_mut(|sql| {
         let sql = match sql {
             Some(s) => s,
             None => {
+                crate::together::by(crate::together::Reads { all: Page::now, any: Page::any });
                 let host: Arc<dyn Host> = Arc::new(Page(ask.build));
                 let layers = ask.latest.as_ref().map_or(Ok(Vec::new()), |l| l.layers(&host, "latest/"))?;
                 sql.insert(Sql::open_with(host, layers, ask.latest.map(|l| l.to))?)

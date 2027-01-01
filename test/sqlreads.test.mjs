@@ -122,7 +122,8 @@ async function reader(fetch) {
   const tell = (m) => globalThis.onmessage({ data: m });
   await tell({ port, goblin: "https://example.com/b", base: null, data, ctrl: c.buffer, lazy: true });
   const ask = async (q) => { await port.onmessage({ data: q }); return c[3] ? new TextDecoder().decode(new Uint8Array(data).slice(0, c[1])) : "read"; };
-  return { begin: (budget) => ask({ begin: true, budget }), read: (...wants) => ask({ wants: wants.map(([at, n]) => ["x.bin", at, n]) }), stop: () => tell({ stop: true }) };
+  const any = async (...batches) => { const said = await ask({ any: batches.map(([n, wants]) => [n, wants.map(([at, n]) => ["x.bin", at, n])]) }), v = new DataView(data); return said === "read" ? { n: v.getUint32(0, true), of: v.getUint32(4, true) } : said; };
+  return { any, begin: (budget) => ask({ begin: true, budget }), read: (...wants) => ask({ wants: wants.map(([at, n]) => ["x.bin", at, n]) }), stop: () => tell({ stop: true }) };
 }
 const ranged = ({ headers }) => { const [a, b] = headers.Range.slice(6).split("-").map(Number), n = b - a + 1; return new Response(new Uint8Array(n), { status: 206, headers: { "content-length": n } }); };
 
@@ -141,6 +142,25 @@ test("reads after one over budget say so too, not that they're stopped; those af
     r.stop();
     assert.equal(await r.read([400000, 10]), "stopped");
     assert.equal(await r.read([500000, 5000]), "stopped");
+  } finally { globalThis.fetch = was; }
+});
+
+test("of batches begun, the first that's done is given first, and each once; none of the query before", async () => {
+  const was = globalThis.fetch;
+  try {
+    const slow = [];
+    const r = await reader((_, init) => (init.headers.Range.startsWith("bytes=1000000-") ? new Promise((go) => slow.push(() => go(ranged(init)))) : Promise.resolve(ranged(init))));
+    await r.begin();
+    assert.deepEqual(await r.any([1, [[1000000, 10]]], [2, [[0, 10], [500000, 20]]]), { n: 2, of: 2 });
+    assert.deepEqual(await r.any([3, [[2000000, 5]]]), { n: 3, of: 1 });
+    slow.pop()();
+    assert.deepEqual(await r.any(), { n: 1, of: 1 });
+    // (One fails: so it's said, and of those after.)
+    await r.begin(100);
+    assert.match(await r.any([4, [[3000000, 5000]]]), /^over budget/);
+    assert.match(await r.any([5, [[0, 10]]]), /^over budget/);
+    await r.begin();
+    assert.deepEqual(await r.any([6, [[0, 10]]]), { n: 6, of: 1 });
   } finally { globalThis.fetch = was; }
 });
 

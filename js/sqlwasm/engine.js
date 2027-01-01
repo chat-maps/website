@@ -8,25 +8,33 @@ const enc = new TextEncoder(), dec = new TextDecoder();
 /** The engine, of its module: { query }. read(wants): the bytes of each [file, at, n (null: all
  *  of it)], in order, as Uint8Arrays; what it throws is the query's error. build: its name,
  *  for the table meta. latest: latest.json's (js/shared/latest.js), to read its layers too, as
- *  latest/NAME.layer. */
+ *  latest/NAME.layer. read.any(batches), if it has it: those, each [its number, wants], begun; and one
+ *  that's done, of all begun: { n, got }. (Else each is read as it's waited for.)
+ *  read.apart: a layer's part after the one before, for a test. */
 export function openEngine(module, read, build = null, latest = null) {
   let x;
+  const begun = [];
+  const any = read.any || ((batches) => { begun.push(...batches); const [n, wants] = begun.shift(); return { n, got: read(wants) }; });
   const heap = () => new Uint8Array(x.memory.buffer);
   // (A buffer of its own, after 4 bytes of its length: alloc's. Taken by who it's given to.)
   const give = (n, fill) => { const p = x.alloc(n) >>> 0; fill(heap().subarray(p + 4, p + 4 + n)); return p; };
   function answer(ptr, len) {
-    let got;
+    let got, n = null;
     try {
-      got = read(JSON.parse(dec.decode(heap().subarray(ptr, ptr + len))));
+      const asked = JSON.parse(dec.decode(heap().subarray(ptr, ptr + len)));
+      if (asked.any) ({ n, got } = any(asked.any));
+      else got = read(asked);
     } catch (e) {
       const said = enc.encode(String(e?.message ?? e));
       return give(1 + said.length, (b) => { b[0] = 0; b.set(said, 1); });
     }
-    return give(got.reduce((n, g) => n + 4 + g.length, 1), (b) => {
+    const from = n === null ? 1 : 5;
+    return give(got.reduce((n, g) => n + 4 + g.length, from), (b) => {
       const v = new DataView(b.buffer, b.byteOffset);
       b[0] = 1;
-      let at = 1 + 4 * got.length;
-      got.forEach((g, i) => { v.setUint32(1 + 4 * i, g.length, true); b.set(g, at); at += g.length; });
+      if (n !== null) v.setUint32(1, n, true);
+      let at = from + 4 * got.length;
+      got.forEach((g, i) => { v.setUint32(from + 4 * i, g.length, true); b.set(g, at); at += g.length; });
     });
   }
   const start = () => new WebAssembly.Instance(module, { furfle: {
@@ -47,7 +55,8 @@ export function openEngine(module, read, build = null, latest = null) {
 
   // An ask's { columns, rows, coarse, metres } (src/web.rs query).
   const run = (what) => {
-    const ask = enc.encode(JSON.stringify({ ...what, build, latest }));
+    begun.length = 0;
+    const ask = enc.encode(JSON.stringify({ ...what, build, latest, apart: !!read.apart }));
     let p;
     try { p = x.query(give(ask.length, (b) => b.set(ask))) >>> 0; } catch (e) { throw crashed(e); }
     try {

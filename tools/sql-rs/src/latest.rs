@@ -10,10 +10,11 @@
 use crate::host::{Host, Want};
 use crate::table::{Cursor, Engine, Pois};
 use crate::tiles::{By, Data};
+use crate::together;
 use crate::vtab::{Ctx, Table, Value};
 use crate::Res;
 use rusqlite::ffi;
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::ffi::{c_int, CStr};
 use std::sync::{atomic::{AtomicU64, Ordering::Relaxed}, Arc, Mutex};
 
@@ -29,14 +30,18 @@ pub fn key(t: u8, id: i64) -> u64 {
     (t as u64) << 60 | id as u64
 }
 impl Hide {
-    pub fn read(host: &dyn Host) -> Res<Hide> {
+    /// A layer's, in order.
+    fn read(host: &dyn Host) -> Res<Vec<u64>> {
         let bad = || "hide.bin: not as it should be".to_string();
         let raw = zstd::decode_all(&host.read("hide.bin", 0, None)?[..]).map_err(|_| bad())?;
         let mut at = 0u64;
-        Ok(Hide::of(crate::edited::varints(&raw).ok_or_else(bad)?.into_iter().map(|g| { at = at.wrapping_add(g); at }).collect()))
+        Ok(crate::edited::varints(&raw).ok_or_else(bad)?.into_iter().map(|g| { at = at.wrapping_add(g); at }).collect())
     }
-    /// (In order.)
-    fn of(ids: Vec<u64>) -> Hide {
+    /// Of all of these, each in order.
+    fn of(mut each: Vec<Vec<u64>>) -> Hide {
+        // (The short ones first: a day's is most of them.)
+        each.sort_by_key(Vec::len);
+        let ids = each.into_iter().reduce(|a, b| merged(&a, b)).unwrap_or_default();
         let mut h = Hide { bits: if ids.is_empty() { Vec::new() } else { vec![0; (ids.len() / 8 + 1).next_power_of_two()] }, ids };
         for i in 0..h.ids.len() {
             let (w, b) = h.bit(h.ids[i]);
@@ -61,29 +66,54 @@ impl Hide {
     pub fn any(&self) -> bool {
         !self.ids.is_empty()
     }
-    /// And another's.
-    fn and(mut self, more: Hide) -> Hide {
-        if !self.any() || !more.any() {
-            return if self.any() { self } else { more };
-        }
-        self.ids.extend(more.ids);
-        self.ids.sort_unstable();
-        self.ids.dedup();
-        Hide::of(self.ids)
+}
+/// Both, in order, each once. (a: the shorter.)
+fn merged(a: &[u64], b: Vec<u64>) -> Vec<u64> {
+    if a.is_empty() {
+        return b;
     }
+    let (mut out, mut from) = (Vec::with_capacity(a.len() + b.len()), 0);
+    for &k in a {
+        let to = from + b[from..].partition_point(|&x| x < k);
+        out.extend_from_slice(&b[from..to]);
+        out.push(k);
+        from = to + (b.get(to) == Some(&k)) as usize;
+    }
+    out.extend_from_slice(&b[from..]);
+    out
 }
 
 /// Two things that read, at once: neither waits for the other's. (Not on rayon's threads, host.rs. WASM
-/// has no threads: there, one after the other.) The first's error, if both have one.
-pub fn both<A, B: Send>(a: impl FnOnce() -> Res<A>, b: impl FnOnce() -> Res<B> + Send) -> Res<(A, B)> {
-    if cfg!(target_arch = "wasm32") {
-        return Ok((a()?, b()?));
+/// has no threads: there, each may be run again, together.rs.) The first's error, if both have one.
+pub fn both<A, B: Send>(mut a: impl FnMut() -> Res<A>, mut b: impl FnMut() -> Res<B> + Send) -> Res<(A, B)> {
+    if together::on() {
+        let (mut x, mut y) = (None, None);
+        together::run(&mut [&mut || a().map(|v| x = Some(v)), &mut || b().map(|v| y = Some(v))])?;
+        return Ok((x.ok_or("a part not done")?, y.ok_or("a part not done")?));
     }
     let (a, b) = std::thread::scope(|s| {
         let b = s.spawn(b);
         (a(), b.join().unwrap_or_else(|_| Err("the engine failed: a bug, or data it can't read".into())))
     });
     Ok((a?, b?))
+}
+/// `n` of them.
+pub fn all<T: Send>(n: usize, f: impl Fn(usize) -> Res<T> + Sync) -> Res<Vec<T>> {
+    let got: Vec<Mutex<Option<T>>> = (0..n).map(|_| Mutex::new(None)).collect();
+    let one = |i: usize| f(i).map(|v| *got[i].lock().unwrap() = Some(v));
+    if n == 1 {
+        one(0)?;
+    } else if together::on() {
+        let mut parts: Vec<_> = (0..n).map(|i| move || one(i)).collect();
+        together::run(&mut parts.iter_mut().map(|p| p as &mut dyn FnMut() -> Res<()>).collect::<Vec<_>>())?;
+    } else if n > 1 {
+        let one = &one;
+        std::thread::scope(|s| {
+            let others: Vec<_> = (1..n).map(|i| s.spawn(move || one(i))).collect();
+            others.into_iter().fold(one(0), |r, o| r.and(o.join().unwrap_or_else(|_| Err("the engine failed: a bug, or data it can't read".into()))))
+        })?;
+    }
+    got.into_iter().map(|g| g.into_inner().unwrap().ok_or_else(|| "a part not done".into())).collect()
 }
 /// Whether the layer's part of a read is worth a thread: not of files on a disk here; and a join's inner table is asked for again and
 /// again, mostly of what's in hand, which is sooner done than a thread's begun.
@@ -95,13 +125,12 @@ pub struct Pace {
 }
 impl Pace {
     const WORTH: u64 = 1000;
-    pub fn both(&self, a: impl FnOnce() -> Res<()>, b: impl FnOnce() -> Res<()> + Send) -> Res<()> {
-        // (WASM: no clock here, nor a thread to time.)
-        if self.local || cfg!(target_arch = "wasm32") {
+    pub fn both(&self, mut a: impl FnMut() -> Res<()>, mut b: impl FnMut() -> Res<()> + Send) -> Res<()> {
+        if self.local {
             a()?;
             return b();
         }
-        let b = || {
+        let mut b = || {
             let t = std::time::Instant::now();
             let got = b();
             self.last.store(t.elapsed().as_micros() as u64 + 1, Relaxed);
@@ -161,7 +190,8 @@ impl Said {
         let first = host.read_all(&self.layers.iter().map(|l| Want { file: file(l), at: 0, n: Some(l.first as usize) }).collect::<Vec<_>>())?;
         self.layers.iter().zip(first).map(|(l, b)| {
             let places = crate::onefile::places(&b).ok_or_else(|| format!("{}: not a layer", file(l)))?;
-            Ok(Layer { host: Arc::new(File { host: host.clone(), file: file(l), places, first: b }), has: l.has, old: Some(l.old.clone()) })
+            let end = places.values().map(|p| p.0 + p.1).max().unwrap_or(0);
+            Ok(Layer { host: Arc::new(File { host: host.clone(), file: file(l), places, end, first: b, near: Mutex::default() }), has: l.has, old: Some(l.old.clone()) })
         }).collect()
     }
 }
@@ -170,12 +200,20 @@ struct File {
     host: Arc<dyn Host>,
     file: String,
     places: HashMap<String, (u64, u64)>,
+    end: u64,
     /// The front of it, in hand.
     first: Vec<u8>,
+    /// And what was lately read: where each is.
+    near: Mutex<VecDeque<(u64, Vec<u8>)>>,
 }
+/// A layer's reads are mostly of a few bytes that say where the next is, a few on: of a few, at least this many are read.
+const AHEAD: u64 = 16384;
+const FEW: usize = 4;
+const NEAR: usize = 64;
 impl Host for File {
     fn read_all(&self, want: &[Want]) -> Res<Vec<Vec<u8>>> {
         let (mut out, mut left, mut of) = (vec![Vec::new(); want.len()], Vec::new(), Vec::new());
+        let near = |at: u64, n: u64| self.near.lock().unwrap().iter().find_map(|(from, b)| b.get(at.checked_sub(*from)? as usize..(at + n - from) as usize).map(<[u8]>::to_vec));
         for (i, w) in want.iter().enumerate() {
             let &(from, len) = self.places.get(&w.file).ok_or_else(|| format!("{}: no {}", self.file, w.file))?;
             let n = w.n.map_or(len.saturating_sub(w.at), |n| n as u64);
@@ -183,16 +221,28 @@ impl Host for File {
                 return Err(format!("{}: {} is {len} bytes, not {}", self.file, w.file, w.at.saturating_add(n)));
             }
             let at = from + w.at;
-            match self.first.get(at as usize..(at + n) as usize) {
-                Some(b) => out[i] = b.to_vec(),
+            match self.first.get(at as usize..(at + n) as usize).map(<[u8]>::to_vec).or_else(|| near(at, n)) {
+                Some(b) => out[i] = b,
                 None => {
                     left.push(Want { file: self.file.clone(), at, n: Some(n as usize) });
                     of.push(i);
                 }
             }
         }
-        if !left.is_empty() {
-            for (i, b) in of.into_iter().zip(self.host.read_all(&left)?) {
+        if left.is_empty() {
+            return Ok(out);
+        }
+        let asked: Vec<usize> = left.iter().map(|w| w.n.unwrap_or(0)).collect();
+        if left.len() <= FEW {
+            left.iter_mut().for_each(|w| w.n = w.n.map(|n| n.max(AHEAD.min(self.end - w.at) as usize)));
+        }
+        for (((i, mut b), n), w) in of.into_iter().zip(self.host.read_all(&left)?).zip(asked).zip(left) {
+            if b.len() > n {
+                out[i] = b[..n].to_vec();
+                let mut near = self.near.lock().unwrap();
+                near.truncate(NEAR - 1);
+                near.push_front((w.at, std::mem::take(&mut b)));
+            } else {
                 out[i] = b;
             }
         }
@@ -238,22 +288,31 @@ impl Late {
         self.hosts.iter().filter_map(|h| h.spent()).collect()
     }
     /// The full build's part of a read, and each layer's, at once if that's worth it.
-    pub fn each(&self, full: impl FnOnce() -> Res<()>, layers: Vec<Part>) -> Res<()> {
-        fn rest(pace: &[Pace], mut parts: Vec<Part>) -> Res<()> {
-            let Some(first) = (!parts.is_empty()).then(|| parts.remove(0)) else { return Ok(()) };
-            if parts.is_empty() { first() } else { pace[0].both(first, || rest(&pace[1..], parts)) }
+    pub fn each(&self, mut full: impl FnMut() -> Res<()>, mut layers: Vec<Part>) -> Res<()> {
+        fn rest(pace: &[Pace], parts: &mut [Part]) -> Res<()> {
+            match parts {
+                [] => Ok(()),
+                [one] => one(),
+                [first, more @ ..] => pace[0].both(first, || rest(&pace[1..], more)),
+            }
         }
-        self.pace[0].both(full, || rest(&self.pace[1..], layers))
+        if together::on() {
+            return together::run(&mut std::iter::once(&mut full as &mut dyn FnMut() -> Res<()>).chain(layers.iter_mut().map(|p| &mut **p as &mut dyn FnMut() -> Res<()>)).collect::<Vec<_>>());
+        }
+        self.pace[0].both(full, || rest(&self.pace[1..], &mut layers))
     }
 }
-/// A layer's part of a read.
-pub type Part<'a> = Box<dyn FnOnce() -> Res<()> + Send + 'a>;
+/// A layer's part of a read. (It may be run again from its start.)
+pub type Part<'a> = Box<dyn FnMut() -> Res<()> + Send + 'a>;
 /// A build's data, or a layer's, without what the layers over it replace.
-pub fn over(gone: &[Gone], open: impl FnOnce() -> Res<Data>) -> Res<Data> {
-    let Some((g, more)) = gone.split_first() else { return open() };
-    let (mut d, (hide, _)) = both(|| over(more, open), || both(|| Hide::read(&*g.host), || g.was.map(|w| w.data()).transpose()))?;
-    d.hide = d.hide.and(hide);
-    d.old.splice(0..0, g.was);
+pub fn over(gone: &[Gone], open: &dyn Fn() -> Res<Data>) -> Res<Data> {
+    if gone.is_empty() {
+        return open();
+    }
+    let was: Vec<&'static Engine> = gone.iter().filter_map(|g| g.was).collect();
+    let (mut d, (hide, _)) = both(open, || both(|| all(gone.len(), |i| Hide::read(&*gone[i].host)), || all(was.len(), |i| was[i].data().map(drop))))?;
+    d.hide = Hide::of(hide);
+    d.old = was;
     Ok(d)
 }
 /// A folder of a host's.
@@ -334,10 +393,17 @@ impl Table for Latest {
         let (Some((full, layers)), Some(l)) = (c.of.split_first_mut(), e.late.get()) else { return Ok(()) };
         let parts = layers.iter_mut().zip(&of[1..]).map(|(c, &of)| {
             of.as_asked(e);
-            let s = sought.clone();
-            Box::new(move || crate::table::seek(of, c, num, s)) as Part
+            let (s, mut again) = (sought.clone(), false);
+            Box::new(move || {
+                of.tries(std::mem::replace(&mut again, true));
+                crate::table::seek(of, c, num, s.clone())
+            }) as Part
         }).collect();
-        l.each(|| crate::table::seek(e, full, num, sought.clone()), parts)?;
+        let mut again = false;
+        l.each(|| {
+            e.tries(std::mem::replace(&mut again, true));
+            crate::table::seek(e, full, num, sought.clone())
+        }, parts)?;
         c.settle(e)
     }
     fn next(self, e: &'static Engine, c: &mut Each) -> Res<()> {
@@ -393,7 +459,7 @@ mod tests {
             while g > 127 { raw.push(g as u8 | 128); g >>= 7 }
             raw.push(g as u8);
         }
-        let read = |b: Vec<u8>| Hide::read(&Files(vec![("hide.bin", b)], Default::default()));
+        let read = |b: Vec<u8>| Hide::read(&Files(vec![("hide.bin", b)], Default::default())).map(|ids| Hide::of(vec![ids]));
         let h = read(zstd::bulk::compress(&raw, 3).unwrap()).unwrap();
         assert!(h.any() && ids.iter().all(|k| h.has((k >> 60) as u8, (k & ((1 << 60) - 1)) as i64)));
         assert!((0..20_000).all(|i| h.has(0, i) == (i % 7 == 0 && i < 21_000) && h.has(1, i) == (i >= 5 && i < 9005 && (i - 5) % 3 == 0) && h.has(2, i) == (i == 9)));
@@ -401,5 +467,9 @@ mod tests {
         let none = read(zstd::bulk::compress(&[], 3).unwrap()).unwrap();
         assert!(!none.any() && !none.has(0, 0) && !Hide::default().has(0, 5));
         assert!(read(vec![1, 2, 3]).is_err());
+        // (Several layers': all of theirs, each once.)
+        let h = Hide::of(vec![vec![3, 5, 9], vec![], (0..8).map(|i| i * 2).collect(), vec![1, 5, 20]]);
+        assert_eq!(h.ids, [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 14, 20]);
+        assert!(h.has(0, 20) && !h.has(0, 7));
     }
 }
