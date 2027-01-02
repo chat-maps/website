@@ -1,0 +1,49 @@
+# The PBF join prototypes (tools/pbf-spike, #1585) on the planet, each on its own free ARM runner: the
+# PBF read as it downloads, as a build on a runner would have to (it and the store don't both fit).
+# Only on pushes to the spike's branch.
+name: pbf-spike
+on:
+  push:
+    branches: [claude/pbf-spike]
+    paths: [tools/pbf-spike/**, .github/workflows/pbf-spike.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  join:
+    strategy:
+      fail-fast: false
+      matrix:
+        design: [a, b]
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/share/swift /usr/local/share/powershell /usr/local/share/chromium /usr/local/julia* /opt/az /usr/share/miniconda /opt/google /opt/microsoft /usr/lib/jvm /usr/lib/google-cloud-sdk
+          sudo docker system prune -af > /dev/null 2>&1 || true
+          lscpu | grep 'Model name'; nproc; free -m; df -h /
+      - name: Build
+        run: cd tools/pbf-spike && cargo build --release --locked
+      - name: Join the planet
+        run: |
+          w=$HOME/w; mkdir -p "$w"
+          # (Each half minute: disk used and free, memory available, and what's been read from disk since the start.)
+          dev=$(lsblk -no PKNAME "$(findmnt -no SOURCE /)" 2> /dev/null || true); dev=${dev:-$(findmnt -no SOURCE / | sed 's|/dev/||; s|[0-9]*$||')}
+          r0=$(awk -v d="$dev" '$3 == d { print $6 }' /proc/diskstats)
+          ( while :; do
+              r=$(awk -v d="$dev" '$3 == d { print $6 }' /proc/diskstats)
+              echo "WATCH $(date -u +%H:%M:%S) disk $(df --output=used,avail -BG / | tail -1 | tr -s ' ') | avail $(awk '/MemAvailable/ { printf "%d", $2 / 1024 }' /proc/meminfo) MB | read $(( (r - r0) * 512 / 1000000000 )) GB" | tee -a "$w/watch.log"
+              sleep 30
+            done ) & k=$!
+          url=https://download.openplanetdata.com/osm/planet/pbf/v1/planet-latest.osm.pbf
+          s=0
+          { curl -fsSL -w '%{stderr}download: %{size_download} bytes at %{speed_download} B/s\n' "$url" | tee >(sha256sum > "$w/sha256") | NO_OUT=1 /usr/bin/time -f "${{ matrix.design }}: %e s wall, %M KB peak" tools/pbf-spike/target/release/join_${{ matrix.design }} - "$w/j"; } 2>&1 | tee "$w/result.txt" || s=$?
+          kill $k || true
+          sleep 2; echo "sha256 $(cut -c1-64 "$w/sha256")" | tee -a "$w/result.txt"
+          df -h /
+          { echo '```'; cat "$w/result.txt"; echo; cat "$w/watch.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $s
