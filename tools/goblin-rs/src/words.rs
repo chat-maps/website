@@ -7,6 +7,8 @@
 // block's features' numbers are side by side, and a number says its block (not which of the
 // block's features: a block read, its names are checked anyway).
 //   words.json        {"format":"words-4", "docs": N, "chunk": CHUNK, "check": [pages],
+//                     "split_addresses": true (an address word's number is 1 more only
+//                     of a feature in more than one block, #1561; without it, never),
 //                     "dict": [[first word, at, bytes, its list's place], …],
 //                     "blocks": [[first feature, at, bytes, first block's start], …],
 //                     "parts": {"post": [each part's bytes], …}}
@@ -17,7 +19,8 @@
 //                     "word\tfeatures\thead\tbytes" (its list after the one before's)
 //   words.post.bin    each word's features' numbers, ascending, as varints of the gaps: each
 //                     number twice its feature's, and 1 more unless the word's in its name
-//                     tag and it's one feature of one name there (words.check.bin): in
+//                     tag and it's one feature of one name there (words.check.bin; an
+//                     address's, only if it's in more than one block): in
 //                     chunks of CHUNK, after a head of each chunk's first number and length
 //                     (none, of CHUNK or fewer), so a word's chunks can be read alone
 //   words.blocks.bin  the blocks in zstd pages of PAGE_BLOCKS: each its start (a gap from
@@ -385,8 +388,10 @@ impl Spill {
                         continue;
                     }
                     // (A feature's number, and whether this word of it is one to check it for.)
-                    // (An address's words: sure, all of them, being of its tags and its town.)
-                    let v = (n as u32) << 1 | (!w.starts_with(ADDRESS) && (doubt || !ws[..mine].contains(w))) as u32;
+                    // (An address's words: sure, all of them, being of its tags and its town; but
+                    // of more than one block, to count once, #1561.)
+                    let check = if w.starts_with(ADDRESS) { f & SPLIT != 0 } else { doubt || !ws[..mine].contains(w) };
+                    let v = (n as u32) << 1 | check as u32;
                     let mut r = Vec::new();
                     put(&mut r, v as u64);
                     r.extend_from_slice(w.as_bytes());
@@ -462,7 +467,7 @@ impl Spill {
             parts.insert(f.to_string(), serde_json::json!(in_parts(&format!("{dir}/words.{f}"), most)?));
         }
         let j = serde_json::json!({
-            "format": "words-4", "docs": n, "chunk": CHUNK,
+            "format": "words-4", "docs": n, "chunk": CHUNK, "split_addresses": true,
             "check": check_pages.iter().map(|(f, a, n)| serde_json::json!([f, a, n])).collect::<Vec<_>>(),
             "dict": dict.iter().map(|(w, a, n, at)| serde_json::json!([w, a, n, at])).collect::<Vec<_>>(),
             "blocks": pages.iter().map(|(f, a, n, s)| serde_json::json!([f, a, n, s])).collect::<Vec<_>>(),
@@ -735,6 +740,9 @@ mod tests {
             assert!(!std::path::Path::new(&p).exists());
         }
     }
+    fn j_split(d: &str) -> serde_json::Value {
+        serde_json::from_str::<serde_json::Value>(&std::fs::read_to_string(format!("{d}/words.json")).unwrap()).unwrap()["split_addresses"].clone()
+    }
     #[test]
     fn a_feature_once_a_block_in_pack_order() {
         let dir = std::env::temp_dir().join(format!("words-test-{}", std::process::id()));
@@ -742,14 +750,15 @@ mod tests {
         let d = dir.to_str().unwrap();
         let w = |s: &str| s.split(' ').map(String::from).collect::<Vec<_>>();
         let docs = vec![
-            ((1, 7, [1000, 10, 2]), w("grand river"), 0, 2),
-            ((1, 5, [0, 10, 1]), w("grand river"), 0, 2),
-            ((1, 7, [10, 10, 1]), w("grand river"), 0, 2),
+            ((1, 7, [1000, 10, 2]), w("grand river \u{2}main"), 0, 2),
+            ((1, 5, [0, 10, 1]), w("grand river \u{2}main"), 0, 2),
+            ((1, 7, [10, 10, 1]), w("grand river \u{2}main"), 0, 2),
             ((0, 3, [1000, 10, 2]), w("lcbo"), 0, 1),
             ((0, 3, [1000, 10, 2]), w("lcbo"), 0, 1),
         ];
         let said = write(d, docs).unwrap();
-        assert!(said.starts_with("words: 4 features in 3 blocks, 3 words"), "{said}");
+        assert!(said.starts_with("words: 4 features in 3 blocks, 4 words"), "{said}");
+        assert_eq!(j_split(d), serde_json::json!(true));
         let j: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{d}/words.json")).unwrap()).unwrap();
         let check = std::fs::read(format!("{d}/words.check.0.bin")).unwrap();
         let c = zstd::bulk::decompress(&check[..j["check"][0][2].as_u64().unwrap() as usize], 1 << 20).unwrap();
@@ -769,8 +778,8 @@ mod tests {
             lists.push((f[0].to_string(), short(&post[at..at + n]).unwrap()));
             at += n;
         }
-        // (Way 5 sure; way 7 in its blocks, to check; node 3 sure.)
-        assert_eq!(lists, [("grand".to_string(), vec![0, 3, 7]), ("lcbo".into(), vec![4]), ("river".into(), vec![0, 3, 7])]);
+        // (Way 5 sure; way 7 in its blocks, to check, of its address too, #1561; node 3 sure.)
+        assert_eq!(lists, [("\u{2}main".to_string(), vec![0, 3, 7]), ("grand".into(), vec![0, 3, 7]), ("lcbo".into(), vec![4]), ("river".into(), vec![0, 3, 7])]);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
