@@ -130,5 +130,3 @@ export function coveredBy(filter, keys, covers, whole) {
   return need.every(held) || (requires(last) && held(last));
 }
 
-/** Whether a sorted run of kinds' names, first to last, may have one of these keys'. */
-export const spansKeys = ([first, last], keys) => [...keys].some((k) => first < `${k}>` && last >= `${k}=`);

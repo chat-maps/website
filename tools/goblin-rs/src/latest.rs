@@ -256,7 +256,8 @@ impl Job {
         for args in [&[gob, s][..], &["themed", s, t], &["cellparts", t], &["tagix", t], &["kinds", s, t], &["columns", t, t], &["reach", t]] {
             self.goblin(&format!("{what} {}", if args[0] == gob { "build" } else { args[0] }), args.iter().copied(), &env)?;
         }
-        for js in ["tilesbin", "kindspieces"] { self.step(&format!("{what} {js}"), { let mut c = Command::new("node"); c.arg(self.repo.join(format!("tools/goblin/{js}.mjs"))).arg(to); c })?; }
+        self.step(&format!("{what} tilesbin"), { let mut c = Command::new("node"); c.arg(self.repo.join("tools/goblin/tilesbin.mjs")).arg(to); c })?;
+        self.goblin(&format!("{what} kindspieces"), ["kindspieces", t], &[])?;
         let qrank = if qrank.is_empty() { "none" } else { qrank };
         self.goblin(&format!("{what} names"), ["names", t, &format!("{t}/names")], &[("QRANK", qrank), ("AREAS", ""), ("CROSSINGS", "tiles")])?;
         let _ = std::fs::remove_file(&bounds);

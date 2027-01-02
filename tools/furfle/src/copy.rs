@@ -6,9 +6,9 @@ use crate::cut::{step, Bigs};
 use crate::net::{each, in_parts, part_at, runs, RUN_MAX};
 use crate::reach::Box4;
 use crate::trim::Trimmer;
-use furfle_sql::{mercator, unpack::unpack, Res};
-use rayon::prelude::*;
-use serde_json::{json, Map, Value};
+use goblin_rs::kindspieces::{pieces_of, MORE, NAMES, SUMS};
+use furfle_sql::{unpack::unpack, Res};
+use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 
@@ -30,10 +30,6 @@ pub fn varint(b: &mut &[u8]) -> Res<u64> {
             return Ok(n);
         }
     }
-}
-// (The copy's root and pieces: packed as the build's, zstd, tools/goblin/kindspieces.mjs, #1190.)
-fn pack(b: &[u8]) -> Vec<u8> {
-    goblin_rs::pack::pack_small(b)
 }
 fn parsed(what: &str, b: &[u8]) -> Res<Value> {
     serde_json::from_slice(b).map_err(|e| format!("{what}: {e}"))
@@ -88,35 +84,20 @@ pub fn keep(trimmer: &Trimmer, index: &Value, bigs: &Bigs, say: &(dyn Fn(&str, u
     // ref's apiece: those of the kinds kept).
     let root = Root::read(&unpack(net, dicts, &net.get(root_file, None)?)?)?;
     let ids: BTreeSet<u64> = entries.iter().filter_map(|r| r[8][0].as_u64()).collect();
-    let tops: Vec<_> = root.tops.iter().filter(|t| ids.range(t.lo..=t.hi).next().is_some()).collect();
     let names = Mutex::new(BTreeMap::new());
-    // (From the split's names, where the build has them, #1549: `every` a piece, newline-joined.)
-    if !root.names.is_empty() {
-        let file = root.said["split"]["names"].as_str().unwrap_or("kinds.names.bin");
-        let every = root.said["split"]["every"].as_u64().unwrap_or(512).max(1);
-        let want: BTreeSet<usize> = ids.iter().map(|k| (k / every) as usize).filter(|&i| i < root.names.len()).collect();
-        let list: Vec<(u64, u64)> = want.iter().map(|&i| root.names[i]).collect();
-        each(&runs(list, RUN_MAX, |_| 0), |&(s, len)| {
-            let raw = net.get(file, Some((s, len)))?;
-            for i in want.iter().copied().filter(|&i| root.names[i].0 >= s && root.names[i].0 + root.names[i].1 <= s + len) {
-                let (a, n) = root.names[i];
-                let text = String::from_utf8(unpack(net, dicts, &raw[(a - s) as usize..(a + n - s) as usize])?).map_err(|e| format!("the by-kind copy's names: {e}"))?;
-                let first = i as u64 * every;
-                for (k, name) in (first..).zip(text.split('\n')).filter(|(k, _)| ids.contains(k)) {
-                    names.lock().unwrap().insert(k, Value::from(name));
-                }
-            }
-            Ok(())
-        })?;
-    }
-    let tops: Vec<_> = if root.names.is_empty() { tops } else { Vec::new() };
-    let file = root.said["file"].as_str().unwrap_or("kinds.pieces.bin");
-    each(&runs(tops.iter().map(|t| (t.at, t.len)).collect(), RUN_MAX, |_| 0), |&(s, len)| {
+    // (From the split's names, #1549: `every` a piece, newline-joined.)
+    let file = root.said["split"]["names"].as_str().unwrap_or("kinds.names.bin");
+    let every = root.said["split"]["every"].as_u64().unwrap_or(512).max(1);
+    let want: BTreeSet<usize> = ids.iter().map(|k| (k / every) as usize).filter(|&i| i < root.names.len()).collect();
+    let list: Vec<(u64, u64)> = want.iter().map(|&i| root.names[i]).collect();
+    each(&runs(list, RUN_MAX, |_| 0), |&(s, len)| {
         let raw = net.get(file, Some((s, len)))?;
-        for t in tops.iter().filter(|t| t.at >= s && t.at + t.len <= s + len) {
-            let p = parsed("the by-kind copy's kinds", &unpack(net, dicts, &raw[(t.at - s) as usize..(t.at + t.len - s) as usize])?)?;
-            for (k, name) in (t.lo..).zip(p[1].as_array().into_iter().flatten()).filter(|(k, _)| ids.contains(k)) {
-                names.lock().unwrap().insert(k, name.clone());
+        for i in want.iter().copied().filter(|&i| root.names[i].0 >= s && root.names[i].0 + root.names[i].1 <= s + len) {
+            let (a, n) = root.names[i];
+            let text = String::from_utf8(unpack(net, dicts, &raw[(a - s) as usize..(a + n - s) as usize])?).map_err(|e| format!("the by-kind copy's names: {e}"))?;
+            let first = i as u64 * every;
+            for (k, name) in (first..).zip(text.split('\n')).filter(|(k, _)| ids.contains(k)) {
+                names.lock().unwrap().insert(k, Value::from(name));
             }
         }
         Ok(())
@@ -158,15 +139,16 @@ pub fn keep(trimmer: &Trimmer, index: &Value, bigs: &Bigs, say: &(dyn Fn(&str, u
     say("copy's index", 0, 1);
     step(&["kindscut", &to.out.to_string_lossy()], &[])?;
     let whole = parsed("kinds.json", &std::fs::read(path("kinds.json")).map_err(fail)?)?;
-    let (pieces, tops) = pieces_of(&whole)?;
-    std::fs::write(path("kinds.pieces.bin"), pieces).and_then(|_| std::fs::write(path("kinds.root.bin"), tops)).map_err(fail)?;
+    let (split, tops) = pieces_of(&whole)?;
+    std::fs::write(path(NAMES), split.names).and_then(|_| std::fs::write(path(SUMS), split.sums)).and_then(|_| std::fs::write(path("kinds.root.bin"), tops)).map_err(fail)?;
     // (Not kinds.json: a reader reads the root and its pieces alone.)
     for f in ["kinds.cut.in.json", "tags.root.in", "kinds.json"] {
         let _ = std::fs::remove_file(path(f));
     }
     let tags = &whole["tags"];
     to.made(&format!("kinds.{}.pack", root.parts.len()))?;
-    to.made("kinds.pieces.bin")?;
+    to.made(NAMES)?;
+    to.made(SUMS)?;
     to.made("kinds.root.bin")?;
     for i in 0..starts(&tags["parts"]).len() {
         to.made(&format!("tags.{i}.bin"))?;
@@ -190,123 +172,15 @@ pub fn keep(trimmer: &Trimmer, index: &Value, bigs: &Bigs, say: &(dyn Fn(&str, u
     Ok(Some(Copy { said, left, blocks: count }))
 }
 
-/// kinds.json's refs' summaries and kind names, a piece each, and the rest, the root
-/// (tools/goblin/kindspieces.mjs, js/goblin/kindsroot.js): their two files.
-fn pieces_of(whole: &Value) -> Res<(Vec<u8>, Vec<u8>)> {
-    let none = Vec::new();
-    let list = |k: &str| whole[k].as_array().unwrap_or(&none);
-    let (refs, kinds) = (list("refs"), list("kinds"));
-    let of = |r: &Value| (r[8][0].as_u64().unwrap_or(0) as usize, r[8][1].as_u64().unwrap_or(0) as usize);
-    let bufs: Vec<Vec<u8>> = refs.par_iter().map(|r| { let (lo, hi) = of(r); pack(json!([r[3], kinds[lo..=hi]]).to_string().as_bytes()) }).collect();
-    let mut said = Map::new();
-    said.insert("version".into(), whole["version"].clone());
-    for k in ["keys", "covers"] {
-        if !whole[k].is_null() {
-            said.insert(k.into(), whole[k].clone());
-        }
-    }
-    said.insert("file".into(), "kinds.pieces.bin".into());
-    said.insert("count".into(), kinds.len().into());
-    said.insert("ends".into(), refs.iter().map(|r| { let (lo, hi) = of(r); json!([kinds[lo], kinds[hi]]) }).collect());
-    let big: Map<String, Value> = refs.iter().enumerate().filter(|(_, r)| r[5].as_array().is_some_and(|b| !b.is_empty())).map(|(i, r)| (i.to_string(), r[5].clone())).collect();
-    if !big.is_empty() {
-        said.insert("big".into(), big.into());
-    }
-    let more: Vec<(&str, usize)> = MORE.into_iter().filter(|m| refs.first().is_some_and(|r| r[m.1].is_u64())).collect();
-    said.extend(more.iter().map(|m| (m.0.into(), true.into())));
-    // (kindsroot.js's encodeRoot.)
-    let json = Value::Object(said).to_string();
-    let mut out = Vec::new();
-    let mut n = json.len();
-    while n >= 128 {
-        out.push(n as u8 | 128);
-        n >>= 7;
-    }
-    out.push(n as u8);
-    out.extend_from_slice(json.as_bytes());
-    let mut put = |mut n: u64| {
-        while n >= 128 {
-            out.push(n as u8 | 128);
-            n >>= 7;
-        }
-        out.push(n as u8);
-    };
-    let zig = |n: i64| if n < 0 { (-2 * n - 1) as u64 } else { 2 * n as u64 };
-    let parts = starts(&whole["parts"]);
-    let gaps: Vec<u64> = parts.iter().scan(0, |last, &s| { let g = s - *last; *last = s; Some(g) }).collect();
-    let most = gaps.iter().copied().max().unwrap_or(0);
-    put(parts.len() as u64);
-    put(most);
-    gaps.iter().for_each(|g| put(most - g));
-    put(refs.len() as u64);
-    let (mut cells, mut end, mut last) = ([0i64; 4], 0, 0);
-    for r in refs {
-        let num = |i: usize| r[i].as_u64().ok_or("kinds.json: a ref this doesn't read");
-        let q = box_cells(&four(&r[0]));
-        for (a, b) in q.iter().zip(cells) {
-            put(zig(a - b));
-        }
-        cells = q;
-        let (at, len) = (num(1)?, num(2)?);
-        put(zig(at as i64 - end));
-        end = (at + len) as i64;
-        for n in [len, num(4)?, num(6)?, num(7)?] {
-            put(n);
-        }
-        let (lo, hi) = of(r);
-        put(zig(lo as i64 - last));
-        put((hi - lo) as u64);
-        for m in &more {
-            put(num(m.1)?);
-        }
-        last = hi as i64;
-    }
-    put(bufs.len() as u64);
-    bufs.iter().for_each(|b| put(b.len() as u64));
-    Ok((bufs.concat(), pack(&out)))
-}
-
-const CELL: f64 = 64.0;
-fn cell(x: i64, y: i64) -> [f64; 2] {
-    [mercator::lon_from_x(x as f64 * CELL), mercator::lat_from_y(y as f64 * CELL)]
-}
-/// The tile grid's cells (js/goblin/codec.js), rounded out: the most west and south, the least
-/// east and north, whose points hold the box.
-fn box_cells(b: &Box4) -> [i64; 4] {
-    const MAX: f64 = 85.0511287;
-    let lon = |c: i64| cell(c, 0)[0];
-    let lat = |c: i64| cell(0, c)[1];
-    fn down(v: f64, of: &dyn Fn(i64) -> f64, about: f64) -> i64 {
-        let mut c = (about / CELL).floor() as i64;
-        while of(c) > v { c -= 1 }
-        while of(c + 1) <= v { c += 1 }
-        c
-    }
-    let up = |v: f64, of: &dyn Fn(i64) -> f64, about: f64| { let c = down(v, of, about); if of(c) < v { c + 1 } else { c } };
-    let (s, n) = (b[1].clamp(-MAX, MAX), b[3].clamp(-MAX, MAX));
-    [down(b[0], &lon, mercator::x_from_lon(b[0])), down(s, &lat, mercator::y_from_lat(s)), up(b[2], &lon, mercator::x_from_lon(b[2])), up(n, &lat, mercator::y_from_lat(n))]
-}
-
-/// What a ref has past its names, if the root says so, and its place in it (kindsroot.js).
-const MORE: [(&str, usize); 3] = [("most", 9), ("pop", 10), ("long", 12)];
-
-struct Top {
-    at: u64,
-    len: u64,
-    lo: u64,
-    hi: u64,
-}
 /// The build's own root (js/goblin/kindsroot.js decodeRoot): what a cut wants of it.
 struct Root {
     said: Value,
     parts: Vec<u64>,
-    tops: Vec<Top>,
-    /// The split's pieces of the kinds' names (tools/goblin/kindssplit.mjs), where it has them.
+    /// The split's pieces of the kinds' names (goblin-rs kindspieces.rs): each's start and length.
     names: Vec<(u64, u64)>,
 }
 impl Root {
     fn read(b: &[u8]) -> Res<Root> {
-        let unzig = |n: u64| if n % 2 == 1 { -((n / 2) as i64) - 1 } else { (n / 2) as i64 };
         let mut left = b;
         let n = varint(&mut left)? as usize;
         let said = parsed("the by-kind copy's root", left.get(..n).ok_or("the by-kind copy's root: cut short")?)?;
@@ -319,44 +193,24 @@ impl Root {
             start += most - get()?;
             parts.push(start);
         }
-        // (Of a top ref: its kinds' names alone, which say where its piece is wanted.)
+        // (Its top refs: passed.)
         let more = MORE.iter().filter(|m| said[m.0].is_boolean()).count();
-        let (mut tops, mut last) = (Vec::new(), 0);
         for _ in 0..get()? {
-            for _ in 0..9 {
-                get()?; // (its box, where it is, its length, level, base and dirBase)
-            }
-            let lo = last + unzig(get()?);
-            last = lo + get()? as i64;
-            for _ in 0..more {
-                get()?;
-            }
-            tops.push(Top { at: 0, len: 0, lo: lo as u64, hi: last as u64 });
-        }
-        // (Each top ref's piece: none since #1549, its names in the split's pieces alone.)
-        let mut at = 0;
-        let n = get()? as usize;
-        if n != tops.len() && n != 0 {
-            return Err("the by-kind copy's root: not one this reads".into());
-        }
-        for t in tops.iter_mut().take(n) {
-            (t.at, t.len) = (at, get()?);
-            at += t.len;
-        }
-        // (The split's, #1512: its pieces of names, each's start and length.)
-        let mut names = Vec::new();
-        if said["split"].is_object() {
-            let mut at = 0;
-            for _ in 0..get()? {
-                let len = get()?;
-                names.push((at, len));
-                at += len;
+            for _ in 0..11 + more {
+                get()?; // (its box, where it is, its length, level, base, dirBase and names)
             }
         }
-        if n == 0 && names.is_empty() && !tops.is_empty() {
-            return Err("the by-kind copy's root: no pieces of names".into());
+        // (No piece of each top ref's, since #1549: the split's, #1512, its pieces of names.)
+        if get()? != 0 || !said["split"].is_object() {
+            return Err("this build is older than this program cuts (its by-kind copy has no split names, #1549)".into());
         }
-        Ok(Root { said, parts, tops, names })
+        let (mut names, mut at) = (Vec::new(), 0);
+        for _ in 0..get()? {
+            let len = get()?;
+            names.push((at, len));
+            at += len;
+        }
+        Ok(Root { said, parts, names })
     }
 }
 
@@ -368,23 +222,16 @@ mod tests {
     #[test]
     fn a_root_reads_back_as_written() {
         let whole = json!({ "version": 3, "parts": [0, 4_000_000, 1u64 << 35], "keys": ["a"], "covers": { "x": 1 }, "kinds": ["a=1", "a=2", "b=1"],
-            "refs": [[[-80.5, 43.1, -80.1, 43.5], 100, 50, { "k": 1 }, 1, [], 0, 0, [0, 1], 7, 3, null, 5], [[-81.0, 43.0, -80.0, 44.0], 5, 9, null, 0, [["r", 1, "g", 5, 6]], 2, 1, [2, 2], 9, 200, null, 300]] });
-        let (pieces, root) = pieces_of(&whole).unwrap();
+            "refs": [[[-80.5, 43.1, -80.1, 43.5], 100, 50, [1, 2, { "a": [["1", 1, 2], [null, 1, 2, 4]] }, [[["b", "c"], [[true, 1, 2, 4, 8]]]], [["z", 1, 2]]], 1, [], 0, 0, [0, 1], 7, 3, null, 5], [[-81.0, 43.0, -80.0, 44.0], 5, 9, null, 0, [["r", 1, "g", 5, 6]], 2, 1, [2, 2], 9, 200, null, 300]] });
+        let (split, root) = pieces_of(&whole).unwrap();
         let r = Root::read(&goblin_rs::pack::unpack(&root)).unwrap();
         assert_eq!(r.parts, [0, 4_000_000, 1 << 35]);
-        assert_eq!(r.said["ends"], json!([["a=1", "a=2"], ["b=1", "b=1"]]));
+        assert_eq!(r.said["ends"], Value::Null);
+        assert_eq!(r.said["split"], json!({ "names": NAMES, "sums": SUMS, "every": 512, "version": 2, "firsts": ["a=1"] }));
         assert_eq!(r.said["big"], json!({ "1": [["r", 1, "g", 5, 6]] }));
-        assert_eq!(r.tops.iter().map(|t| (t.lo, t.hi)).collect::<Vec<_>>(), [(0, 1), (2, 2)]);
-        let t = &r.tops[0];
-        assert_eq!(parsed("", &goblin_rs::pack::unpack(&pieces[t.at as usize..(t.at + t.len) as usize])).unwrap(), json!([{ "k": 1 }, ["a=1", "a=2"]]));
-        assert_eq!(r.tops[1].at + r.tops[1].len, pieces.len() as u64);
-    }
-    #[test]
-    fn a_boxs_cells_hold_it_and_read_back_the_same() {
-        let b = [-80.123456, 43.4, -80.1, 43.51234];
-        let c = box_cells(&b);
-        let (p, q) = (cell(c[0], c[1]), cell(c[2], c[3]));
-        assert!(p[0] <= b[0] && p[1] <= b[1] && q[0] >= b[2] && q[1] >= b[3]);
-        assert_eq!(box_cells(&[p[0], p[1], q[0], q[1]]), c);
+        assert_eq!(r.names, [(0, split.names.len() as u64)]);
+        assert_eq!(String::from_utf8(goblin_rs::pack::unpack(&split.names)).unwrap(), "a=1\na=2\nb=1");
+        // (Three keys, a bucket each, and the rest: test/furfle-cut.test.mjs reads them as the map does.)
+        assert_eq!((split.bucket_lengths.len(), split.sums.len() as u64), (3, split.bucket_lengths.iter().sum::<u64>() + split.rest_length));
     }
 }

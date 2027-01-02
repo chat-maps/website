@@ -80,7 +80,7 @@ export async function published(dir) {
   const run = (f) => execFileSync("node", [`${root}tools/goblin/${f}.mjs`, dir], { stdio: ["ignore", "ignore", "inherit"] });
   goblin(["reach", dir], { stdio: ["ignore", "ignore", "inherit"] });
   run("tilesbin");
-  if (index.kinds) run("kindspieces");
+  if (index.kinds) goblin(["kindspieces", dir], { stdio: ["ignore", "ignore", "inherit"] });
 }
 /** A folder's files over HTTP, by ranges: { url, asked (paths), sent (bytes), close }. */
 export async function serving(dir) {

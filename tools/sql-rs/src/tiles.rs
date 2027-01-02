@@ -1259,7 +1259,7 @@ impl Data {
             // (A tag with one value first: fewer kinds.)
             let has = |t: &&Tag| root.has_all(t, &self.themes, &self.kind_keys);
             match tags.iter().filter(has).find(|t| matches!(t.want, Want::Is(_))).or_else(|| tags.iter().find(has)) {
-                Some(by) => if by_copy(&parts, PIECES, &root.picked(by, area), &mut with) {
+                Some(by) => if by_copy(&parts, PIECES, &root.picked(by), &mut with) {
                     walks.push(Walk { i, tags, by, parts, kinds: Vec::new(), refs: Vec::new(), blocks: Vec::new() });
                 },
                 // (Of `most`, half its blocks' bytes: each is a request too, about as much again.)
@@ -1381,7 +1381,7 @@ impl Data {
     }
     /// (top: the edits' top too, if it isn't read yet, with the first reads.)
     fn refs(&self, root: &kinds::Root, each: &[(&Tag, &[Tag])], area: &Area, top: bool) -> Res<Vec<(Vec<kinds::Ref>, Vec<u64>)>> {
-        each.iter().for_each(|(by, _)| self.saw(PIECES, &root.picked(by, area)));
+        each.iter().for_each(|(by, _)| self.saw(PIECES, &root.picked(by)));
         root.refs(each, area, |w| {
             let (w, had) = if top { self.edits.with_top(w.to_vec()) } else { (w.to_vec(), false) };
             let mut got = self.host.read_all(&w)?;

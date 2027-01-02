@@ -8,8 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { zstdCompressSync } from "node:zlib";
 import { openGoblin } from "../js/goblin/index.js";
-import { binaryRoot, encodeRoot, decodeRoot } from "../js/goblin/kindsroot.js";
-import { kindsOf, kindsFor, kindKeysFor, coveredBy, spansKeys, inKinds, KEYS, COPY_KEYS } from "../js/goblin/kinds.js";
+import { decodeRoot } from "../js/goblin/kindsroot.js";
+import { kindsOf, kindsFor, kindKeysFor, coveredBy, inKinds, KEYS, COPY_KEYS } from "../js/goblin/kinds.js";
 
 // A copy made with fewer keys: without aerialway.
 const FEWER = KEYS.filter((k) => k !== "aerialway");
@@ -18,7 +18,6 @@ import { makeFilter } from "../js/shared/filters.js";
 import { layerFilter } from "../js/shared/filters.js";
 import { goblin } from "./goblin.helper.mjs";
 import { unpackSync } from "../tools/goblin/pack.mjs";
-import { splitOf } from "../tools/goblin/kindssplit.mjs";
 import { bucketOf, readSums } from "../js/goblin/kindssums.js";
 
 // Things spread over a few degrees (several of the copy's cells): places, peaks, a few
@@ -103,9 +102,6 @@ test("goblin kinds: the kinds a filter reads", () => {
   assert.equal(keysOf(matchRules([{ amenity: { not: ["parking"] } }])), null);
   assert.equal(keysOf(matchRules([{ shop: "mall" }, { cuisine: "pizza" }])), null);
   assert.equal(keysOf((t) => t.leisure === "park"), null);
-  assert.ok(spansKeys(["aeroway=x", "amenity=cafe"], new Set(["amenity"])));
-  assert.ok(!spansKeys(["amenity=cafe", "barrier=gate"], new Set(["aeroway"])));
-  assert.ok(!spansKeys(["leisure=park", "shop=mall"], new Set(["amenity", "~"].slice(0, 1))));
 });
 
 test("a key held but for its common values: covered only where the filter wants none of those (#993)", () => {
@@ -306,7 +302,7 @@ test("goblin kinds: its directory in pieces, read as a query needs them (#506)",
     goblin(["themed", join(dir, "src"), out], { env: { ...process.env, JOBS: "1" } });
     // (A top ref a kind or so: pieces of a key or two.)
     goblin(["kinds", join(dir, "src"), out], { env: { ...process.env, BLOCK_KB: "2", DIR_KB: "0.3", ROOT: "8", TOP: "8", CAP: "1", CAP_BLOCK: "1", CELL_MAX: "2000" }, stdio: "ignore" });
-    execFileSync("node", [join(root, "tools/goblin/kindspieces.mjs"), out], { stdio: "ignore" });
+    goblin(["kindspieces", out], { stdio: "ignore" });
     const index = JSON.parse(readFileSync(join(out, "index.json")));
     assert.deepEqual(index.kinds, { index: "kinds.json", version: 3, root: "kinds.root.bin", tags: { parts: [0], root: index.kinds.tags.root, version: 2 }, cut: index.kinds.cut });
     const whole = JSON.parse(readFileSync(join(out, "kinds.json")));
@@ -370,43 +366,55 @@ test("goblin kinds: its directory in pieces, read as a query needs them (#506)",
   }
 });
 
-test("goblin kinds: its root in binary, as kinds.root.json says it (#584)", () => {
+// (A by-kind copy's kinds.json, as goblin-rs kindspieces writes it in pieces: its root, read,
+// and the split's files.)
+function piecesOf(whole) {
+  const dir = mkdtempSync(join(tmpdir(), "kindspieces-"));
+  try {
+    writeFileSync(join(dir, "index.json"), JSON.stringify({ kinds: { index: "kinds.json", version: 3 } }));
+    writeFileSync(join(dir, "kinds.json"), JSON.stringify(whole));
+    goblin(["kindspieces", dir], { stdio: "ignore" });
+    assert.equal(JSON.parse(readFileSync(join(dir, "index.json"))).kinds.root, "kinds.root.bin");
+    const bytes = readFileSync(join(dir, "kinds.root.bin"));
+    return { bytes, root: decodeRoot(unpackSync(bytes)), names: readFileSync(join(dir, "kinds.names.bin")), sums: readFileSync(join(dir, "kinds.sums.bin")) };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test("goblin kinds: its root in binary, as kinds.json says it (#584; goblin-rs kindspieces, #1549)", () => {
   const ref = (box, at, length, level, base, dirBase, names) => [box, at, length, null, level, [], base, dirBase, names];
-  const root = {
-    version: 3, keys: COPY_KEYS, file: "kinds.pieces.bin", count: 9,
-    parts: [0, 300123, 600001, 899999],
+  const kinds = ["amenity=cafe", "amenity=pub", "natural=peak", "shop=*", "tourism=a", "tourism=b", "tourism=c", "tourism=d", "tourism=zoo"];
+  const whole = {
+    version: 3, keys: COPY_KEYS, parts: [0, 300123, 600001, 899999], kinds,
     refs: [ref([-82.12345, 42, -76.5, 46.00001], 0, 1500, 2, 12, 40, [0, 3]), ref([-180, -90, 180, 90], 1500, 70000, 3, 0, 0, [3, 3]), ref([-79.1, 43.2, -79, 43.3], 900000, 12, 1, 5, 7, [4, 8])],
-    ends: [["amenity=cafe", "amenity=pub"], ["natural=peak", "natural=peak"], ["shop=*", "tourism=zoo"]],
-    lengths: [101, 7, 4000],
   };
-  assert.ok(binaryRoot(root));
   // Its boxes in cells, rounded out: each holds the one written, within a cell (~0.6 m) each
-  // side, and the map's north and south (85.0511°) at most; the rest as written. Read back,
-  // it's written back the same.
-  const back = decodeRoot(encodeRoot(root));
-  assert.deepEqual(back.refs.map((r) => r.slice(1)), root.refs.map((r) => r.slice(1)));
-  assert.deepEqual({ ...back, refs: null }, { ...root, refs: null });
-  root.refs.forEach((r, i) => {
+  // side, and the map's north and south (85.0511°) at most; the rest as written.
+  const { root: back, names } = piecesOf(whole);
+  assert.deepEqual(back.refs.map((r) => r.slice(1)), whole.refs.map((r) => r.slice(1)));
+  assert.deepEqual({ ...back, refs: null }, { version: 3, keys: COPY_KEYS, count: 9, parts: whole.parts, refs: null, lengths: [], split: { names: "kinds.names.bin", sums: "kinds.sums.bin", every: 512, version: 2, firsts: ["amenity=cafe"], nameLengths: [names.length], bucketLengths: back.split.bucketLengths, restLength: back.split.restLength } });
+  assert.equal(new TextDecoder().decode(unpackSync(names)), kinds.join("\n"));
+  whole.refs.forEach((r, i) => {
     const [w, s, e, n] = r[0], [bw, bs, be, bn] = back.refs[i][0], lim = 85.0511287;
     assert.ok(bw <= w && w - bw < 1e-5 && be >= e && be - e < 1e-5, `${r[0]}: ${back.refs[i][0]}`);
     assert.ok(bs <= Math.max(s, -lim) && Math.max(s, -lim) - bs < 1e-5 && bn >= Math.min(n, lim) && bn - Math.min(n, lim) < 1e-5, `${r[0]}: ${back.refs[i][0]}`);
   });
-  assert.deepEqual(decodeRoot(encodeRoot(back)), back);
+  // (Read back, written back the same.)
+  assert.deepEqual(piecesOf({ ...whole, refs: back.refs }).root, back);
   // A box finer than a cell: rounded out too.
-  const fine = decodeRoot(encodeRoot({ ...root, refs: [ref([-82.123456789, 42.000000001, -76.000000001, 46], 0, 1, 1, 0, 0, [0, 0])] })).refs[0][0];
+  const fine = piecesOf({ ...whole, refs: [ref([-82.123456789, 42.000000001, -76.000000001, 46], 0, 1, 1, 0, 0, [0, 0])] }).root.refs[0][0];
   assert.ok(fine[0] <= -82.123456789 && fine[1] <= 42.000000001 && fine[2] >= -76.000000001 && fine[3] >= 46);
   // (A top ref with big refs: kept.)
-  const big = { ...back, refs: back.refs.map((r, i) => (i === 1 ? [...r.slice(0, 5), [["r", 313289, "g", 6267165, 2270]], ...r.slice(6)] : r)) };
-  assert.deepEqual(decodeRoot(encodeRoot(big)), big);
+  const big = whole.refs.map((r, i) => (i === 1 ? [...r.slice(0, 5), [["r", 313289, "g", 6267165, 2270]], ...r.slice(6)] : r));
+  assert.deepEqual(piecesOf({ ...whole, refs: big }).root.refs.map((r) => r.slice(1)), big.map((r) => r.slice(1)));
   // (Its sizes' bound, #856, and its popularity's, #869: kept.)
   // (And the longest line's, #1267.)
   for (const extra of [[900], [900, 47], [900, 47, null, 200], [900, null, null, 200]]) {
-    const more = { ...back, refs: back.refs.map((r, i) => [...r, ...extra.map((v) => v && v + i)]) };
-    assert.deepEqual(decodeRoot(encodeRoot(more)), more);
+    const more = whole.refs.map((r, i) => [...r, ...extra.map((v) => v && v + i)]);
+    assert.deepEqual(piecesOf({ ...whole, refs: more }).root.refs.map((r) => r.slice(1)), more.map((r) => r.slice(1)));
   }
-  // (One it can't say: a top ref with a summary.)
-  assert.ok(!binaryRoot({ ...root, refs: [[...root.refs[0].slice(0, 3), {}, ...root.refs[0].slice(4)]] }));
-  assert.throws(() => decodeRoot(new Uint8Array([...encodeRoot(root), 0])), /left over/);
+  assert.throws(() => decodeRoot(new Uint8Array([...unpackSync(piecesOf(whole).bytes), 0])), /left over/);
 });
 
 test("goblin kinds: the split's summaries, version 2, have all a summary has (#1549)", () => {
@@ -414,9 +422,11 @@ test("goblin kinds: the split's summaries, version 2, have all a summary has (#1
     [7, 3, { name: [["A", 1, 1], [true, 2, 2, 0]], shop: [[null, 1, 3]] }, [[["ref", "note"], [["x", 4, 1, 4, 0]]]], [[null, 7, 3], [true, 1, 1]]],
     null,
     [1, 1, {}, [], []],
-    [2, 8, { name: [["B", 2, 8]] }, [], [["zz", 2, 8, undefined, 9]]],
+    [2, 8, { name: [["B", 2, 8]] }, [], [["zz", 2, 8, null, 9]]],
   ];
-  const { sums, split } = splitOf(["a=b"], summaries);
+  const ref = (s, i) => [[-80, 43, -79, 44], i * 10, 10, s, 1, [], 0, 0, [0, 0]];
+  const { root, sums } = piecesOf({ version: 3, parts: [0], kinds: ["a=b"], refs: summaries.map(ref) });
+  const { split } = root;
   assert.equal(split.version, 2);
   let at = 0;
   const pieces = [...split.bucketLengths, split.restLength].map((n) => { const p = sums.subarray(at, at + n); at += n; return p; });
@@ -426,6 +436,7 @@ test("goblin kinds: the split's summaries, version 2, have all a summary has (#1
   assert.deepEqual([...bucket("name")], [[0, summaries[0][2].name], [3, summaries[3][2].name]]);
   assert.deepEqual([...bucket("shop")], [[0, [[null, 1, 3]]]]);
   for (const k of ["ref", "note"]) assert.deepEqual([...bucket(k)], [[0, [["x", 4, 1, 4, 0]]]]);
+  // (An "if not" of one side alone: the other's undefined, as a summary read has it.)
   assert.deepEqual([...rest.entries], [[0, summaries[0][4]], [2, []], [3, [["zz", 2, 8, undefined, 9]]]]);
   assert.deepEqual([...rest.all], [[0, [7, 3]], [2, [1, 1]], [3, [2, 8]]]);
 });

@@ -397,7 +397,7 @@ finish_packs() {
   fi
   # The by-kind copy's directory in pieces too (#506).
   if node -e 'const k = require(process.argv[1]).kinds; process.exit(k?.version === 3 && !k.root ? 0 : 1)' "$(realpath "$WORK/themed/index.json")"; then
-    step kindspieces node "$REPO/tools/goblin/kindspieces.mjs" "$WORK/themed" > "$WORK/kindspieces.log" 2>&1
+    step kindspieces "$B" kindspieces "$WORK/themed" > "$WORK/kindspieces.log" 2>&1
   fi
 }
 

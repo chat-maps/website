@@ -53,6 +53,7 @@ mod hashes;
 mod jsmath;
 mod json;
 mod kinds;
+pub mod kindspieces;
 mod keys;
 mod latest;
 mod layer;
@@ -359,6 +360,10 @@ pub fn main(args: Vec<String>) {
     if args.len() == 4 && args[1] == "names" {
         dicts::of_packs(&args[2]);
         names::run(&args[2], &args[3]);
+        return;
+    }
+    if args.len() == 3 && args[1] == "kindspieces" {
+        kindspieces::run(&args[2]);
         return;
     }
     if args.len() == 3 && args[1] == "reach" {
