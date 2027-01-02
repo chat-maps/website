@@ -1,14 +1,14 @@
 # Old planet builds, in R2 at site/goblin/ (#1464): deletes, daily, those there's no more need for.
-# Which ones is goblin-rs builds old's to say (tools/goblin-rs/src/builds.rs): older than the live
-# one, once that's been live for 24 hours (so that's how long we can go back: there's a new one every two
-# days, live by about 10:00 UTC), and what failed runs left. Run by hand, it only lists them, unless "delete" is on. Their records
+# Which ones is goblin-rs builds old's to say (tools/goblin-rs/src/builds.rs): each that's older than
+# the live one, once it itself hasn't been live for 24 hours (so that's how long we can go back to
+# it), and what failed runs left. Run by hand, it only lists them, unless "delete" is on. Their records
 # (site/goblin-baselines/) stay: a name is never used again, as Cloudflare may still have the old
 # files.
 name: Old planet builds
 
 on:
   schedule:
-    - cron: "41 17 * * *"
+    - cron: "41 11 * * *"
   workflow_dispatch:
     inputs:
       delete:
@@ -39,11 +39,12 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+          fetch-depth: 0 # live.js's history
+          filter: blob:none
       - name: rclone
         run: curl -fsSL -o /tmp/rclone.deb https://downloads.rclone.org/rclone-current-linux-amd64.deb && sudo dpkg -i /tmp/rclone.deb > /dev/null
       - name: The old ones
         env:
-          GH_TOKEN: ${{ github.token }}
           HOURS: 24
         run: |
           set -euo pipefail
@@ -53,11 +54,12 @@ jobs:
           curl -fsS --retry 3 -o /tmp/live.js "https://www.furfle.com/js/shared/live.js?$GITHUB_RUN_ID"
           live=$(said LIVE_GOBLIN js/shared/live.js) names=$(said LIVE_NAMES js/shared/live.js)
           [ -n "$live" ] && [ "$live $names" = "$(said LIVE_GOBLIN /tmp/live.js) $(said LIVE_NAMES /tmp/live.js)" ] || { echo "::error::main and www.furfle.com don't say the same build is live: nothing deleted"; exit 1; }
-          since=$(gh api "repos/$GITHUB_REPOSITORY/commits?path=js/shared/live.js&sha=main&per_page=1" --jq '.[0].commit.committer.date')
-          echo "live: $live, since $since"
+          # (What it said at each change, the newest first: when each build stopped being live.)
+          TZ=UTC git log --first-parent --date=format-local:%FT%TZ --format='%H %cd' -- js/shared/live.js > /tmp/changes
+          while read -r c t; do git show "$c:js/shared/live.js" | sed -n "s/^export const LIVE_[A-Z]* = \"\(.*\)\";.*/$t\t\1/p"; done < /tmp/changes > /tmp/history
           TZ=UTC rclone lsf -R --files-only --fast-list --use-server-modtime --format tp --separator $'\t' --include '/planet-*/**' :s3:chat-maps/site/goblin/ > /tmp/files
-          tools/goblin-rs/target/release/goblin-rs builds old "$live" "$names" "$since" "$HOURS" < /tmp/files > /tmp/old 2> /tmp/why || { cat /tmp/why; exit 1; }
-          { echo "Live: $live, since $since"; echo; echo '```'; cat /tmp/why; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          tools/goblin-rs/target/release/goblin-rs builds old "$live" "$names" /tmp/history "$HOURS" < /tmp/files > /tmp/old 2> /tmp/why || { cat /tmp/why; exit 1; }
+          { echo "Live: $live, since $(head -1 /tmp/history | cut -f1)"; echo; echo '```'; cat /tmp/why; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Deleted
         if: github.event_name == 'schedule' || inputs.delete
         run: |
