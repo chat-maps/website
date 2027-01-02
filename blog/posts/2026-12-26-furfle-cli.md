@@ -89,3 +89,12 @@ Phidellia's
 Tim Hortons
 5 rows · 0.02 s · 0.2 MB (0 MB live), 13 req (0 live)
 ```
+
+## License
+
+The data furfle returns is from OpenStreetMap and is copyright OpenStreetMap contributors. It is available under the [Open Database License](https://opendatacommons.org/licenses/odbl/) (ODbL).
+
+- If you publicly share something made with it, like a map, a chart or a screenshot, credit "© OpenStreetMap contributors" and link to https://www.openstreetmap.org/copyright.
+- If you publicly share the data itself, or a database made from it (a cut, query results, or results combined with your own data), it must be under the ODbL too, with the same credit.
+
+The OSM Foundation's [community guidelines](https://osmfoundation.org/wiki/Licence/Community_Guidelines) has more details.
