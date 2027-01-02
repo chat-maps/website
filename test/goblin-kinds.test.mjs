@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { zstdCompressSync } from "node:zlib";
@@ -18,6 +18,8 @@ import { makeFilter } from "../js/shared/filters.js";
 import { layerFilter } from "../js/shared/filters.js";
 import { goblin } from "./goblin.helper.mjs";
 import { unpackSync } from "../tools/goblin/pack.mjs";
+import { splitOf } from "../tools/goblin/kindssplit.mjs";
+import { bucketOf, readSums } from "../js/goblin/kindssums.js";
 
 // Things spread over a few degrees (several of the copy's cells): places, peaks, a few
 // roads and buildings (left out of the copy), and a road that's a park (the tiles').
@@ -326,7 +328,11 @@ test("goblin kinds: its directory in pieces, read as a query needs them (#506)",
     };
     const ids = (fc) => fc.features.map((f) => f.id).sort();
     const bbox = [-82, 42, -76, 46];
-    const filters = [...KINDS.map(([k, v]) => matchRules([{ [k]: v }])), matchRules([{ natural: "peak" }, { amenity: "hospital" }]), matchRules([{ amenity: "*" }]), matchRules([{ amenity: { not: ["cafe"] } }]), (t) => t.leisure === "park"];
+    // (And of no kind's tag, #1549: of the summaries, by key.)
+    const plain = [matchRules([{ name: "Plaza Park" }]), matchRules([{ type: "multipolygon" }]), matchRules([{ name: "*" }])];
+    const filters = [...KINDS.map(([k, v]) => matchRules([{ [k]: v }])), matchRules([{ natural: "peak" }, { amenity: "hospital" }]), matchRules([{ amenity: "*" }]), matchRules([{ amenity: { not: ["cafe"] } }]), (t) => t.leisure === "park", ...plain];
+    assert.ok(!existsSync(join(out, "kinds.pieces.bin")), "no pieces of the top refs, #1549");
+    assert.equal(r.split.version, 2);
     for (const filter of filters) {
       const a = await (await openGoblin("base", { fetch, kinds: 0, choose: false, tilePieces: false })).query({ bbox, filter });
       asked.length = 0;
@@ -340,8 +346,9 @@ test("goblin kinds: its directory in pieces, read as a query needs them (#506)",
       const bytes = (tag) => b.stats.reads.filter(([k]) => k.startsWith(`base|${tag} `)).reduce((n, [, m]) => n + m, 0);
       const [read, names] = [bytes("kroot"), bytes("knames")];
       const all = r.lengths.reduce((n, m) => n + m, 0);
-      if (filter.keys?.length === 1 && filter.keys[0] !== "amenity") assert.ok(read === 0 && names > 0, `${filter.keys}: ${read} of ${all}, names ${names}`);
+      if (filter.keys?.length === 1 && filter.keys[0] !== "amenity" && !plain.includes(filter)) assert.ok(read === 0 && names > 0, `${filter.keys}: ${read} of ${all}, names ${names}`);
       if (!filter.keys) assert.equal(read, all);
+      if (plain.includes(filter)) assert.ok(read === 0 && names === 0 && bytes("ksums") > 0, `${filter.keys}: ${read}, ${names}, ${bytes("ksums")}`);
     }
     // (Choosing the copy or the tiles: a long directory isn't read to say what the copy takes,
     // where it's over half of what the copy could save, #1000: residential roads, of no
@@ -397,4 +404,25 @@ test("goblin kinds: its root in binary, as kinds.root.json says it (#584)", () =
   // (One it can't say: a top ref with a summary.)
   assert.ok(!binaryRoot({ ...root, refs: [[...root.refs[0].slice(0, 3), {}, ...root.refs[0].slice(4)]] }));
   assert.throws(() => decodeRoot(new Uint8Array([...encodeRoot(root), 0])), /left over/);
+});
+
+test("goblin kinds: the split's summaries, version 2, have all a summary has (#1549)", () => {
+  const summaries = [
+    [7, 3, { name: [["A", 1, 1], [true, 2, 2, 0]], shop: [[null, 1, 3]] }, [[["ref", "note"], [["x", 4, 1, 4, 0]]]], [[null, 7, 3], [true, 1, 1]]],
+    null,
+    [1, 1, {}, [], []],
+    [2, 8, { name: [["B", 2, 8]] }, [], [["zz", 2, 8, undefined, 9]]],
+  ];
+  const { sums, split } = splitOf(["a=b"], summaries);
+  assert.equal(split.version, 2);
+  let at = 0;
+  const pieces = [...split.bucketLengths, split.restLength].map((n) => { const p = sums.subarray(at, at + n); at += n; return p; });
+  const n = split.bucketLengths.length;
+  const bucket = (k) => readSums(unpackSync(pieces[bucketOf(k, n)]), false).get(k);
+  const rest = readSums(unpackSync(pieces[n]), true);
+  assert.deepEqual([...bucket("name")], [[0, summaries[0][2].name], [3, summaries[3][2].name]]);
+  assert.deepEqual([...bucket("shop")], [[0, [[null, 1, 3]]]]);
+  for (const k of ["ref", "note"]) assert.deepEqual([...bucket(k)], [[0, [["x", 4, 1, 4, 0]]]]);
+  assert.deepEqual([...rest.entries], [[0, summaries[0][4]], [2, []], [3, [["zz", 2, 8, undefined, 9]]]]);
+  assert.deepEqual([...rest.all], [[0, [7, 3]], [2, [1, 1]], [3, [2, 8]]]);
 });

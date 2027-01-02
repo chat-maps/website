@@ -85,7 +85,7 @@ fn wanted(name: &str) -> bool {
     ["index.json", "tiles.parts.json", "names/index.json"].contains(&f) || f.starts_with("names/words.") || f.starts_with("tagix.")
 }
 /// A layer's folder as one file: how much of it to read first. That's what's small, or read by every query. Not what furfle doesn't read of
-/// a layer: the kinds as JSON (kinds.pieces.bin and kinds.root.bin have them), and what a region's cut is made by. And of what it replaces
+/// a layer: the kinds as JSON (kinds.root.bin, kinds.names.bin and kinds.sums.bin have them), and what a region's cut is made by. And of what it replaces
 /// (old/), only what counts are taken away by: its tag index, and its names' words. (Half of a layer was the rest.)
 pub fn file(dir: &Path, to: &Path) -> Res<u64> {
     let fail = |e: std::io::Error| format!("{}: {e}", to.display());

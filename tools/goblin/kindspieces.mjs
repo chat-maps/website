@@ -1,52 +1,46 @@
 // The by-kind copy's directory (kinds.json, tools/goblin-rs kinds) in pieces (#506): read
-// whole, it's 1.5 MB on the planet, for a query of one city's cafés. Each of its top
-// refs' summary and kind names is a piece, packed (zstd, #1190), side by side in kinds.pieces.bin; the
-// rest is the root, with each top ref's first and last kind names (which keys a query
-// reads, js/goblin/kinds.js kindKeysFor, says which pieces): kinds.root.bin, packed
-// too (js/goblin/kindsroot.js, #584).
-// And for readers that can (tools/sql-rs kinds.rs, #1512), the same split: the kinds' names
-// apart, and the summaries by key (kindssplit.mjs), the root saying where (`split`).
+// whole, it's 1.5 MB on the planet, for a query of one city's cafés. The kinds' names apart,
+// and the summaries by key (kindssplit.mjs, #1512), read as a query needs them; the rest is
+// the root, with each top ref's first and last kind names and where its names are among them
+// (which keys a query reads, js/goblin/kinds.js kindKeysFor, says which pieces):
+// kinds.root.bin, packed (js/goblin/kindsroot.js, #584), saying where each piece is (`split`).
+// (Before #1549, each top ref's summary and kind names were a piece too, in kinds.pieces.bin:
+// its summaries are all in kinds.sums.bin now, version 2, and nothing reads it.)
 // kinds.json stays, for older readers. In place, its index.json's `kinds` given `root`.
 // A copy without kind names (before version 3) is left as it is.
 //   node tools/goblin/kindspieces.mjs GOBLIN_DIR
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { readIndex, writeIndex } from "./indexfile.mjs";
 import { packSync } from "./pack.mjs";
 import { encodeRoot } from "../../js/goblin/kindsroot.js";
 import { splitOf } from "./kindssplit.mjs";
 
-/** A by-kind copy's kinds.json (in `dir`, version 3) in pieces: kinds.pieces.bin and
- *  kinds.root.bin written beside it. { root, pieces, bytes, rootBytes, whole }. */
+/** A by-kind copy's kinds.json (in `dir`, version 3) in pieces: kinds.names.bin,
+ *  kinds.sums.bin and kinds.root.bin written beside it. { root, pieces, bytes, rootBytes, whole }. */
 export function writePieces(dir, indexFile = "kinds.json") {
   const whole = JSON.parse(readFileSync(`${dir}/${indexFile}`, "utf8"));
   const { refs, kinds } = whole;
   // (A top ref: [box, at, length, summary, level, big, base, dirBase, [first, last] of the names].)
-  const bufs = refs.map((r) => {
-    const [lo, hi] = r[8];
-    return packSync(JSON.stringify([r[3], kinds.slice(lo, hi + 1)]));
-  });
-  const file = "kinds.pieces.bin";
-  writeFileSync(`${dir}/${file}`, Buffer.concat(bufs));
-  // (The split, #1512.)
   const { names, sums, split } = splitOf(kinds, refs.map((r) => r[3]));
   writeFileSync(`${dir}/${split.names}`, names);
   writeFileSync(`${dir}/${split.sums}`, sums);
+  // (An older build's, gone: nothing reads it.)
+  rmSync(`${dir}/kinds.pieces.bin`, { force: true });
   const rootJson = {
     version: whole.version,
     parts: whole.parts,
     ...(whole.keys && { keys: whole.keys }),
     ...(whole.covers && { covers: whole.covers }),
-    file,
     split,
     count: kinds.length,
     refs: refs.map((r) => [...r.slice(0, 3), null, ...r.slice(4)]),
     ends: refs.map((r) => [kinds[r[8][0]], kinds[r[8][1]]]),
-    lengths: bufs.map((b) => b.length),
+    lengths: [],
   };
   const root = "kinds.root.bin";
   const rootBytes = packSync(encodeRoot(rootJson));
   writeFileSync(`${dir}/${root}`, rootBytes);
-  return { root, pieces: refs.length, bytes: bufs.reduce((n, b) => n + b.length, 0), rootBytes: rootBytes.length, whole };
+  return { root, pieces: split.nameLengths.length + split.bucketLengths.length + 1, bytes: names.length + sums.length, rootBytes: rootBytes.length, whole };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

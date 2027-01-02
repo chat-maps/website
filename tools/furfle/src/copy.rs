@@ -90,6 +90,26 @@ pub fn keep(trimmer: &Trimmer, index: &Value, bigs: &Bigs, say: &(dyn Fn(&str, u
     let ids: BTreeSet<u64> = entries.iter().filter_map(|r| r[8][0].as_u64()).collect();
     let tops: Vec<_> = root.tops.iter().filter(|t| ids.range(t.lo..=t.hi).next().is_some()).collect();
     let names = Mutex::new(BTreeMap::new());
+    // (From the split's names, where the build has them, #1549: `every` a piece, newline-joined.)
+    if !root.names.is_empty() {
+        let file = root.said["split"]["names"].as_str().unwrap_or("kinds.names.bin");
+        let every = root.said["split"]["every"].as_u64().unwrap_or(512).max(1);
+        let want: BTreeSet<usize> = ids.iter().map(|k| (k / every) as usize).filter(|&i| i < root.names.len()).collect();
+        let list: Vec<(u64, u64)> = want.iter().map(|&i| root.names[i]).collect();
+        each(&runs(list, RUN_MAX, |_| 0), |&(s, len)| {
+            let raw = net.get(file, Some((s, len)))?;
+            for i in want.iter().copied().filter(|&i| root.names[i].0 >= s && root.names[i].0 + root.names[i].1 <= s + len) {
+                let (a, n) = root.names[i];
+                let text = String::from_utf8(unpack(net, dicts, &raw[(a - s) as usize..(a + n - s) as usize])?).map_err(|e| format!("the by-kind copy's names: {e}"))?;
+                let first = i as u64 * every;
+                for (k, name) in (first..).zip(text.split('\n')).filter(|(k, _)| ids.contains(k)) {
+                    names.lock().unwrap().insert(k, Value::from(name));
+                }
+            }
+            Ok(())
+        })?;
+    }
+    let tops: Vec<_> = if root.names.is_empty() { tops } else { Vec::new() };
     let file = root.said["file"].as_str().unwrap_or("kinds.pieces.bin");
     each(&runs(tops.iter().map(|t| (t.at, t.len)).collect(), RUN_MAX, |_| 0), |&(s, len)| {
         let raw = net.get(file, Some((s, len)))?;
@@ -281,6 +301,8 @@ struct Root {
     said: Value,
     parts: Vec<u64>,
     tops: Vec<Top>,
+    /// The split's pieces of the kinds' names (tools/goblin/kindssplit.mjs), where it has them.
+    names: Vec<(u64, u64)>,
 }
 impl Root {
     fn read(b: &[u8]) -> Res<Root> {
@@ -311,15 +333,30 @@ impl Root {
             }
             tops.push(Top { at: 0, len: 0, lo: lo as u64, hi: last as u64 });
         }
+        // (Each top ref's piece: none since #1549, its names in the split's pieces alone.)
         let mut at = 0;
-        if get()? as usize != tops.len() {
+        let n = get()? as usize;
+        if n != tops.len() && n != 0 {
             return Err("the by-kind copy's root: not one this reads".into());
         }
-        for t in &mut tops {
+        for t in tops.iter_mut().take(n) {
             (t.at, t.len) = (at, get()?);
             at += t.len;
         }
-        Ok(Root { said, parts, tops })
+        // (The split's, #1512: its pieces of names, each's start and length.)
+        let mut names = Vec::new();
+        if said["split"].is_object() {
+            let mut at = 0;
+            for _ in 0..get()? {
+                let len = get()?;
+                names.push((at, len));
+                at += len;
+            }
+        }
+        if n == 0 && names.is_empty() && !tops.is_empty() {
+            return Err("the by-kind copy's root: no pieces of names".into());
+        }
+        Ok(Root { said, parts, tops, names })
     }
 }
 
