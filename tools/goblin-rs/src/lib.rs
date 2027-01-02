@@ -30,6 +30,7 @@ mod archive;
 mod bench;
 mod area;
 mod blockcols;
+mod brands;
 mod build;
 mod builds;
 mod words;
@@ -342,6 +343,11 @@ pub fn main(args: Vec<String>) {
     // (Which planet to build next, and which old ones to delete: the workflows'.)
     if args.len() >= 2 && args[1] == "builds" {
         builds::run(&args[2..]);
+        return;
+    }
+    // (A trial, #1569.)
+    if args.len() >= 5 && args[1] == "brands" {
+        brands::run(&args[2..]);
         return;
     }
     if args.len() == 2 && args[1] == "bench" {
