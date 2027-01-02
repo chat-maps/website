@@ -3,6 +3,7 @@
 // paste into a spreadsheet.
 
 import { osmUrl, webLink } from "./cells.js";
+import { OSM_CREDIT } from "../shared/osmcredit.js";
 
 /** Rows as CSV (RFC 4180: a field with a comma, quote or line break in quotes). */
 export function toCSV(columns, rows) {
@@ -35,7 +36,7 @@ export function toGeoJSON(columns, rows) {
     });
     return { type: "Feature", geometry, properties };
   });
-  return { type: "FeatureCollection", features };
+  return { type: "FeatureCollection", credits: [OSM_CREDIT], features };
 }
 
 // The most characters a Google Sheets cell holds. (Excel's: 32,767.)

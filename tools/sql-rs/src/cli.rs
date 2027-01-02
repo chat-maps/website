@@ -94,7 +94,7 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
         let mut value = || had.clone().or_else(|| args.next()).ok_or(format!("{flag}: a value"));
         match flag.as_str() {
             "--help" | "-h" => {
-                return print(&format!("{}\n{}\n{DEVELOPMENT}\n", usage(), about::help()));
+                return print(&format!("{}\n{}\n{}\n\n{DEVELOPMENT}\n", usage(), about::help(), crate::licence::NOTICE));
             }
             "--cut" => cut = Some(value()?),
             "--latest" if had.is_some() => return Err("--latest takes no value: FURFLE_LATEST says where it reads from".into()),
@@ -167,6 +167,7 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
     };
     let mut s = Session { engine: Sql::open_with(host.clone(), layers, to)?, host, params, format, was: None };
     if prompt {
+        eprintln!("{}\n", crate::licence::NOTICE);
         // (Kept whatever --cache says: it's the person's, not the map data's.)
         return prompt::run(s, crate::live::state_dir().map(|d| d.join("history")));
     }

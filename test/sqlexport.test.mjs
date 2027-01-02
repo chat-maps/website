@@ -12,6 +12,10 @@ test("toGeoJSON: shape before geom, tags as an object", () => {
   assert.deepEqual(g.features[0].properties, { name: "A", tags: { k: "v" } });
 });
 
+test("toGeoJSON: OpenStreetMap's credit, as the map's export has it", () => {
+  assert.deepEqual(toGeoJSON(["n", "lon", "lat"], [[1, 3, 4]]).credits, [{ name: "© OpenStreetMap contributors", licence: "ODbL 1.0", url: "https://www.openstreetmap.org/copyright" }]);
+});
+
 test("toGeoJSON: lon and lat as a point; none: null", () => {
   assert.deepEqual(toGeoJSON(["n", "lon", "lat"], [[1, 3, 4]]).features[0].geometry, { type: "Point", coordinates: [3, 4] });
   assert.equal(toGeoJSON(["n"], [[1]]), null);

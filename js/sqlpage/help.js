@@ -255,7 +255,7 @@ const PAGES = [
   ...["tags", "names", "addresses"].map((g) => [g, GUIDES[g].title]),
   ["connections", GUIDES.connections.title, "Going further"],
   ["relations", "Relations", "Going further"], ["functions", "Places & geometry", "Going further"], ["styling", "Map styling", "Going further"], ["advanced", "Advanced examples", "Going further"],
-  ["params", "Parameters", "Reference"], ["budget", "The read budget", "Reference"], ["meta", "About the data", "Reference"],
+  ["params", "Parameters", "Reference"], ["budget", "The read budget", "Reference"], ["meta", "About the data", "Reference"], ["license", "License", "Reference"],
 ];
 // Start here's roadmap: its steps after the tables, each its pages, with a line each.
 // (Claude's rough draft of the headings and lines, for Colin to rewrite.)
@@ -419,6 +419,11 @@ const legend = () => el("p", "help-legend", `<span class="read">Green</span>: li
     t.append(tb);
     parts.push(t, el("p", "help-lede", "The last four are for a region's cut, a copy of one place's data on your own computer. On this page, which reads the whole planet, they're null."));
     parts.push(el("h5", "", "Example"), ...examplesOf(id));
+  } else if (id === "license") {
+    parts.push(el("h3", "", "License"));
+    parts.push(el("p", "help-lede", 'The data is from OpenStreetMap, © OpenStreetMap contributors, and is available under the <a target="_blank" rel="noopener" href="https://opendatacommons.org/licenses/odbl/">Open Database License</a> (ODbL).'));
+    parts.push(el("ul", "", '<li>If you publicly share something made with it, like a map, a chart or a screenshot, credit "© OpenStreetMap contributors" and link to <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">https://www.openstreetmap.org/copyright</a>.</li><li>If you publicly share the data itself, or a database made from it (query results, or results combined with your own data), it must be under the ODbL too, with the same credit.</li>'));
+    parts.push(el("p", "help-lede", 'The OSM Foundation\'s <a target="_blank" rel="noopener" href="https://osmfoundation.org/wiki/Licence/Community_Guidelines">community guidelines</a> has more details.'));
   }
   return parts;
 }

@@ -53,6 +53,7 @@ mod hashes;
 mod jsmath;
 mod json;
 mod kinds;
+pub mod licence;
 pub mod kindspieces;
 mod keys;
 mod latest;

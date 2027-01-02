@@ -33,7 +33,7 @@ fn main() {
             Ok(())
         }
         Some("--help" | "-h") => {
-            println!("{USAGE}");
+            println!("{USAGE}\n\n{}", goblin_rs::licence::NOTICE);
             Ok(())
         }
         Some("--version" | "-V") => {

@@ -60,7 +60,8 @@ fn json_an_object_a_line() {
 }
 #[test]
 fn geojson_by_a_shape_or_by_lon_and_lat() {
-    let point = "{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":[-80.5,43]},\"properties\":{\"name\":\"a\"";
+    // (With OpenStreetMap's credit, as the map's exports have it.)
+    let point = "{\"type\":\"FeatureCollection\",\"credits\":[{\"name\":\"© OpenStreetMap contributors\",\"licence\":\"ODbL 1.0\",\"url\":\"https://www.openstreetmap.org/copyright\"}],\"features\":[{\"type\":\"Feature\",\"geometry\":{\"type\":\"Point\",\"coordinates\":[-80.5,43]},\"properties\":{\"name\":\"a\"";
     assert_eq!(out(&["--format=geojson", "select 'a' name, '{\"type\":\"Point\",\"coordinates\":[-80.5,43]}' geom"]), format!("{point}}}}}]}}\n"));
     assert_eq!(out(&["--format=geojson", "select 'a' name, -80.5 lon, 43 lat"]), format!("{point},\"lon\":-80.5,\"lat\":43}}}}]}}\n"));
     assert!(err(&["--format=geojson", "select 1 a"]).starts_with("no shapes: "));
@@ -69,6 +70,7 @@ fn geojson_by_a_shape_or_by_lon_and_lat() {
 fn a_table_and_what_there_is() {
     assert_eq!(out(&["--format", "table", "select 'n1' osm, 5 n union all select 'n234', 10"]), "osm    n\n────  ──\nn1     5\nn234  10\n");
     assert!(out(&[".tables"]).contains("pois") && out(&[".schema", ]).contains("popularity") && out(&["--help"]).contains(".schema"));
+    assert!(out(&["--help"]).contains("© OpenStreetMap contributors, under the Open Database License (ODbL)"));
     assert_eq!(out(&[".schema", "pois"]), out(&[".schema pois"]));
     assert_eq!(err(&[".schema", "poi"]), "no such table: poi. Did you mean pois?\n");
     assert_eq!(err(&[".schema poi"]), "no such table: poi. Did you mean pois?\n");
