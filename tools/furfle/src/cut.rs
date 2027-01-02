@@ -226,7 +226,7 @@ pub fn command(args: impl Iterator<Item = String>) -> Res<()> {
             _ if ended => plain.push(a),
             "--" => ended = true,
             "--help" | "-h" => {
-                println!("{USAGE}\n\n{DEVELOPMENT}");
+                println!("{USAGE}\n\n{}\n\n{DEVELOPMENT}", goblin_rs::licence::NOTICE);
                 return Ok(());
             }
             "--no-names" => o.names = false,
@@ -475,6 +475,8 @@ fn cut(o: Options) -> Res<()> {
         said.insert("reach".into(), json!(true));
     }
     made.insert("region".into(), said.into());
+    // (Its licence: as the build says it, or said here of one before it did.)
+    made.insert("license".into(), goblin_rs::licence::said());
     let write = |made: &Map<String, Value>| std::fs::write(out.join("index.json"), serde_json::to_vec(made).expect("JSON")).map_err(fail);
     write(made)?;
     let folder = out.to_string_lossy().into_owned();
@@ -502,6 +504,9 @@ fn cut(o: Options) -> Res<()> {
     said.insert("bytes".into(), json!(bytes));
     said.insert("files".into(), kept.iter().map(|(f, r)| (f.clone(), json!(r.list()))).collect::<Map<_, _>>().into());
     std::fs::write(out.join("region.json"), Value::Object(said).to_string() + "\n").map_err(fail)?;
+    let of = place.as_ref().map_or_else(|| region.bbox.map(|v| v.to_string()).join(","), |(osm, name)| format!("{name} ({osm})"));
+    let build = to.net.base.rsplit('/').next().unwrap_or(&to.net.base).to_string();
+    std::fs::write(out.join("LICENSE.txt"), goblin_rs::licence::text(&of, &made_at()[..10], &build)).map_err(fail)?;
     to.done();
     if o.names {
         progress("names", 0, 1);
@@ -517,6 +522,7 @@ fn cut(o: Options) -> Res<()> {
         eprintln!("({} blocks of its copy by kind.)", c.blocks);
     }
     println!("Ask it: furfle sql --cut {folder} \"select name from pois where tags->>'amenity' = 'cafe' limit 5\"");
+    println!("\n{}\n(And in {folder}/LICENSE.txt.)", goblin_rs::licence::NOTICE);
     Ok(())
 }
 

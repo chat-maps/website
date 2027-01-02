@@ -23,6 +23,8 @@ mod codec;
 pub mod geometry;
 #[path = "../../goblin-rs/src/jsmath.rs"]
 pub mod jsmath;
+#[path = "../../goblin-rs/src/licence.rs"]
+pub mod licence;
 #[path = "../../goblin-rs/src/mercator.rs"]
 pub mod mercator;
 #[path = "../../goblin-rs/src/square.rs"]

@@ -402,7 +402,7 @@ fn geojson(a: &Answer) -> Res<String> {
         Value::Text(s) => json!(s),
         Value::Blob(b) => json!(b),
     };
-    let mut out = String::from("{\"type\":\"FeatureCollection\",\"features\":[");
+    let mut out = format!("{{\"type\":\"FeatureCollection\",\"credits\":{},\"features\":[", crate::licence::CREDITS);
     for (i, r) in a.rows.iter().enumerate() {
         let geometry = match (shape, lon_lat) {
             (Some(k), _) => match &r[k] { Value::Text(s) if is_geo(&r[k]) => parse(s).unwrap_or_default(), _ => J::Null },

@@ -5,8 +5,8 @@
 import { pluginCredits } from "../plugins/index.js";
 import { pinsGeoJSON } from "./pins.js";
 import { insideOnly } from "../../shared/area.js";
-
-export const OSM_CREDIT = { name: "© OpenStreetMap contributors", licence: "ODbL 1.0", url: "https://www.openstreetmap.org/copyright" };
+import { OSM_CREDIT } from "../../shared/osmcredit.js";
+export { OSM_CREDIT };
 
 const OSM_TYPES = new Set(["node", "way", "relation"]);
 // Drawing values of census dots (js/map/plugins/census/index.js): which zooms show each.
