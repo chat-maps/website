@@ -1,6 +1,6 @@
-# What is Chat Maps
+# What is Furfle
 
-Chat Maps is a thematic map editor built for OSM. It prioritizes simplicity and makes many tradeoffs to achieve that goal.
+Furfle Maps is a thematic map editor built for OSM. It prioritizes simplicity and makes many tradeoffs to achieve that goal.
 
 The goal is ease of experimentation - quick to try something and easy to undo it if you don't like it. You shouldn't need to master OSM's elaborate tagging rules to get something useful.
 
@@ -14,18 +14,16 @@ Feedback is welcome, either as an issue in this repo or an email to cldellow@gma
 
 Fair, it's *actually* a science experiment: what can you build without resorting to modern contrivances like, y'know, web servers.
 
-Chat Maps relies entirely on precomputed static files served on R2. The goal is to still enable some degree of exploratory analysis -- the sorts of queries you can do aren't known a priori.
+Furfle relies entirely on precomputed static files served on R2. The goal is to still enable some degree of exploratory analysis -- the sorts of queries you can do aren't known a priori.
 
 Sometimes this results in a brutal amount of data being transferred.
 
 Things I'm curious to build, to prove out the feasibility of the static file approach:
 
 - city/province/country/continent boundaries API: see [data-places](https://www.github.com/furflehq/data-places/) and its [demo page](https://furflehq.github.io/data-places/demo/)
-- `SELECT * FROM pois WHERE ...`: see https://www.furfle.com/sql
-- router for walking/biking/driving
-  - In theory, anything a router can do can be done from the underlying static files. The open question is can you get much faster routing with a precomputed static file without giving up too much flexibility about being able to consult tags to make routing decisions.
+- `SELECT * FROM pois WHERE ...`: see https://www.furfle.com/sql and [the furfle CLI tool](https://www.furfle.com/blog/furfle-cli)
 
-`website` is sort of the wild west. I'll mess around and prototype stuff. If something seems promising, it'll get extracted to a reusable library, as [data-places](https://github.com/furflehq/data-places) did. In a perfect pure world, I'd implement Chat Maps in terms of entirely extracted, stable things. We'll see.
+`website` is sort of the wild west. I'll mess around and prototype stuff. If something seems promising, it'll get extracted to a reusable library, as [data-places](https://github.com/furflehq/data-places) did. In a perfect pure world, I'd implement the Maps piece in terms of entirely extracted, stable things. We'll see.
 
 # Building the planet sidecar, name indexes
 
@@ -40,7 +38,7 @@ When done, point the website at the new packs, or ask Claude to do so.
 
 ## Who wrote this
 
-The guts of Chat Maps are written by Anthropic's Claude. You're welcome to look, but you might be horrified at what you find. This README and text on the website is maintained by a human. Anything else might be a cesspool of LLM-speak.
+The guts of Furfle are written by Anthropic's Claude. You're welcome to look, but you might be horrified at what you find. This README and text on the website, including [the blog](https://www.furfle.com/blog) is maintained by a human. Anything else might be a cesspool of LLM-speak.
 
 ## License
 
