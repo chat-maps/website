@@ -289,7 +289,7 @@ export const elsewhere = (e) => e.ctrlKey || e.metaKey || e.shiftKey || e.button
 export const tryUrl = (ex) => "/sql" + linkHashOf([["sql", ex.sql], ...Object.entries(ex.params || {}), ...(ex.budget ? [["budget", String(ex.budget)]] : [])]);
 // A link to another of the help's pages (<a data-go="functions">): to its section on the
 // page of its own (the modal catches a plain click: go()).
-const pointLinks = (root) => { for (const a of root.querySelectorAll("a[data-go]")) a.href = `${HELP_URL}#${a.dataset.go}`; };
+const pointLinks = (root) => { for (const a of root.querySelectorAll("a[data-go]")) a.setAttribute("href", `${HELP_URL}#${a.dataset.go}`); };
 
 // An example, as a card: its label, what its result shows besides a table (a badge), its
 // budget, Try it (a link to the SQL page with it in the query's box: tryIt(ex, e) has a
@@ -302,14 +302,14 @@ function card(ex, { tryIt, current } = {}) {
   const shows = ex.shows ? `<b class="help-shows ${ex.shows}">${ex.shows}</b>` : "";
   const mb = ex.budget ? `<em>reads up to ${ex.budget} MB</em>` : "";
   const h = el("div", "help-ex-h", `<span>${esc(ex.label)}${shows}${mb}</span>`);
-  const b = el("a", "help-try"); b.href = tryUrl(ex); b.textContent = "Try it";
+  const b = el("a", "help-try"); b.setAttribute("href", tryUrl(ex)); b.textContent = "Try it";
   if (tryIt) b.addEventListener("click", (e) => { if (!elsewhere(e)) { e.preventDefault(); tryIt(ex); } });
   h.append(b);
   c.append(h);
   // (Its picture, a map's: tools/sqlthumbs.mjs makes them. Read only when
   // its page is shown.)
   const pic = thumbOf(ex);
-  if (pic) c.append(Object.assign(document.createElement("img"), { className: "help-ex-pic", src: pic, alt: "", width: 240, height: 140, loading: "lazy" }));
+  if (pic) c.append(el("span", "", `<img class="help-ex-pic" src="${esc(pic)}" alt="" width="240" height="140" loading="lazy">`).firstChild);
   // (A caption's `code`, and [links](https://…).)
   if (ex.caption) c.append(el("p", "help-ex-cap", esc(ex.caption).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')));
   c.append(el("pre", "", highlight(ex.sql)));
@@ -326,6 +326,7 @@ const examplesOf = (id) => (PAGE_EXAMPLES[id] || []).map((l) => byLabel.get(l)).
 const legend = () => el("p", "help-legend", `<span class="read">Green</span>: limits how much data is sent over the network. The more of your conditions are green, the less is downloaded. <span class="after">Yellow</span>: checked after the data is fetched.`);
   if (id === "start") {
     parts.push(el("h3", "", "Query OpenStreetMap using SQL"));
+    parts.push(el("div", "help-note", "<b>Prefer to use the command line?</b>Use the <a href=\"/blog/furfle-cli\"><code>furfle</code> command line tool</a> to query the dataset."));
     // A roadmap: how a query reads, then the rest. (Its step headings and
     // lines: Claude's rough draft, for Colin to rewrite.)
     const label = (p) => PAGES.find(([q]) => q === p)[1];
@@ -342,7 +343,6 @@ const legend = () => el("p", "help-legend", `<span class="read">Green</span>: li
       "<li><b>Where:</b> <code>within()</code> limits results to only those inside of a named administrative boundary.</li>" +
       "<li><b>Checked after:</b> other <code>where</code> clauses are evaluated after the data is fetched, they don't help to limit network reads.</li>"));
     parts.push(el("p", "help-lede", "Results are streamed until the query is complete or the <a href=\"#\" data-go=\"budget\">configurable data read limit</a> is reached."));
-    parts.push(el("div", "help-note", "<b>Prefer to use the command line?</b>Use the <a href=\"/blog/furfle-cli\"><code>furfle</code> command line tool</a> to query the dataset."));
     ROADMAP.forEach(([h, pages]) => {
       const g = el("div", "help-cards help-grid");
       for (const [p, line] of pages) g.append(link(p, line));
@@ -494,7 +494,9 @@ export function openHelp({ examples, onTry, page, current = () => null }) {
 }
 
 // The help as a page of its own, in `root`: the sidebar, then every page, each its section
-// (its id: /sql/help#pois), as the modal shows them. The sidebar marks the one being read.
+// (its id: /sql/help#pois), as the modal shows them. Made when the site's built
+// (tools/sqlhelp.mjs), so it's all there with no JavaScript, for search engines and LLMs too;
+// run unbuilt (npm run serve), by the page.
 export function renderHelpPage(root, { examples }) {
   const byLabel = new Map(examples.map((e) => [e.label, e]));
   const cardOf = (ex) => card(ex);
@@ -507,7 +509,11 @@ export function renderHelpPage(root, { examples }) {
   }
   root.append(nav, body);
   // (Its links to another page: to that section, here.)
-  for (const a of root.querySelectorAll("a[data-go]")) a.href = `#${a.dataset.go}`;
+  for (const a of root.querySelectorAll("a[data-go]")) a.setAttribute("href", `#${a.dataset.go}`);
+}
+// The sidebar marks the section being read.
+export function markHelpPage(root) {
+  const nav = root.querySelector(".help-nav"), body = root.querySelector(".help-body");
   const mark = () => {
     const at = [...body.children].find((s) => s.getBoundingClientRect().bottom > 120) ?? body.lastElementChild;
     for (const a of nav.querySelectorAll("a")) a.classList.toggle("on", a.dataset.page === at.id);
