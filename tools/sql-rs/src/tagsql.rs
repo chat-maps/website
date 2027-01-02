@@ -163,8 +163,9 @@ pub fn counts_by_tags(sql: &str) -> Option<String> {
     const FUNCTIONS: &[&str] = &["within", "intersects", "has_tag", "tag_is", "json_extract", "coalesce", "ifnull", "nullif", "iif", "lower", "upper", "length", "substr", "substring", "trim", "ltrim", "rtrim", "replace", "instr", "abs", "round", "cast"];
     const WORDS: &[&str] = &["and", "or", "in", "not", "where", "by", "having", "when", "then", "else", "case", "between", "like", "glob", "is", "limit", "offset", "select", "distinct"];
     const NOT: &[&str] = &["over", "window", "union", "except", "intersect", "values", "exists", "random", "filter", "join", "collate", "rowid", "oid", "_rowid_", "osm", "popularity", "members", "parents", "shared_nodes", "edited", "version"];
-    // (Each row's own: asked of a where, at most.)
-    const OWN: &[&str] = &["lat", "lon", "geom", "shape"];
+    // (Each row's own: asked of a where, at most. An address and a tile are of where it is, and a
+    // match's count has no rows to say them, #1562.)
+    const OWN: &[&str] = &["lat", "lon", "geom", "shape", "address", "tile"];
     let ks = tokens(sql);
     let ks = &ks[..ks.iter().rposition(|k| k.s != ";")? + 1];
     let named = |k: &Token, l: &[&str]| is_name(Some(k)) && l.iter().any(|w| k.s.trim_matches(['"', '`', '[', ']']).eq_ignore_ascii_case(w));
@@ -1123,6 +1124,8 @@ mod tests {
             "select tags ->> 'a', count(*) from pois where rowid > 5 group by 1",
             "select tags ->> 'a', count(*) from (select * from pois) group by 1",
             "select tags ->> 'a', count(*), sum(count(*)) over () from pois group by 1",
+            "select address is null, count(*) from pois where address match 'a b' group by 1",
+            "select tags ->> 'a', count(*) from pois group by 1 order by max(tile)",
             "select tags ->> 'a', count(*) filter (where lat > 1) from pois group by 1",
             "select tags ->> 'a', count(*) from pois group by 3",
         ] {
