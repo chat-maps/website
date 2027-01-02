@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Makes an uploaded planet build live (#1466): js/shared/live.js, changed on main by a commit of its
-# own. .github/workflows/planet.yml's last step; to go back, revert that commit, within 48 hours:
+# own. .github/workflows/planet.yml's last step; to go back, revert that commit, within 24 hours:
 # the build before is deleted then (planet-prune.yml).
 #   tools/goblin/go-live.sh planet-20270102a   (in a checkout of main that can push to it)
 # Not (exit 1, nothing changed) if the live build is as new or newer, or the published Linux furfle
