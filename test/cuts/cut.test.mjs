@@ -221,7 +221,8 @@ test("cut: goes on when furfle is replaced meanwhile", () => within(async (dir, 
 // what it has from the disk, and comes out as one done at once.
 test("cut: stopped part way, run again, carries on from what it has", () => within(async (dir, serve) => {
   const tiles = [[565, 750], [566, 750], [565, 749], [566, 749]].map(([x, y], i) => { const [w, s] = boxOf(11, x, y); return tileOf(parks(1000 * (i + 1), w + 0.03, s + 0.03), 11, x, y, i + 1); });
-  const out = await built(dir, tiles), region = [-80.68, 43.2, -80.34, 43.45], once = join(dir, "once"), at = join(dir, "cut");
+  // (Each tile a file of its own: neighbours in one are read as one.)
+  const out = await built(dir, tiles, { part: 1 }), region = [-80.68, 43.2, -80.34, 43.45], once = join(dir, "once"), at = join(dir, "cut");
   let ranges = 0, most = Infinity;
   const c = await serve(out, { answer: (path, range, res) => !!range && path.startsWith("/goblin/planet-1/") && ++ranges > most && !!res.writeHead(404).end() });
   await c.cut(region, once, "--no-names");
