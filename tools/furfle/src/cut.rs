@@ -13,11 +13,11 @@
 //! (#1057), files of where each OSM id is (#1053), and lists of what reaches each square (#1391) are
 //! made here, of its own tiles, by goblin-rs, as the build makes its own. And its places' index (placeindex.rs), outlines (outlines.rs), and
 //! names (names/: goblin-rs names, of its tiles; its ranks the build's, from its qrank.bin, #596).
-use crate::net::{each, in_parts, part_at, runs, site, Folder, Net, RUN_MAX};
+use crate::net::{each, in_parts, on_disk, part_at, runs, site, Folder, Net, RUN_MAX};
 use crate::trim::Trimmer;
 use crate::reach::{meet, part_boxes, polygons, reaches, union, widened, Box4, NONE};
 use crate::{copy, outlines, placeindex};
-use furfle_sql::{live::Live, mercator, outline, places, shapes::{Place, Shape}, tiles::{first, tiles_of, TileAt, FORMATS}, unpack::{unpack, Dicts}, Res};
+use furfle_sql::{live::{mb, Live}, mercator, outline, places, shapes::{Place, Shape}, tiles::{first, tiles_of, TileAt, FORMATS}, unpack::{unpack, Dicts}, Res};
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::{IsTerminal, Write};
@@ -226,7 +226,7 @@ pub fn command(args: impl Iterator<Item = String>) -> Res<()> {
             _ if ended => plain.push(a),
             "--" => ended = true,
             "--help" | "-h" => {
-                println!("{USAGE}\n\n{DEVELOPMENT}");
+                println!("{USAGE}\n\n{}\n\n{DEVELOPMENT}", goblin_rs::licence::NOTICE);
                 return Ok(());
             }
             "--no-names" => o.names = false,
@@ -484,6 +484,8 @@ fn cut(o: Options) -> Res<()> {
         said.insert("reach".into(), json!(true));
     }
     made.insert("region".into(), said.into());
+    // (Its licence: as the build says it, or said here of one before it did.)
+    made.insert("license".into(), goblin_rs::licence::said());
     let write = |made: &Map<String, Value>| std::fs::write(out.join("index.json"), serde_json::to_vec(made).expect("JSON")).map_err(fail);
     write(made)?;
     let folder = out.to_string_lossy().into_owned();
@@ -512,6 +514,9 @@ fn cut(o: Options) -> Res<()> {
     said.insert("bytes".into(), json!(bytes));
     said.insert("files".into(), kept.iter().map(|(f, r)| (f.clone(), json!(r.list()))).collect::<Map<_, _>>().into());
     std::fs::write(out.join("region.json"), Value::Object(said).to_string() + "\n").map_err(fail)?;
+    let of = place.as_ref().map_or_else(|| region.bbox.map(|v| v.to_string()).join(","), |(osm, name)| format!("{name} ({osm})"));
+    let build = to.net.base.rsplit('/').next().unwrap_or(&to.net.base).to_string();
+    std::fs::write(out.join("LICENSE.txt"), goblin_rs::licence::text(&of, &made_at()[..10], &build)).map_err(fail)?;
     to.done();
     if o.names {
         progress("names", 0, 1);
@@ -522,14 +527,16 @@ fn cut(o: Options) -> Res<()> {
     if std::io::stderr().is_terminal() {
         eprint!("\r\x1b[K");
     }
-    println!("{folder}: {} features, {} tiles, {outlines} outlines, {:.1} MB{}", goblin_rs::thousands(features as usize), tiles.len(), bytes as f64 / 1e6, if o.names { " and its names" } else { "" });
+    let size = on_disk(&out).map_err(fail)?;
+    println!("{folder}: {} features, {} tiles, {outlines} outlines, {} on disk", goblin_rs::thousands(features as usize), tiles.len(), mb(size));
     // (With live.js, which said the build.)
     let (first, (requests, read)) = (furfle_sql::host::Host::spent(&live).unwrap_or_default(), to.net.spent());
-    println!("Downloaded {:.1} MB in {} requests, in {:.0} s", (first.bytes + read) as f64 / 1e6, goblin_rs::thousands((first.requests + requests) as usize), began.elapsed().as_secs_f64());
+    println!("Downloaded {} in {} requests, in {:.0} s", mb(first.bytes + read), goblin_rs::thousands((first.requests + requests) as usize), began.elapsed().as_secs_f64());
     if let Some(c) = &copy {
         eprintln!("({} blocks of its copy by kind.)", c.blocks);
     }
     println!("\nAsk it: furfle sql --cut {folder} \"select name from pois where tags->>'amenity' = 'cafe' limit 5\"");
+    println!("\n{}\n(And in {folder}/LICENSE.txt.)", goblin_rs::licence::NOTICE);
     Ok(())
 }
 

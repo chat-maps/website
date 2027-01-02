@@ -3882,6 +3882,8 @@ pub fn run(src: &str, out: &str) {
         j.push_str(",\"qrank\":");
         j.push_str(&write_qrank_cells(out, qranks));
     }
+    j.push_str(",\"license\":");
+    j.push_str(&crate::licence::said().to_string());
     j.push_str(",\"tables\":{");
     let towns_t = TOWNS.get().map(|towns| {
         let mut t = Table::new("towns", out);

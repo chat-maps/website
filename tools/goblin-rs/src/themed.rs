@@ -1599,6 +1599,7 @@ pub fn run(src: &str, out: &str) {
         o.insert(name.into(), Value::Object(ix));
     }
     o.insert("format".into(), "goblin-17".into());
+    o.insert("license".into(), crate::licence::said());
     o.insert("relations".into(), Value::Object(rel_index));
     o.insert("members".into(), Value::Object(member_index));
     if let (Some(files), Some(from)) = (meta_files, meta_from) {

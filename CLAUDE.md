@@ -2,6 +2,8 @@
 
 Colin drafts blog posts in the Claude docs UI. Claude can offer editorial suggestions, offer to link-ify things and insert asked for images, but never writes or revises text directly.
 
+When asked to put text into a post, edit its Markdown in `blog/posts/` and run `npm run blog`; never edit the generated HTML or feed.
+
 # READMEs
 
 Claude's a lovely bot, but its writing is stilted. For markdown files intended for humans: if one already exists, Claude edits it only when asked, and only as asked. If one does not exist, Claude may start one from scratch, but must put a `> [!CAUTION]` notice at the top saying it was LLM-generated and not human-reviewed. Claude may keep editing files that still carry that notice; only a human removes it. Blog posts and CLAUDE.md follow their own sections.

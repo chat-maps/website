@@ -296,15 +296,23 @@ impl Folder {
         let n = b.len() as u64;
         let had = self.state.lock().unwrap().had.get(file).is_some_and(|h| h.meets(at, n));
         let f = self.file(file)?;
-        let (mut from, mut p) = (at, at);
+        let (mut from, mut p, mut holes) = (at, at, Vec::<(u64, u64)>::new());
         while p < at + n {
             let next = ((p / PAGE + 1) * PAGE).min(at + n);
             // (Not the last page: the file's as long as its range.)
-            if !had && next < at + n && b[(p - at) as usize..(next - at) as usize].iter().all(|c| *c == 0) {
+            if next < at + n && b[(p - at) as usize..(next - at) as usize].iter().all(|c| *c == 0) {
                 write_at(&f, &b[(from - at) as usize..(p - at) as usize], from).map_err(|e| format!("{}/{file}: {e}", self.out.display()))?;
                 from = next;
+                match holes.last_mut() {
+                    Some(h) if h.0 + h.1 == p => h.1 += next - p,
+                    _ => holes.push((p, next - p)),
+                }
             }
             p = next;
+        }
+        // (What was there goes from the disk; where a disk has no holes, zeros.)
+        for (s, n) in holes.into_iter().filter(|_| had) {
+            punch(&f, s, n).or_else(|_| write_at(&f, &b[(s - at) as usize..(s + n - at) as usize], s)).map_err(|e| format!("{}/{file}: {e}", self.out.display()))?;
         }
         write_at(&f, &b[(from - at) as usize..], from).map_err(|e| format!("{}/{file}: {e}", self.out.display()))?;
         let mut s = self.state.lock().unwrap();
@@ -373,9 +381,53 @@ fn read_at(f: &File, b: &mut [u8], at: u64) -> std::io::Result<()> {
     std::os::unix::fs::FileExt::read_exact_at(f, b, at)
 }
 
+/// Whole pages of a file made a hole, of zeros and no disk.
+#[cfg(target_os = "linux")]
+fn punch(f: &File, at: u64, n: u64) -> std::io::Result<()> {
+    use std::os::fd::AsRawFd;
+    let done = unsafe { libc::fallocate(f.as_raw_fd(), libc::FALLOC_FL_PUNCH_HOLE | libc::FALLOC_FL_KEEP_SIZE, at as _, n as _) };
+    if done == 0 { Ok(()) } else { Err(std::io::Error::last_os_error()) }
+}
+#[cfg(target_vendor = "apple")]
+fn punch(f: &File, at: u64, n: u64) -> std::io::Result<()> {
+    use std::os::fd::AsRawFd;
+    let hole = libc::fpunchhole_t { fp_flags: 0, reserved: 0, fp_offset: at as _, fp_length: n as _ };
+    let done = unsafe { libc::fcntl(f.as_raw_fd(), libc::F_PUNCHHOLE, &hole) };
+    if done == 0 { Ok(()) } else { Err(std::io::Error::last_os_error()) }
+}
+#[cfg(not(any(target_os = "linux", target_vendor = "apple")))]
+fn punch(_: &File, _: u64, _: u64) -> std::io::Result<()> {
+    Err(std::io::ErrorKind::Unsupported.into())
+}
+
+/// What a folder takes on the disk, as du says it: its files' holes take none.
+pub fn on_disk(path: &Path) -> std::io::Result<u64> {
+    use std::os::unix::fs::MetadataExt;
+    let m = std::fs::symlink_metadata(path)?;
+    let inside = if m.is_dir() { std::fs::read_dir(path)?.map(|f| on_disk(&f?.path())).sum::<std::io::Result<u64>>()? } else { 0 };
+    Ok(m.blocks() * 512 + inside)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_is_trimmed_takes_no_disk_though_it_was_there() {
+        let out = std::env::temp_dir().join(format!("furfle-holes-{}", std::process::id()));
+        let to = Folder::open(Net::new("b".into(), "n".into()).unwrap(), &out, &json!("g")).unwrap();
+        // (From part way into a page, as pieces are.)
+        let (at, mut b) = (100, vec![7; 400_000]);
+        to.keep("f", 0, &[1; 100], false).unwrap();
+        to.keep("f", at, &b, false).unwrap();
+        let was = on_disk(&out.join("f")).unwrap();
+        b[10_000..390_000].fill(0);
+        to.replace("f", at, &b).unwrap();
+        assert!(on_disk(&out.join("f")).unwrap() + 300_000 < was);
+        let now = std::fs::read(out.join("f")).unwrap();
+        assert!(now[..100] == [1; 100] && now[100..] == b);
+        std::fs::remove_dir_all(&out).unwrap();
+    }
 
     #[test]
     fn ranges_that_overlap_or_touch_are_one() {
