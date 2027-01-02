@@ -31,7 +31,7 @@ test("small areas: left out of a query for bigger ones, of a build and of its cu
     const out = await built(dir, [{ tip: 1, zoom: 5, bbox: boxOf(5, 8, 11), records }], { kinds });
     c = await cutter(out);
     const cut = join(dir, "cut"), half = [-82.1, 41.9, -80.1, 43.9];
-    await c.cut(half, cut, "--no-names");
+    await c.cut(half, cut, "--no-names", "--kind-index");
     const all = [-83, 41, -77, 45], asked = {};
     for (const [name, folder] of [["build", out], ["cut", cut]]) {
       assert.equal(JSON.parse(readFileSync(join(folder, "index.json"))).kinds.split, 10000, `${name}: says the size`);

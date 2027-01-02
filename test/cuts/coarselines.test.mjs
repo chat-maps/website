@@ -88,7 +88,7 @@ test("coarse lines: a block of lines has a coarse twin after it, and a cut keeps
     // (A cut of half of them: its own trees over the blocks it keeps, each twin with its block.)
     c = await cutter(out);
     const cut = join(dir, "cut");
-    await c.cut([-82.1, 41.9, -80.1, 43.9], cut, "--no-names");
+    await c.cut([-82.1, 41.9, -80.1, 43.9], cut, "--no-names", "--kind-index");
     const root = decodeRoot(unpackSync(readFileSync(join(cut, "kinds.root.bin"))));
     assert.ok(root.refs.every((r) => r[4] === 0), "a small cut: its blocks its top refs");
     const twinOf = new Map(blocks.out.map((b) => [b.at, b.twin]));

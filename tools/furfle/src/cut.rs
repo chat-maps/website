@@ -9,7 +9,7 @@
 //! starts in the pack), not every tile of its box. Each range is where it is in the build's
 //! file (net.rs); region.json says which ranges each file has.
 //!
-//! The cut's index.json is the build's, with `region`. Its by-kind copy (copy.rs), head columns
+//! The cut's index.json is the build's, with `region`. Its by-kind copy (copy.rs; with --kind-index), head columns
 //! (#1057), files of where each OSM id is (#1053), and lists of what reaches each square (#1391) are
 //! made here, of its own tiles, by goblin-rs, as the build makes its own. And its places' index (placeindex.rs), outlines (outlines.rs), and
 //! names (names/: goblin-rs names, of its tiles; its ranks the build's, from its qrank.bin, #596).
@@ -31,7 +31,9 @@ const USAGE: &str = "usage: furfle cut PLACE [FOLDER]
   PLACE       its name (\"Ontario\"), its OSM relation (r68841), its Wikidata item (Q1904),
               or a box: west,south,east,north
   FOLDER      where to put it (the place's name, if left out; a box needs one)
-  --no-names  without its name index: smaller and faster to cut, but can only be searched spatially or by id";
+  --no-names  without its name index: smaller and faster to cut, but can only be searched spatially or by id
+  --kind-index  with the by-kind index too: queries by a tag over much of a big cut run several
+              times faster, but it takes about 3 times the downloads and half as much room again";
 /// After all of --help: for who works on the data, not who uses it.
 const DEVELOPMENT: &str = "Development environment variables:
   FURFLE_BUILD=planet-20261231a  read that build, and its names, not the live ones";
@@ -211,10 +213,12 @@ struct Options {
     place: String,
     folder: Option<PathBuf>,
     names: bool,
+    /// With the by-kind copy (copy.rs): without it, a cut's few requests are many fewer.
+    kinds: bool,
 }
 
 pub fn command(args: impl Iterator<Item = String>) -> Res<()> {
-    let (mut o, mut plain) = (Options { place: String::new(), folder: None, names: true }, Vec::new());
+    let (mut o, mut plain) = (Options { place: String::new(), folder: None, names: true, kinds: false }, Vec::new());
     // (After --, no more options.)
     let mut ended = false;
     for a in args {
@@ -226,6 +230,7 @@ pub fn command(args: impl Iterator<Item = String>) -> Res<()> {
                 return Ok(());
             }
             "--no-names" => o.names = false,
+            "--kind-index" => o.kinds = true,
             _ if a.starts_with("--") => return Err(format!("{a}?\n{USAGE}")),
             _ => plain.push(a),
         }
@@ -430,7 +435,7 @@ fn cut(o: Options) -> Res<()> {
         }
         ids?
     };
-    let copy = copy::keep(&trimmer, &index, &bigs, &progress)?;
+    let copy = if o.kinds { copy::keep(&trimmer, &index, &bigs, &progress)? } else { None };
     let tagix = tag_index(&to, &index, &tiles, &bigs.parts)?;
     let _ = std::fs::remove_file(out.join("edits.tmp"));
     left.extend(copy.iter().flat_map(|c| c.left.clone()));
