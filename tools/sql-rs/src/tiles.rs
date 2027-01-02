@@ -533,6 +533,9 @@ pub struct Data {
     /// with it, not after it (#1514).
     dict_ids: HashMap<String, u32>,
     dicts_next: Mutex<Vec<u32>>,
+    /// The tags of the query being read: the columns' directory for them read with the tiles'
+    /// list (#1514).
+    columns_next: Mutex<Vec<Tag>>,
     zoom: u32,
     file: String,
     /// The tile list's pieces: a cell (none: the shallow tiles), where it starts, its length.
@@ -687,7 +690,7 @@ impl Data {
         let edits = if i.region.as_ref().is_some_and(|r| !r.edits) { lastedit::Edits::new(None, None) } else { lastedit::Edits::new(i.meta, kmeta) };
         let n = |v: Option<u64>| v.map_or_else(|| "?".to_string(), |n| n.to_string());
         let packs = format!("{}/{}", n(i.tiles.count), n(i.tiles.pieces.bytes));
-        Ok(Data { hide: Hide::default(), old: Vec::new(), packs, host, reach: i.reach.filter(|_| i.region.as_ref().is_none_or(|r| r.reach)), reach_had: Default::default(), placed: i.format != "goblin-14", format: i.format, dicts: Dicts::default(), dict_ids: i.dictionaries, dicts_next: Default::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), said: Default::default(), ahead: Default::default(), runs: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), lately: Default::default(), tags: tag_parts, tags_root: Once::default(), tagix: i.tagix, tagix_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), places: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], members: i.members, placed_at: Default::default(), all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
+        Ok(Data { hide: Hide::default(), old: Vec::new(), packs, host, reach: i.reach.filter(|_| i.region.as_ref().is_none_or(|r| r.reach)), reach_had: Default::default(), placed: i.format != "goblin-14", format: i.format, dicts: Dicts::default(), dict_ids: i.dictionaries, dicts_next: Default::default(), columns_next: Default::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), said: Default::default(), ahead: Default::default(), runs: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), lately: Default::default(), tags: tag_parts, tags_root: Once::default(), tagix: i.tagix, tagix_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), places: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], members: i.members, placed_at: Default::default(), all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
     }
     /// What its index says of the data: its source, its build, and a region's cut's own, with its box.
     pub fn about(&self) -> (&meta::Source, &meta::Built, Option<&meta::Cut>, Option<[f64; 4]>) {
@@ -791,10 +794,22 @@ impl Data {
     }
     fn read_lists(&self, area: Option<&Area>, lists: &mut HashMap<u64, Arc<Vec<TileAt>>>, pieces: &[&(Option<[f64; 4]>, u64, u64)]) -> Res<()> {
         let mut want: Vec<Read> = pieces.iter().filter(|p| !lists.contains_key(&p.1)).map(|&&(_, at, n)| Read { file: self.file.clone(), at, n: Some(n as usize) }).collect();
-        // (With them, an area's squares' pages: reach.rs.)
+        // (With them, an area's squares' pages: reach.rs. And the columns' directory of the
+        // query's keys, whatever the tiles, once.)
         let (n, squares) = (want.len(), area.map(|a| self.reach_wants(a)).unwrap_or_default());
         want.extend(squares.iter().map(|s| s.1.clone()));
+        let tags = std::mem::take(&mut *self.columns_next.lock().unwrap());
+        let ahead = match (&self.columns, n > 0) {
+            (Some(c), true) => c.ahead(&tags.iter().collect::<Vec<_>>()),
+            _ => Vec::new(),
+        };
+        let m = want.len();
+        want.extend(ahead.iter().map(|a| a.1.clone()));
         let mut got = self.host.read_all(&want)?;
+        if let Some(c) = &self.columns {
+            let raw = got.split_off(m);
+            c.read_ahead(ahead.iter().map(|a| a.0).zip(raw.iter().map(|b| unpack(&*self.host, &self.dicts, b)).collect::<Res<Vec<_>>>()?))?;
+        }
         self.reach_paged(squares.iter().map(|s| s.0).zip(got.split_off(n)))?;
         want.truncate(n);
         let made = want.par_iter().zip(got).map(|(w, b)| {
@@ -812,6 +827,7 @@ impl Data {
     }
     /// The same of each of these lists of tags (an in's values), what they read being read together (#1336).
     pub fn query_each(&self, each: &[&[Tag]], area: Area, points: [f64; 4], dates: &Option<Dates>) -> Res<Vec<Vec<Row>>> {
+        *self.columns_next.lock().unwrap() = each.iter().flat_map(|t| t.iter().cloned()).collect();
         let bbox = self.had_of(area.bbox);
         if bbox[0] > bbox[2] || bbox[1] > bbox[3] {
             return Ok(vec![Vec::new(); each.len()]);
