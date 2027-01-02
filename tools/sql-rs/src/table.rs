@@ -431,7 +431,9 @@ impl Engine {
         }
         let w = crate::named::STANDS_WITHIN;
         let near = (!whole).then(|| [b[0] - w, b[1] - w, b[2] + w, b[3] + w]);
-        let Some(refs) = crate::named::refs_named(n, name, like, near, MOST, false)? else { return Ok(None) };
+        // (By popularity, with a limit: only the most popular are read, however many there are, #1521.)
+        let most = if popular && limit.is_some() { usize::MAX } else { MOST };
+        let Some(refs) = crate::named::refs_named(n, name, like, near, most, false)? else { return Ok(None) };
         // (The index's names are as it looks them up: "Tim Horton's" is one of "Tim Hortons".
         // A limit's rows are those SQLite keeps, of the name as written, #1520.)
         let keep = &|r: &Row| keep(r) && r.tile.get(r.rec(), "name").is_some_and(|v| is_named(&v, name, like));
