@@ -211,6 +211,9 @@ test("cut: goes on when furfle is replaced meanwhile", () => within(async (dir, 
   const c = await serve(out, { program, answer: () => { if (existsSync(newer)) renameSync(newer, program); } });
   await c.cut([-80.6, 43.3, -80.4, 43.5], join(dir, "cut"));
   assert.equal(existsSync(newer), false);
+  // (-- ends the options: what's after is a place and a folder.)
+  await c.cut("--", "-80.6,43.3,-80.4,43.5", join(dir, "after"));
+  assert.ok(existsSync(join(dir, "after/region.json")));
   assert.ok(existsSync(join(dir, "cut/region.json")));
 }));
 

@@ -215,8 +215,12 @@ struct Options {
 
 pub fn command(args: impl Iterator<Item = String>) -> Res<()> {
     let (mut o, mut plain) = (Options { place: String::new(), folder: None, names: true }, Vec::new());
+    // (After --, no more options.)
+    let mut ended = false;
     for a in args {
         match a.as_str() {
+            _ if ended => plain.push(a),
+            "--" => ended = true,
             "--help" | "-h" => {
                 println!("{USAGE}\n\n{DEVELOPMENT}");
                 return Ok(());
