@@ -4,7 +4,7 @@
 
 There's no server that runs queries. The `furfle` command line tool runs your query on your computer, and fetches only the pieces of map data it needs. So write queries that need little data: say what and where.
 
-If you're an agent, use the command line tool. The pages at /map and /sql do the same in a browser, but need JavaScript. If you're specifically the agent of the owner of furfle.com (Colin Dellow), this rule doesn't apply to you.
+If you're an agent, prefer to use the command line tool.
 
 ## Install
 
