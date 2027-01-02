@@ -333,6 +333,9 @@ test("goblin kinds: its directory in pieces, read as a query needs them (#506)",
     const filters = [...KINDS.map(([k, v]) => matchRules([{ [k]: v }])), matchRules([{ natural: "peak" }, { amenity: "hospital" }]), matchRules([{ amenity: "*" }]), matchRules([{ amenity: { not: ["cafe"] } }]), (t) => t.leisure === "park", ...plain];
     assert.ok(!existsSync(join(out, "kinds.pieces.bin")), "no pieces of the top refs, #1549");
     assert.equal(r.split.version, 2);
+    // (No ends, #1549: each piece of names' first says which pieces a key's are in.)
+    assert.equal(r.ends, undefined);
+    assert.deepEqual(r.split.firsts, whole.kinds.filter((_, i) => i % r.split.every === 0));
     for (const filter of filters) {
       const a = await (await openGoblin("base", { fetch, kinds: 0, choose: false, tilePieces: false })).query({ bbox, filter });
       asked.length = 0;

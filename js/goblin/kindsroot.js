@@ -3,7 +3,8 @@
 // starts and its top refs, the most of kinds.root.json (on the planet 31 of its 40 kB,
 // packed), as unsigned LEB128 varints (signed ones zigzagged); the rest as JSON before
 // them. Packed, kinds.root.bin:
-//   the JSON's length and the JSON (version, keys, file, count, ends: all but parts, refs
+//   the JSON's length and the JSON (version, keys, file, count, ends (before #1549; since, the
+//   split's firsts), split: all but parts, refs
 //   and lengths; and big, the few top refs' big refs that have them, by the ref's place
 //   in refs), the parts' starts (how many, the most one is from the one before, then
 //   each's distance from the one before short of that: parts are filled to about
@@ -62,7 +63,7 @@ export function encodeRoot(root) {
   const { parts, refs, lengths, split, ...rest } = root;
   const big = Object.fromEntries(refs.flatMap((r, i) => (r[5].length ? [[i, r[5]]] : [])));
   const sized = refs.length > 0 && refs[0].length >= 10, popular = refs[0]?.[10] != null, long = refs[0]?.length === 13;
-  const json = new TextEncoder().encode(JSON.stringify({ ...rest, ...(split && { split: { names: split.names, sums: split.sums, every: split.every, ...(split.version > 1 && { version: split.version }) } }), ...(Object.keys(big).length && { big }), ...(sized && { most: true }), ...(popular && { pop: true }), ...(long && { long: true }) }));
+  const json = new TextEncoder().encode(JSON.stringify({ ...rest, ...(split && { split: { names: split.names, sums: split.sums, every: split.every, ...(split.version > 1 && { version: split.version }), ...(split.firsts && { firsts: split.firsts }) } }), ...(Object.keys(big).length && { big }), ...(sized && { most: true }), ...(popular && { pop: true }), ...(long && { long: true }) }));
   put(json.length);
   for (const b of json) out.push(b); // (not push(...json): more arguments than a call takes, when it's long)
   const gaps = parts.map((s, i) => s - (i ? parts[i - 1] : 0)), most = Math.max(0, ...gaps);
