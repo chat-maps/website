@@ -26,8 +26,8 @@ export function furfle() {
 /** A build of these tiles ([{ tip, zoom, bbox, records }], each box a tile's own: tilesbin.js's
  *  boxOf) in dir/out, as one's published. kinds: with the by-kind copy (its settings, if any);
  *  columns: with head columns; block: how many bytes a tile's blocks are; edits: its records' last
- *  edits, { at: the data's time, of: [["n1", version, time], …] }. */
-export async function built(dir, tiles, { kinds = null, columns = false, block = null, edits = null } = {}) {
+ *  edits, { at: the data's time, of: [["n1", version, time], …] }; part: the most bytes of a file of its tiles' pack. */
+export async function built(dir, tiles, { kinds = null, columns = false, block = null, edits = null, part = null } = {}) {
   const out = join(dir, "out"), src = join(dir, "src");
   mkdirSync(join(src, "tiles"), { recursive: true });
   for (const t of tiles) writeFileSync(join(src, `tiles/${t.tip}.json.zst`), zstdCompressSync(JSON.stringify(t.records)));
@@ -40,7 +40,7 @@ export async function built(dir, tiles, { kinds = null, columns = false, block =
   }
   const env = { ...process.env, ...(edits && { EDITS: table }) };
   writeFileSync(join(src, "index.json"), JSON.stringify({ source: { guid: "g", ...(edits && { timestamp: edits.at }) }, tiles: tiles.map(({ records, ...t }) => ({ ...t, features: records.length })) }));
-  goblin(["themed", src, out], { env: { ...env, JOBS: "1", ...(block && { BLOCK: String(block) }) }, stdio: "ignore" });
+  goblin(["themed", src, out], { env: { ...env, JOBS: "1", ...(block && { BLOCK: String(block) }), ...(part && { PART_MAX: String(part) }) }, stdio: "ignore" });
   if (kinds) goblin(["kinds", src, out], { env: { ...env, ...kinds }, stdio: "ignore" });
   if (columns) goblin(["columns", out, out], { stdio: "ignore" });
   await published(out);

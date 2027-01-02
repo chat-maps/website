@@ -385,6 +385,14 @@ fn cut(o: Options) -> Res<()> {
         outlines: index["outlines"].as_array().into_iter().flatten().filter_map(|v| v.as_u64()).collect(),
         metres: index["coarse"]["metres"].as_f64().filter(|_| index["coarse"]["kind"] == "c"),
     };
+    // Their heads and parts read first, neighbours as one: a head read apart is a request a tile (#1574).
+    let mut list: Vec<(u64, u64)> = Vec::new();
+    for t in &tiles {
+        list.push((t.offset, t.head));
+        list.push((t.offset + t.head + t.way_names, t.end() - (t.offset + t.head + t.way_names)));
+    }
+    let (total, done) = (list.iter().map(|r| r.1).sum::<u64>(), AtomicUsize::new(0));
+    bigs.read(&to, list, |_, b| { progress("tiles, MB", (done.fetch_add(b.len(), Relaxed) + b.len()) / 1_000_000, total as usize / 1_000_000); Ok(()) })?;
     // Their heads, then all of them, and their huge shapes.
     let (found, done) = (Mutex::new(Vec::new()), AtomicUsize::new(0));
     each(&tiles, |t| {
@@ -640,8 +648,13 @@ fn ranks(net: &Net, b: &Box4, out: &Path) -> Res<String> {
         near.then_some((b[2].as_u64()?, b[3].as_u64()?))
     }).collect();
     let (ranks, dicts) = (Mutex::new(std::collections::BTreeMap::<u64, u8>::new()), Dicts::default());
+    // (Neighbours read as one, however many: the box's cells are mostly side by side, #1574.)
+    let mut blocks = blocks;
+    blocks.sort_unstable();
+    let got: Vec<(u64, Vec<u8>)> = runs(blocks.clone(), u64::MAX, |_| 0).into_iter().map(|(s, n)| Ok((s, net.get(&format!("names/{file}"), Some((s, n)))?))).collect::<Res<_>>()?;
     each(&blocks, |&(at, len)| {
-        let b = unpack(net, &dicts, &net.get(&format!("names/{file}"), Some((at, len)))?)?;
+        let (s, raw) = &got[got.partition_point(|g| g.0 <= at) - 1];
+        let b = unpack(net, &dicts, &raw[(at - s) as usize..(at + len - s) as usize])?;
         let mut b = &b[..];
         let short = || "the names' ranks: cut short".to_string();
         let (mut cell, mut id) = (0, 0);
