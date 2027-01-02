@@ -19,6 +19,18 @@ impl Dicts {
         had.insert(id, d.clone());
         Ok(d)
     }
+    /// Of these, the reads of those not read yet (to read with something else, #1514), and where.
+    pub fn missing(&self, ids: &[u32]) -> Vec<(u32, Want)> {
+        let had = self.0.lock().unwrap();
+        let mut ids: Vec<u32> = ids.iter().copied().filter(|id| !had.contains_key(id)).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        ids.into_iter().map(|id| (id, Want { file: format!("dicts/{id}.zdict"), at: 0, n: None })).collect()
+    }
+    /// One read with something else.
+    pub fn put(&self, id: u32, b: &[u8]) {
+        self.0.lock().unwrap().entry(id).or_insert_with(|| Arc::new(DecoderDictionary::copy(b)));
+    }
     /// Those these need, read together. (By each one's first frame: any other's, as it's unpacked.)
     pub fn ready<'a>(&self, h: &dyn Host, each: impl Iterator<Item = &'a [u8]>) -> Res<()> {
         let mut had = self.0.lock().unwrap();
