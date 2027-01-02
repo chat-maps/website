@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The by-kind copy's summaries, split by key (tools/goblin/kindssplit.mjs, #1512; version 2,
+// The by-kind copy's summaries, split by key (tools/goblin-rs kindspieces.rs, #1512; version 2,
 // #1549): which bucket a key is in, and a bucket's piece or the rest's, read.
 
 /** A key's bucket of n: its FNV-1a hash, of its UTF-8, mod n. (tools/sql-rs kinds.rs bucket_of.) */
