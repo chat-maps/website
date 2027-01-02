@@ -64,6 +64,9 @@ struct At {
     /// Those of them it no longer says, and since when.
     #[serde(default)]
     gone: std::collections::BTreeMap<String, i64>,
+    /// The build, and the hour the big layer, and the one over it, was last tried at in vain (0: it wasn't).
+    #[serde(default)]
+    failed: Option<(String, [i64; 2])>,
 }
 #[derive(Serialize)]
 struct Said<'a> { build: &'a str, names: String, to: String, layers: &'a [Layer] }
@@ -298,19 +301,32 @@ impl Job {
         let mut made = self.at.made.clone().filter(|m| m.0 == build && m.1.iter().all(|l| self.layer(&l.1.name).exists())).map_or(vec![], |m| m.1);
         // (Whole hours: into the big layer, or the one over it.)
         let hour = self.at.to - self.at.to.rem_euclid(HOUR);
-        if let Some((keep, from)) = again(of, &made.iter().map(|m| m.0.to).collect::<Vec<_>>(), hour) {
+        if self.at.failed.as_ref().is_some_and(|f| f.0 != build) { self.at.failed = None; }
+        while let Some((keep, from)) = again(of, &made.iter().map(|m| m.0.to).collect::<Vec<_>>(), hour, self.at.failed.as_ref().map_or([0; 2], |f| f.1)) {
             let t = Instant::now();
             // (From what's there of it, and the pieces after that.)
-            let had = made.get(keep).map(|m| m.0.clone());
             let to_had = made.last().map_or(of, |m| m.0.to);
-            let rest: Vec<String> = made.drain(keep..).map(|m| m.0.name).collect();
-            let new: Vec<&Piece> = pieces.iter().filter(|p| p.to > to_had && p.to <= hour).collect();
-            if let Some(last) = new.last() {
-                let piece = Piece { name: format!("{}-{}-{}", ["day", "hours"][keep], build.trim_start_matches("planet-"), stamp(last.to)), from: had.map_or(from, |h| h.from), to: last.to };
-                self.join(&self.piece(&piece.name), &rest.iter().chain(new.iter().map(|p| &p.name)).map(|n| self.piece(n)).collect::<Vec<_>>())?;
-                let layer = self.publish(&piece.name, &self.piece(&piece.name), &made.iter().map(|m| self.piece(&m.0.name)).collect::<Vec<_>>())?;
-                println!("{}: {:.1} s", piece.name, t.elapsed().as_secs_f64());
-                made.push((piece, layer));
+            let rest: Vec<Piece> = made.iter().skip(keep).map(|m| m.0.clone()).collect();
+            let Some(last) = pieces.iter().filter(|p| p.to > to_had && p.to <= hour).next_back() else { break };
+            let piece = Piece { name: format!("{}-{}-{}", ["day", "hours"][keep], build.trim_start_matches("planet-"), stamp(last.to)), from: rest.first().map_or(from, |h| h.from), to: last.to };
+            let under: Vec<String> = made.iter().take(keep).map(|m| self.piece(&m.0.name)).collect();
+            let of_it: Vec<String> = rest.iter().chain(pieces.iter().filter(|p| p.to > to_had && p.to <= hour)).map(|p| self.piece(&p.name)).collect();
+            match self.join(&self.piece(&piece.name), &of_it).and_then(|_| self.publish(&piece.name, &self.piece(&piece.name), &under)) {
+                Ok(layer) => {
+                    println!("{}: {:.1} s", piece.name, t.elapsed().as_secs_f64());
+                    made.truncate(keep);
+                    made.push((piece, layer));
+                    if let Some(f) = &mut self.at.failed { f.1[keep] = 0; }
+                }
+                // (There's none to do with instead.)
+                Err(e) if made.is_empty() => return Err(e),
+                // (Too much for the memory there is, most likely (#1578): those there are stay, and what's newer goes in the next one over them.)
+                Err(e) => {
+                    println!("{}: failed after {:.1} s, so not tried again for {} h: {e}", piece.name, t.elapsed().as_secs_f64(), [BIG, 1][keep]);
+                    self.at.failed.get_or_insert_with(|| (build.to_string(), [0; 2])).1[keep] = hour;
+                    self.save()?;
+                    self.scraps();
+                }
             }
         }
         let t = Instant::now();
@@ -372,6 +388,8 @@ impl Job {
         for (k, v) in [("RCLONE_S3_PROVIDER", "Cloudflare"), ("RCLONE_S3_ENV_AUTH", "true"), ("RCLONE_S3_ENDPOINT", R2), ("RCLONE_S3_NO_CHECK_BUCKET", "true")] { if std::env::var_os(k).is_none() { c.env(k, v); } }
         self.step(name, { c.args(args).args(["--retries", "5", "--low-level-retries", "20"]); c })
     }
+    /// What a run, or a step of one, that stopped partway left.
+    fn scraps(&self) { for d in all(&self.work.join("tmp")) { if d.is_dir() { let _ = std::fs::remove_dir_all(&d); } } }
     /// An hour's pieces made one; and what's no longer needed deleted.
     fn tidy(&mut self, layers: &[Layer]) -> Res<()> {
         let (hour, first) = (self.at.to - self.at.to.rem_euclid(HOUR), self.at.to - PIECES);
@@ -404,10 +422,14 @@ impl Job {
     }
 }
 /// Which of the layers of whole hours is to be made again, and from when it's of: 0, the big one, when there's BIG hours since it, or none; 1,
-/// the one over it. (`made`: up to when each there is.) None: they're of all the whole hours.
-fn again(of: i64, made: &[i64], hour: i64) -> Option<(usize, i64)> {
+/// the one over it. (`made`: up to when each there is. `failed`: the hour each was last tried at, in vain.) None: they're of all the whole
+/// hours, or it's too soon to try again.
+fn again(of: i64, made: &[i64], hour: i64, failed: [i64; 2]) -> Option<(usize, i64)> {
     if made.last().map_or(of, |t| *t) >= hour { return None }
-    match made.first() { Some(big) if hour - big < BIG * HOUR => Some((1, *big)), _ => Some((0, of)) }
+    match made.first() {
+        Some(big) if hour - big.max(&failed[0]) < BIG * HOUR => (failed[1] < hour).then_some((1, *big)),
+        _ => Some((0, of)),
+    }
 }
 /// Which of the layers sent haven't been said for KEEP; and, in `gone`, since when each hasn't.
 fn unsaid(gone: &mut std::collections::BTreeMap<String, i64>, sent: &[String], said: &[String], now: i64) -> Vec<String> {
@@ -457,6 +479,7 @@ pub fn run(old: &str, work: &str, out: &str) -> Res<()> {
         to.to_str().unwrap().into()
     } };
     let mut job = Job { qrank, old: std::fs::canonicalize(old).map_err(|e| format!("{old}: {e}"))?.to_str().unwrap().into(), work, out, repo, exe: std::env::current_exe().map_err(|e| e.to_string())?, net: Net(client), at };
+    job.scraps();
     // (A run that stopped after its edits were added, and before it said so: it's to be done again.)
     let since: Vec<PathBuf> = all(&job.work.join("since")).into_iter().filter(|p| p.extension().is_some_and(|e| e == "since")).collect();
     if since.len() < job.at.since { return Err(format!("WORK/since has {} files, not {}", since.len(), job.at.since)) }
@@ -502,13 +525,19 @@ mod tests {
     #[test]
     fn which_layer_is_made() {
         let h = |n: i64| n * HOUR;
-        assert_eq!(again(h(1), &[], h(1)), None);
-        assert_eq!(again(h(1), &[], h(2)), Some((0, h(1))));
-        assert_eq!(again(h(1), &[h(2)], h(2)), None);
-        assert_eq!(again(h(1), &[h(2)], h(3)), Some((1, h(2))));
-        assert_eq!(again(h(1), &[h(2), h(7)], h(7)), None);
-        assert_eq!(again(h(1), &[h(2), h(6)], h(7)), Some((1, h(2))));
-        assert_eq!(again(h(1), &[h(2), h(7)], h(8)), Some((0, h(1))));
+        assert_eq!(again(h(1), &[], h(1), [0; 2]), None);
+        assert_eq!(again(h(1), &[], h(2), [0; 2]), Some((0, h(1))));
+        assert_eq!(again(h(1), &[h(2)], h(2), [0; 2]), None);
+        assert_eq!(again(h(1), &[h(2)], h(3), [0; 2]), Some((1, h(2))));
+        assert_eq!(again(h(1), &[h(2), h(7)], h(7), [0; 2]), None);
+        assert_eq!(again(h(1), &[h(2), h(6)], h(7), [0; 2]), Some((1, h(2))));
+        assert_eq!(again(h(1), &[h(2), h(7)], h(8), [0; 2]), Some((0, h(1))));
+        // (The big one failed: the one over it has the rest, and it's tried again in a while. That one too: in an hour.)
+        assert_eq!(again(h(1), &[h(2), h(7)], h(8), [h(8), 0]), Some((1, h(2))));
+        assert_eq!(again(h(1), &[h(2), h(7)], h(8), [h(8), h(8)]), None);
+        assert_eq!(again(h(1), &[h(2), h(7)], h(9), [h(8), h(8)]), Some((1, h(2))));
+        assert_eq!(again(h(1), &[h(2), h(13)], h(14), [h(8), 0]), Some((0, h(1))));
+        assert_eq!(again(h(1), &[], h(8), [h(8), h(8)]), Some((0, h(1))));
     }
     #[test]
     fn what_of_a_layer_is_kept() {
