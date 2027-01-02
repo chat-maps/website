@@ -1161,8 +1161,13 @@ impl Data {
                 let mut any = Vec::new();
                 if self.is_small(area) {
                     let root = self.kinds_root()?;
-                    let wide = |t: &Tag| matches!(t.want, Want::Any) && root.has_all(t, &self.themes, &self.kind_keys) && root.picks(t, area) > PICKED_MANY;
-                    any.extend((0..each.len()).filter(|&i| !each[i].is_empty() && each[i].iter().all(wide)));
+                    let read = |w: &[crate::host::Want]| -> Res<Vec<Vec<u8>>> { self.host.read_all(w)?.iter().map(|b| unpack(&*self.host, &self.dicts, b)).collect() };
+                    let wide = |t: &Tag| -> Res<bool> { Ok(matches!(t.want, Want::Any) && root.has_all(t, &self.themes, &self.kind_keys) && root.picks(t, area, read)? > PICKED_MANY) };
+                    for i in 0..each.len() {
+                        if !each[i].is_empty() && each[i].iter().map(wide).collect::<Res<Vec<_>>>()?.into_iter().all(|b| b) {
+                            any.push(i);
+                        }
+                    }
                 }
                 if !any.is_empty() {
                     let tiles = self.tiles(area)?;

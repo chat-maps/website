@@ -706,7 +706,10 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     const laid = (lengths) => { let at = 0; return lengths.map((length) => { const p = { at, length, got: null }; at += length; return p; }); };
     // (Split, #1512/#1517: the kinds' names, `every` a piece, and where the top refs' first and
     // last names are among them, in order: which pieces a key's names are in.)
-    const names = split && { file: split.names, every: Math.max(1, split.every), count, pieces: laid(split.nameLengths), anchors: refs.flatMap((r, i) => [[ends[i][0], r[8][0]], [ends[i][1], r[8][1]]]).sort((x, y) => x[1] - y[1]) };
+    // (Which names are where: each piece's first, #1549, or, before, the top refs' first and last.)
+    const every = Math.max(1, split?.every || 1);
+    const anchors = !split ? null : ends ? refs.flatMap((r, i) => [[ends[i][0], r[8][0]], [ends[i][1], r[8][1]]]).sort((x, y) => x[1] - y[1]) : (split.firsts || []).map((f, i) => [f, i * every]);
+    const names = split && { file: split.names, every, count, pieces: laid(split.nameLengths), anchors };
     // (And, version 2, #1549, the summaries by key, all they have: for a filter of no kind's tag.)
     const sums = split?.version >= 2 && { file: split.sums, pieces: laid([...split.bucketLengths, split.restLength]), parsed: [] };
     return { files: partsOf(parts, "kinds"), refs, keys, covers, piecesFile, ends, pieces: laid(lengths), names, sums };
@@ -734,7 +737,14 @@ export async function openGoblin(base, { fetch: fetchFn = globalThis.fetch, cach
     return bits;
   };
   // The pieces of a copy's directory a query reads: in `within`, of its keys (or null: any).
-  const pickPieces = (dir, within, keys) => dir.refs.map((r, i) => i).filter((i) => within(dir.refs[i][0]) && (!keys || spansKeys(dir.ends[i], keys)));
+  // (Without ends, #1549: those whose names meet the pieces of names its keys' are in. More,
+  // maybe, than by ends: the names read then say which.)
+  const keyPlaces = (dir, keys) => [...keys].map((k) => namePieces(dir.names, [`${k}=`, `${k}>`])).filter((l) => l.length).map((l) => [l[0] * dir.names.every, (l.at(-1) + 1) * dir.names.every - 1]);
+  const pickPieces = (dir, within, keys) => {
+    const spans = keys && !dir.ends && dir.names ? keyPlaces(dir, keys) : null;
+    const has = (i) => !keys || (spans ? spans.some(([lo, hi]) => dir.refs[i][8][0] <= hi && dir.refs[i][8][1] >= lo) : spansKeys(dir.ends[i], keys));
+    return dir.refs.map((r, i) => i).filter((i) => within(dir.refs[i][0]) && has(i));
+  };
   // Split: the pieces of names a key's kinds are in (tools/sql-rs kinds.rs name_pieces'): from the
   // top refs' names whose places are known, the last at or before key=, to the first after key>.
   const namePieces = (names, [from, to]) => {

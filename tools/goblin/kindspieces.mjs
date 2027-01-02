@@ -1,8 +1,9 @@
 // The by-kind copy's directory (kinds.json, tools/goblin-rs kinds) in pieces (#506): read
 // whole, it's 1.5 MB on the planet, for a query of one city's cafés. The kinds' names apart,
 // and the summaries by key (kindssplit.mjs, #1512), read as a query needs them; the rest is
-// the root, with each top ref's first and last kind names and where its names are among them
-// (which keys a query reads, js/goblin/kinds.js kindKeysFor, says which pieces):
+// the root, with where each top ref's names are among them, and each piece of names' first
+// (which keys a query reads, js/goblin/kinds.js kindKeysFor, says which pieces; #1549: before,
+// each top ref's first and last names, `ends`):
 // kinds.root.bin, packed (js/goblin/kindsroot.js, #584), saying where each piece is (`split`).
 // (Before #1549, each top ref's summary and kind names were a piece too, in kinds.pieces.bin:
 // its summaries are all in kinds.sums.bin now, version 2, and nothing reads it.)
@@ -34,7 +35,6 @@ export function writePieces(dir, indexFile = "kinds.json") {
     split,
     count: kinds.length,
     refs: refs.map((r) => [...r.slice(0, 3), null, ...r.slice(4)]),
-    ends: refs.map((r) => [kinds[r[8][0]], kinds[r[8][1]]]),
     lengths: [],
   };
   const root = "kinds.root.bin";

@@ -24,6 +24,8 @@ struct Said {
     /// Its top refs' pieces' file: none since #1549 (the split has it all).
     #[serde(default)]
     file: String,
+    /// Each top ref's first and last names: before #1549 (since, the split's firsts).
+    #[serde(default)]
     ends: Vec<(String, String)>,
     #[serde(default)]
     most: bool,
@@ -48,6 +50,9 @@ struct SplitSaid {
     /// Its summaries' (kindssplit.mjs): 2, each entry whole (#1549); 1, its value alone.
     #[serde(default = "one")]
     version: u64,
+    /// Each piece of names' first (#1549).
+    #[serde(default)]
+    firsts: Vec<String>,
 }
 fn one() -> u64 {
     1
@@ -158,7 +163,12 @@ impl Root {
                 let (mut a, mut b) = (0, 0);
                 let (name_at, bucket_at) = (list(&mut a)?, list(&mut b)?);
                 let n = r.u()?;
-                let mut anchors: Vec<(String, u64)> = said.ends.iter().zip(&refs).flat_map(|((x, y), r)| { let (lo, hi) = r.names.unwrap_or_default(); [(x.clone(), lo), (y.clone(), hi)] }).collect();
+                // (Which names are where: each piece's first, #1549, or, before, the top refs' first and last.)
+                let mut anchors: Vec<(String, u64)> = if said.ends.is_empty() {
+                    s.firsts.iter().enumerate().map(|(i, f)| (f.clone(), i as u64 * s.every.max(1))).collect()
+                } else {
+                    said.ends.iter().zip(&refs).flat_map(|((x, y), r)| { let (lo, hi) = r.names.unwrap_or_default(); [(x.clone(), lo), (y.clone(), hi)] }).collect()
+                };
                 anchors.sort_unstable_by_key(|a| a.1);
                 anchors.dedup();
                 Some(Split { names: s.names.clone(), sums: s.sums.clone(), every: s.every.max(1), version: s.version, name_at, bucket_at, rest_at: (b, n), anchors })
@@ -181,7 +191,22 @@ impl Root {
 
     fn pick(&self, t: &Tag, area: &Area) -> Vec<usize> {
         let (from, to) = (format!("{}=", t.key), format!("{}>", t.key));
-        (0..self.refs.len()).filter(|&i| area.meets(&self.refs[i].bbox) && self.said.ends.get(i).is_none_or(|(a, b)| *a < to && *b >= from)).collect()
+        // (Without ends, #1549: those whose names meet the pieces of names its key's are in. More,
+        // maybe, than by ends: the names read then say which, refs_split.)
+        let span = match (&self.split, self.said.ends.is_empty()) {
+            (Some(s), true) => {
+                let p = self.name_pieces(&Tag { key: t.key.clone(), want: Want::Any });
+                Some(p.first().map_or((1, 0), |&a| (a as u64 * s.every, (*p.last().unwrap() as u64 + 1) * s.every - 1)))
+            }
+            _ => None,
+        };
+        (0..self.refs.len())
+            .filter(|&i| area.meets(&self.refs[i].bbox))
+            .filter(|&i| match span {
+                Some((lo, hi)) => self.refs[i].names.is_none_or(|(a, b)| a <= hi && b >= lo),
+                None => self.said.ends.get(i).is_none_or(|(a, b)| *a < to && *b >= from),
+            })
+            .collect()
     }
     /// The pieces `refs` reads: where each starts, and its length. (Split: of its names'.)
     pub fn picked(&self, t: &Tag, area: &Area) -> Vec<(u64, u64)> {
@@ -190,9 +215,23 @@ impl Root {
             None => self.pick(t, area).into_iter().map(|i| self.pieces[i]).collect(),
         }
     }
-    /// How many of the root's refs may have a tag in the area.
-    pub fn picks(&self, t: &Tag, area: &Area) -> usize {
-        self.pick(t, area).len()
+    /// How many of the root's refs may have a tag's key in the area. (Without ends, #1549: its
+    /// key's names read, to say as exactly as they did.)
+    pub fn picks(&self, t: &Tag, area: &Area, read: impl Fn(&[host::Want]) -> Res<Vec<Vec<u8>>>) -> Res<usize> {
+        let Some(s) = self.split.as_ref().filter(|_| self.said.ends.is_empty()) else { return Ok(self.pick(t, area).len()) };
+        let key = Tag { key: t.key.clone(), want: Want::Any };
+        let pieces = self.name_pieces(&key);
+        let new: Vec<usize> = { let n = self.names.lock().unwrap(); pieces.iter().copied().filter(|i| !n.contains_key(i)).collect() };
+        if !new.is_empty() {
+            let got = read(&new.iter().map(|&i| host::Want { file: s.names.clone(), at: s.name_at[i].0, n: Some(s.name_at[i].1 as usize) }).collect::<Vec<_>>())?;
+            let parsed = new.iter().zip(&got).map(|(&i, b)| Ok((i, std::sync::Arc::new(String::from_utf8(b.to_vec()).map_err(|e| format!("{}: {e}", s.names))?.split('\n').map(String::from).collect::<Vec<_>>())))).collect::<Res<Vec<_>>>()?;
+            self.names.lock().unwrap().extend(parsed);
+        }
+        let n = self.names.lock().unwrap();
+        let from = format!("{}=", t.key);
+        let places: Vec<u64> = pieces.iter().flat_map(|&p| (p as u64 * s.every..).zip(n[&p].iter())).filter(|(_, k)| k.starts_with(&from)).map(|(i, _)| i).collect();
+        let (Some(&lo), Some(&hi)) = (places.first(), places.last()) else { return Ok(0) };
+        Ok(self.pick(t, area).into_iter().filter(|&i| self.refs[i].names.is_none_or(|(a, b)| a <= hi && b >= lo)).count())
     }
     /// Split: the pieces of names a tag's are in: its own value's, or every one of its key's.
     /// (From the top refs' names whose places are known: the last at or before, to the first after.)

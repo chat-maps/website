@@ -3,8 +3,8 @@
 // it). A query with a kind's tag needs only its kind's name, to know which kinds it is; one
 // with more, or with no kind's tag, only those tags' keys of the top refs' summaries.
 //   kinds.names.bin: the kinds' names, in order, EVERY a piece, newline-joined; packed. (Which
-//   piece a name is in: the root's top refs' first and last names, `ends`, and their places
-//   among the names, say about where.)
+//   piece a name is in: each piece's first, the root's split's `firsts`, #1549. Before, the top
+//   refs' first and last names, the root's `ends`, and their places among the names.)
 //   kinds.sums.bin: the keys of the summaries in buckets, by their hash (bucketOf), a piece
 //   each: for each of its keys, what each top ref has of it (from its own entries or its
 //   group's); then a piece of what each has of the rest (the summary's entries for any key
@@ -25,6 +25,9 @@ import { bucketOf } from "../../js/goblin/kindssums.js";
 export { bucketOf };
 export const EVERY = 512;
 export const VERSION = 2;
+
+/** Each piece of names' first (#1549): which pieces a key's names are in. */
+export const nameFirsts = (kinds) => kinds.filter((_, i) => i % EVERY === 0);
 
 /** kinds (their names, in order) and each top ref's summary -> { names, sums } (their files'
  *  bytes) and split (what the root says of them). */
@@ -74,6 +77,6 @@ export function splitOf(kinds, summaries) {
   return {
     names: Buffer.concat(nameBufs),
     sums: Buffer.concat([...bucketBufs, restBuf]),
-    split: { names: "kinds.names.bin", sums: "kinds.sums.bin", every: EVERY, version: VERSION, nameLengths: nameBufs.map((b) => b.length), bucketLengths: bucketBufs.map((b) => b.length), restLength: restBuf.length },
+    split: { names: "kinds.names.bin", sums: "kinds.sums.bin", every: EVERY, version: VERSION, firsts: nameFirsts(kinds), nameLengths: nameBufs.map((b) => b.length), bucketLengths: bucketBufs.map((b) => b.length), restLength: restBuf.length },
   };
 }
