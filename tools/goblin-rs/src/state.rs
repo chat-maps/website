@@ -61,12 +61,12 @@ pub fn get_rel(b: &[u8], p: &mut usize) -> Rel {
     (ms, get_tags(b, p), h & 1 == 1, bx)
 }
 
-fn get_ups(b: &[u8]) -> Vec<u64> { let (mut p, mut id, mut out) = (0, 0, vec![]); while p < b.len() { id += get(b, &mut p); out.push(id) } out }
+pub fn get_ups(b: &[u8]) -> Vec<u64> { let (mut p, mut id, mut out) = (0, 0, vec![]); while p < b.len() { id += get(b, &mut p); out.push(id) } out }
 
 /// A store being written: its records in order of their ids.
-struct Out { bin: BufWriter<File>, idx: Vec<u64>, at: u64, held: Vec<(u64, Vec<u8>)>, first: u64, raw: Vec<u8>, last: u64, path: String }
+pub struct Out { bin: BufWriter<File>, idx: Vec<u64>, at: u64, held: Vec<(u64, Vec<u8>)>, first: u64, raw: Vec<u8>, last: u64, path: String }
 impl Out {
-    fn new(dir: &str, name: &str) -> Out {
+    pub fn new(dir: &str, name: &str) -> Out {
         let path = format!("{dir}/{name}");
         Out { bin: BufWriter::with_capacity(1 << 20, File::create(format!("{path}.bin")).unwrap()), idx: vec![], at: 0, held: vec![], first: 0, raw: vec![], last: 0, path }
     }
@@ -77,7 +77,7 @@ impl Out {
         put(&mut self.raw, id - self.last);
         self.last = id;
     }
-    fn add(&mut self, id: u64, body: &[u8]) { self.id(id); put(&mut self.raw, body.len() as u64); self.raw.extend(body) }
+    pub fn add(&mut self, id: u64, body: &[u8]) { self.id(id); put(&mut self.raw, body.len() as u64); self.raw.extend(body) }
     fn block(&mut self) {
         self.held.push((self.first, std::mem::take(&mut self.raw)));
         if self.held.len() == 256 { self.pack() }
@@ -86,7 +86,7 @@ impl Out {
         let packed: Vec<Vec<u8>> = self.held.par_iter().map(|b| zstd::bulk::compress(&b.1, LEVEL).unwrap()).collect();
         for ((first, _), b) in self.held.drain(..).zip(packed) { self.idx.extend([first, self.at]); self.at += b.len() as u64; self.bin.write_all(&b).unwrap() }
     }
-    fn done(mut self) -> u64 {
+    pub fn done(mut self) -> u64 {
         if !self.raw.is_empty() { self.block() }
         self.pack();
         self.idx.extend([u64::MAX, self.at]);
@@ -98,7 +98,7 @@ impl Out {
 /// One to look things up in.
 pub struct Store { name: &'static str, f: File, idx: Vec<[u64; 2]>, reads: AtomicU64, bytes: AtomicU64 }
 impl Store {
-    fn open(dir: &str, name: &'static str) -> Store {
+    pub fn open(dir: &str, name: &'static str) -> Store {
         let b = std::fs::read(format!("{dir}/{name}.idx")).unwrap_or_else(|e| panic!("{dir}/{name}.idx: {e}"));
         let v = |b: &[u8]| u64::from_le_bytes(b.try_into().unwrap());
         Store { name, f: File::open(format!("{dir}/{name}.bin")).unwrap(), idx: b.chunks_exact(16).map(|c| [v(&c[..8]), v(&c[8..])]).collect(), reads: 0.into(), bytes: 0.into() }
@@ -124,7 +124,7 @@ impl Store {
             f(&zstd::decode_all(&p[..]).unwrap(), ids)
         }).collect()
     }
-    fn get<V: Send>(&self, ids: impl Iterator<Item = u64>, f: impl Fn(&[u8]) -> V + Sync) -> Vec<(u64, V)> {
+    pub fn get<V: Send>(&self, ids: impl Iterator<Item = u64>, f: impl Fn(&[u8]) -> V + Sync) -> Vec<(u64, V)> {
         self.blocks(ids, |b, ids| {
             let (mut p, mut id, mut out, mut ids) = (0, 0, vec![], ids.iter().peekable());
             while p < b.len() {
@@ -138,6 +138,19 @@ impl Store {
             out
         }).into_iter().flatten().collect()
     }
+    /// Every record, in order: a few of its blocks at a time.
+    pub fn each(&self, mut f: impl FnMut(u64, &[u8])) {
+        for c in (0..self.idx.len() - 1).collect::<Vec<_>>().chunks(256) {
+            let mut b = vec![0; (self.idx[c[0] + c.len()][1] - self.idx[c[0]][1]) as usize];
+            self.f.read_exact_at(&mut b, self.idx[c[0]][1]).unwrap();
+            let at = |i: usize| (self.idx[i][1] - self.idx[c[0]][1]) as usize;
+            for b in c.par_iter().map(|&i| zstd::decode_all(&b[at(i)..at(i + 1)]).unwrap()).collect::<Vec<_>>() {
+                let (mut p, mut id) = (0, 0);
+                while p < b.len() { id += get(&b, &mut p); let n = get(&b, &mut p) as usize; f(id, &b[p..p + n]); p += n }
+            }
+        }
+    }
+    pub fn said(&self) -> String { format!("{} {} ({:.1} MB)", self.name, self.reads.load(Relaxed), self.bytes.load(Relaxed) as f64 / 1e6) }
 }
 
 /// What's to be sorted, in files by its id's high bits, their ends held till there's enough to write.
@@ -357,7 +370,7 @@ impl Base {
     pub fn said(&self) {
         if let Base::State(s) = self {
             let h = s.held.lock().unwrap();
-            println!("read: {} tiles of {}, {} MB ({} times), {}", h.read.len(), s.gob.tiles.values().filter(|t| t.size > 0).count(), h.sum / 1_000_000, h.reads, [&s.nodes, &s.far, &s.ways, &s.rels, &s.ups].map(|s| format!("{} {} ({:.1} MB)", s.name, s.reads.load(Relaxed), s.bytes.load(Relaxed) as f64 / 1e6)).join(", "));
+            println!("read: {} tiles of {}, {} MB ({} times), {}", h.read.len(), s.gob.tiles.values().filter(|t| t.size > 0).count(), h.sum / 1_000_000, h.reads, [&s.nodes, &s.far, &s.ways, &s.rels, &s.ups].map(Store::said).join(", "));
         }
     }
 }
