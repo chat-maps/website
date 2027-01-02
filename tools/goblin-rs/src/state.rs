@@ -54,10 +54,13 @@ pub fn put_rel(o: &mut Vec<u8>, (ms, tags, area, bx): &Rel) {
     for (k, r) in ms { put(o, (k & LOW) << 2 | k >> T); puts(o, r) }
     put_tags(o, tags);
 }
-pub fn get_rel(b: &[u8], p: &mut usize) -> Rel {
+pub fn get_rel(b: &[u8], p: &mut usize) -> Rel { get_rel_of(b, p, |_| true) }
+/// One with these of its members alone.
+pub fn get_rel_of(b: &[u8], p: &mut usize, keep: impl Fn(u64) -> bool) -> Rel {
     let h = get(b, p);
     let bx = (h & 2 != 0).then(|| [0; 4].map(|_: i64| uz(get(b, p))));
-    let ms = (0..h >> 2).map(|_| { let k = get(b, p); ((k & 3) << T | k >> 2, gets(b, p)) }).collect();
+    let mut ms = vec![];
+    for _ in 0..h >> 2 { let k = get(b, p); let k = (k & 3) << T | k >> 2; if keep(k) { ms.push((k, gets(b, p))) } else { let n = get(b, p) as usize; *p += n } }
     (ms, get_tags(b, p), h & 1 == 1, bx)
 }
 

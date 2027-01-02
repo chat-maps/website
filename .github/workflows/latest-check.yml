@@ -6,7 +6,7 @@ name: Latest edits
 
 on:
   schedule:
-    - cron: "23 13 * * *"
+    - cron: "23 * * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -31,6 +31,13 @@ jobs:
             get -I -o /dev/null "$AT/$name.layer" || { echo "::error::$name.layer isn't there"; exit 1; }
             echo "$name.layer is there"
           done
+          # (The big layer's made every 6 hours; if it can't be, the rest is still published, over the last one: #1578.)
+          day=$(jq -r '[.layers[].name | select(startswith("day-"))][0] // "" | .[-16:]' <<< "$said")
+          if [ -n "$day" ]; then
+            hours=$(( ($(date +%s) - $(date -d "${day:0:4}-${day:4:2}-${day:6:2}T${day:9:2}:00:00Z" +%s)) / 3600 ))
+            echo "The big layer is up to $day, $hours hours ago"
+            if [ "$hours" -gt 14 ]; then echo "::error::The big layer hasn't been made again for $hours hours"; exit 1; fi
+          fi
           if [ "$old" -gt "$MINUTES" ]; then
             echo "::error::The latest edits are $old minutes old. Is the laptop on, and its furfle-latest timer running?"
             exit 1

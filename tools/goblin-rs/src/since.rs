@@ -50,6 +50,7 @@ pub fn each<'a, V: 'a>(o: &mut Vec<u8>, of: impl Iterator<Item = (u64, Option<&'
     let mut last = 0;
     for (i, v) in of { put(o, i - last); last = i; o.push(v.is_some() as u8); if let Some(v) = v { f(o, v) } }
 }
+#[cfg(test)]
 pub fn read<V>(b: &[u8], p: &mut usize, f: impl Fn(&[u8], &mut usize) -> V) -> FxHashMap<u64, Option<V>> {
     let mut id = 0;
     (0..get(b, p)).map(|_| { id += get(b, p); *p += 1; (id, (b[*p - 1] == 1).then(|| f(b, p))) }).collect()
@@ -72,14 +73,14 @@ pub fn get_way(b: &[u8], p: &mut usize) -> Way {
 
 /// Past so many numbers, and past tags.
 fn skip(b: &[u8], p: &mut usize, n: u64) { for _ in 0..n { while b[*p] > 127 { *p += 1 } *p += 1 } }
-fn skip_strs(b: &[u8], p: &mut usize, n: u64) { for _ in 0..n { let l = get(b, p) as usize; *p += l } }
+pub fn skip_strs(b: &[u8], p: &mut usize, n: u64) { for _ in 0..n { let l = get(b, p) as usize; *p += l } }
 fn skip_tags(b: &[u8], p: &mut usize) { let n = get(b, p); skip_strs(b, p, 2 * n) }
 /// Of a relation, past what's before its members: how many those are.
-fn members(b: &[u8], p: &mut usize) -> u64 { let h = get(b, p); if h & 2 != 0 { skip(b, p, 4) } h >> 2 }
+pub fn members(b: &[u8], p: &mut usize) -> u64 { let h = get(b, p); if h & 2 != 0 { skip(b, p, 4) } h >> 2 }
 
-fn past_node(b: &[u8], p: &mut usize) { skip(b, p, 2); skip_tags(b, p) }
-fn past_way(b: &[u8], p: &mut usize) { let n = get(b, p) >> 1; skip(b, p, 3 * n); skip_tags(b, p) }
-fn past_rel(b: &[u8], p: &mut usize) { for _ in 0..members(b, p) { skip(b, p, 1); skip_strs(b, p, 1) } skip_tags(b, p) }
+pub fn past_node(b: &[u8], p: &mut usize) { skip(b, p, 2); skip_tags(b, p) }
+pub fn past_way(b: &[u8], p: &mut usize) { let n = get(b, p) >> 1; skip(b, p, 3 * n); skip_tags(b, p) }
+pub fn past_rel(b: &[u8], p: &mut usize) { for _ in 0..members(b, p) { skip(b, p, 1); skip_strs(b, p, 1) } skip_tags(b, p) }
 fn get_place(b: &[u8], p: &mut usize) -> (i32, i32) { (uz(get(b, p)) as i32, uz(get(b, p)) as i32) }
 /// A way's nodes.
 fn nodes_of(b: &[u8], p: &mut usize) -> Vec<u64> { let (n, mut id) = (get(b, p) >> 1, 0); (0..n).map(|_| { id += uz(get(b, p)); skip(b, p, 2); id as u64 }).collect() }
