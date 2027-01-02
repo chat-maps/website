@@ -28,6 +28,10 @@ export function themeOf(r) {
   if (r.t === "n" && !t.name && Object.entries(t).some(([k, v]) => POINTY.has(v) && !NOISE.test(k))) return 3;
   if (t.highway || t.railway || t.aeroway || t.public_transport) return 5;
   if (LAND.some((k) => k in t)) return 4;
+  // (Only noise, #1531: what an import left, a source alone, say. A node with the points, a way or
+  // relation with the land: not the addresses, nor the places most layers read.)
+  const keys = Object.keys(t).filter((k) => k !== "@town" && k !== "@region");
+  if (keys.length && keys.every((k) => NOISE.test(k))) return r.t === "n" ? 3 : 4;
   if (Object.keys(t).every((k) => k.startsWith("addr:") || NOISE.test(k))) return 2;
   return 0;
 }

@@ -23,6 +23,8 @@ pub fn theme_of(r: &Rec) -> usize {
 pub fn theme_of_tags<'a>(t: u8, tags: impl Iterator<Item = (&'a str, &'a str)>) -> usize {
     // (One look at each tag, for all that's asked of them: themeOf's questions, in its order.)
     let (mut kin, mut building, mut place, mut name, mut pointy, mut road, mut land, mut address) = (false, false, false, false, false, false, false, true);
+    // (Only noise, #1531: what an import left, a source alone, say.)
+    let (mut noise, mut any) = (true, false);
     for (k, v) in tags {
         // (An address's town and region, the build's (themed address_towns): not of its kind.)
         if k == "@town" || k == "@region" {
@@ -43,6 +45,8 @@ pub fn theme_of_tags<'a>(t: u8, tags: impl Iterator<Item = (&'a str, &'a str)>) 
         }
         pointy = pointy || t == 0 && POINTY.contains(&v) && !crate::is_noise(k);
         address = address && (k.starts_with("addr:") || crate::is_noise(k));
+        noise = noise && crate::is_noise(k);
+        any = true;
     }
     if t == 2 && kin {
         6
@@ -54,6 +58,10 @@ pub fn theme_of_tags<'a>(t: u8, tags: impl Iterator<Item = (&'a str, &'a str)>) 
         5
     } else if land {
         4
+    } else if noise && any {
+        // (A node with the points, a way or relation with the land: not the addresses, nor the
+        // places most layers read.)
+        if t == 0 { 3 } else { 4 }
     } else if address {
         2
     } else {
@@ -297,6 +305,22 @@ mod order_tests {
             let r = Rec { t: 0, id: 1, tags: vec![(a.into(), "x".into())], p: None, b: None, tl: 0, pt: None, wz: None, ca: None, cl: None, g: None, o: None, m: None, sq: None, pa: None, j: None };
             assert_eq!(tags_weight(&r), a.encode_utf16().count() + 1);
         }
+    }
+}
+
+#[cfg(test)]
+mod noise_tests {
+    /// Only noise (#1531): a node with the points, a way or relation with the land; with an
+    /// address, an address still. (js/goblin/themes.js themeOf the same: test/goblin.test.mjs.)
+    #[test]
+    fn only_noise_is_a_point_or_land_not_an_address() {
+        let of = |t: u8, kv: &[(&str, &str)]| super::theme_of_tags(t, kv.iter().copied());
+        assert_eq!(of(0, &[("source", "IBGE")]), 3);
+        assert_eq!(of(0, &[("created_by", "JOSM"), ("@town", "Lyon")]), 3);
+        assert_eq!(of(1, &[("source", "Kartverket N50"), ("source:date", "1989")]), 4);
+        assert_eq!(of(2, &[("source", "x")]), 4);
+        assert_eq!(of(0, &[("addr:street", "Main"), ("source", "x")]), 2);
+        assert_eq!(of(0, &[("amenity", "cafe"), ("source", "x")]), 0);
     }
 }
 
