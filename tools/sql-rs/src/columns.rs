@@ -43,6 +43,11 @@ impl Said {
 /// (js/goblin/themes.js DESCRIPTIVE: keys whose values a head doesn't keep.)
 const DESCRIPTIVE: [&str; 29] = ["addr:", "name", "alt_name", "old_name", "official_name", "short_name", "loc_name", "source", "check_date", "opening_hours", "note", "description", "website", "phone", "email", "wikidata", "wikipedia", "ref", "operator", "brand", "survey", "fixme", "start_date", "height", "level", "gtfs", "network:wikidata", "operator:wikidata", "building:levels"];
 
+/// Whether the columns say a tag's key. (Keys in ASCII: in the same order whatever sorted them.)
+fn own_key(t: &Tag) -> bool {
+    t.key.is_ascii() && !DESCRIPTIVE.iter().any(|d| t.key.starts_with(d))
+}
+
 struct Rd<'a>(&'a [u8]);
 impl<'a> Rd<'a> {
     fn u(&mut self) -> Res<u64> {
@@ -75,7 +80,7 @@ impl Columns {
     /// list of them, as theme bits: None, it can't say. (blocks: these ranges of the columns' packs, unpacked; read: files' bytes.)
     pub fn needs(&self, tiles: &[u64], each: &[&[Tag]], read: impl Fn(&[Want]) -> Res<Vec<Vec<u8>>>, blocks: impl Fn(&[(u64, u64)]) -> Res<Vec<Vec<u8>>>) -> Res<Vec<Option<Vec<u64>>>> {
         // (Keys in ASCII: in the same order whatever sorted them.)
-        let (of, tags): (Vec<usize>, Vec<&Tag>) = each.iter().enumerate().flat_map(|(i, tags)| tags.iter().map(move |t| (i, t))).filter(|(_, t)| t.key.is_ascii() && !DESCRIPTIVE.iter().any(|d| t.key.starts_with(d))).unzip();
+        let (of, tags): (Vec<usize>, Vec<&Tag>) = each.iter().enumerate().flat_map(|(i, tags)| tags.iter().map(move |t| (i, t))).filter(|(_, t)| own_key(t)).unzip();
         if tags.is_empty() {
             return Ok(vec![None; each.len()]);
         }
@@ -113,24 +118,9 @@ impl Columns {
         want.sort_unstable();
         want.dedup();
         let new: Vec<usize> = want.iter().copied().filter(|i| !held.contains_key(i)).collect();
-        let starts: Vec<u64> = self.root.iter().scan(0, |at, r| { *at += r.4; Some(*at - r.4) }).collect();
-        let raw = read(&new.iter().map(|&i| Want { file: self.file.clone(), at: starts[i], n: Some(self.root[i].4 as usize) }).collect::<Vec<_>>())?;
+        let raw = read(&new.iter().map(|&i| self.want_of(i)).collect::<Vec<_>>())?;
         for (&i, raw) in new.iter().zip(raw) {
-            let (mut r, mut at, mut lines) = (Rd(&raw), self.root[i].3, Vec::new());
-            while !r.0.is_empty() {
-                let key = String::from_utf8_lossy(r.s()?).into_owned();
-                let mut tile = 0;
-                for _ in 0..r.u()? {
-                    tile += r.u()?;
-                    let n = r.u()?;
-                    lines.push((key.clone(), tile, at, n));
-                    at += n;
-                }
-            }
-            if lines.is_empty() {
-                return Err(format!("{}: an empty piece", self.file));
-            }
-            held.insert(i, Arc::new(lines));
+            held.insert(i, Arc::new(self.lines_of(i, &raw)?));
         }
         pieces.extend(want.into_iter().map(|i| (i, held[&i].clone())));
         let mut list: Vec<(u64, u64)> = keys.iter().flat_map(|k| tiles.iter().map(|&tile| {
@@ -141,6 +131,51 @@ impl Columns {
         list.sort_unstable();
         list.dedup();
         Ok(list)
+    }
+    /// A piece of the directory's read.
+    fn want_of(&self, i: usize) -> Want {
+        let at: u64 = self.root[..i].iter().map(|r| r.4).sum();
+        Want { file: self.file.clone(), at, n: Some(self.root[i].4 as usize) }
+    }
+    /// A piece of the directory, as it's read (unpacked): its lines.
+    fn lines_of(&self, i: usize, raw: &[u8]) -> Res<Vec<Line>> {
+        let (mut r, mut at, mut lines) = (Rd(raw), self.root[i].3, Vec::new());
+        while !r.0.is_empty() {
+            let key = String::from_utf8_lossy(r.s()?).into_owned();
+            let mut tile = 0;
+            for _ in 0..r.u()? {
+                tile += r.u()?;
+                let n = r.u()?;
+                lines.push((key.clone(), tile, at, n));
+                at += n;
+            }
+        }
+        if lines.is_empty() {
+            return Err(format!("{}: an empty piece", self.file));
+        }
+        Ok(lines)
+    }
+    /// The directory's pieces of these tags' keys, every tile's, not read yet: to read with the
+    /// tiles' list, before it's known which tiles (#1514). None of a key with more than AHEAD.
+    pub fn ahead(&self, tags: &[&Tag]) -> Vec<(usize, Want)> {
+        const AHEAD: usize = 4;
+        let held = self.pieces.lock().unwrap();
+        let mut out: Vec<usize> = tags.iter().filter(|t| own_key(t)).flat_map(|t| {
+            let (a, b) = (last(&self.root, &t.key, 0, |r| (&r.0, r.1)), last(&self.root, &t.key, u64::MAX, |r| (&r.0, r.1)));
+            if b - a < AHEAD { a..b + 1 } else { 0..0 }
+        }).filter(|i| !held.contains_key(i)).collect();
+        out.sort_unstable();
+        out.dedup();
+        out.into_iter().map(|i| (i, self.want_of(i))).collect()
+    }
+    /// Those, read.
+    pub fn read_ahead(&self, got: impl Iterator<Item = (usize, Vec<u8>)>) -> Res<()> {
+        let mut held = self.pieces.lock().unwrap();
+        for (i, raw) in got {
+            let lines = self.lines_of(i, &raw)?;
+            held.entry(i).or_insert_with(|| Arc::new(lines));
+        }
+        Ok(())
     }
     /// The blocks with these tiles' huge shapes: for `huge`, once read.
     pub fn huge_blocks(&self, tiles: &[u64], read: impl Fn(&[Want]) -> Res<Vec<Vec<u8>>>) -> Res<Vec<(u64, u64)>> {
