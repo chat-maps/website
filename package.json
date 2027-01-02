@@ -23,6 +23,7 @@
   "devDependencies": {
     "@duckdb/node-api": "^2.0.1-r.1",
     "esbuild": "0.28.2",
+    "linkedom": "^0.18.15",
     "marked": "^18.4.1",
     "marked-footnote": "^1.4.0"
   }

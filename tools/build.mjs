@@ -30,6 +30,7 @@ import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { filled } from "./sqlhelp.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -49,6 +50,7 @@ const PAGE = "map.html";
 // worker's bundle, from where that bundle sits). Each sits in its entry's folder: the
 // URLs the code makes from import.meta.url still find their files.
 const SQL_PAGE = "sql.html";
+const SQL_HELP = "sql/help.html";
 const SQL = [
   { entry: "js/sqlwasm/reads.js" },
   { entry: "js/sqlwasm/db.js" },
@@ -89,6 +91,7 @@ export async function buildSite({ root = ROOT, out = join(root, "dist") } = {}) 
     }
   };
   copy("");
+  if (existsSync(join(out, SQL_HELP))) writeFileSync(join(out, SQL_HELP), filled(readFileSync(join(out, SQL_HELP), "utf8")));
 
   const common = {
     absWorkingDir: root, // so the paths it reports, and the hashes, don't depend on where it's run from

@@ -1,4 +1,6 @@
 import test from "node:test";
+import { EXAMPLES } from "../js/sqlpage/examples.js";
+import { READS, tryUrl } from "../js/sqlpage/help.js";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -90,6 +92,15 @@ test("the real site builds, and leaves out what .assetsignore lists", async () =
     assert.ok(!existsSync(join(out, f)), f);
   }
   for (const f of ["index.html", "about.html", "help.html", "blog.html", "css/app.css", "js/lib/tz-lookup.js"]) assert.ok(existsSync(join(out, f)), f);
+  // The SQL help's text is in its HTML, for what runs no JavaScript.
+  const help = readFileSync(join(out, "sql/help.html"), "utf8");
+  for (const s of ['<section id="start"', 'id="budget"', 'href="/blog/furfle-cli"', 'href="#pois"', "within(geom"]) assert.ok(help.includes(s), s);
+  assert.ok(!help.includes("<noscript>"));
+  // (Its examples' links whole: each its query, as the page's own code has it.)
+  const tries = [...help.matchAll(/href="([^"]*)" class="help-try"|class="help-try" href="([^"]*)"/g)].map((m) => (m[1] ?? m[2]).replaceAll("&amp;", "&"));
+  const all = new Set([READS, ...EXAMPLES].map(tryUrl));
+  assert.ok(tries.length > 20);
+  for (const u of tries) assert.ok(all.has(u), u);
 });
 
 test("the SQL page loads its hashed bundle, which starts its workers' bundles (#793)", async () => {

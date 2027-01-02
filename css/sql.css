@@ -132,6 +132,8 @@ button.link:hover { color: #1d4ed8; }
 .bar { flex-wrap: nowrap; }
 .status { display: flex; gap: 8px; align-items: baseline; min-height: 1.4em; margin: 2px 0 6px; color: #4b5563; }
 #status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+a.link { color: #2563eb; flex-shrink: 0; }
+a.link:hover { color: #1d4ed8; }
 button.link { background: none; border: none; padding: 0; color: #2563eb; text-decoration: underline; cursor: pointer; font: inherit; flex-shrink: 0; }
 /* (The downloads, and whole shapes that couldn't be read or what was copied: on a line of their
    own if there's no room, not cutting the status short, on a phone say.) */
