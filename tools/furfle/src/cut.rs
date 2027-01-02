@@ -514,6 +514,9 @@ fn cut(o: Options) -> Res<()> {
     if o.names {
         progress("names", 0, 1);
         let ranks = ranks(&to.net, &region.bbox, &out)?;
+        if std::io::stderr().is_terminal() {
+            eprintln!(); // (The step says a line of its own.)
+        }
         let boxes: Vec<String> = region.boxes.iter().map(|b| b.map(|v| v.to_string()).join(",")).collect();
         step(&["names", &folder, &out.join("names").to_string_lossy()], &[("BBOX", &boxes.join(";")), ("QRANK", &ranks), ("AREAS", ""), ("CROSSINGS", "tiles"), ("NAMES_WITHOUT_NODE", "1")])?;
     }
@@ -524,7 +527,7 @@ fn cut(o: Options) -> Res<()> {
     if let Some(c) = &copy {
         eprintln!("({} blocks of its copy by kind.)", c.blocks);
     }
-    println!("Ask it: furfle sql --cut {folder} \"select name from pois where tags->>'amenity' = 'cafe' limit 5\"");
+    println!("\nAsk it: furfle sql --cut {folder} \"select name from pois where tags->>'amenity' = 'cafe' limit 5\"");
     Ok(())
 }
 
