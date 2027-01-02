@@ -1,6 +1,7 @@
 # A planet build (tools/goblin/pipeline.sh) on a free ARM runner, uploaded beside the others, then
 # made live if it checks out (tools/goblin/go-live.sh, #1466: a commit to main, to revert to go
-# back). Weekly, and by hand. #1463. If a check fails, so does the run, and the build stays as it is:
+# back). Every two days, and by hand. #1463. (The latest edits, made on a laptop, are of all since the live
+# build: a week's are more than it has memory for, #1578.) If a check fails, so does the run, and the build stays as it is:
 # uploaded, not live. By hand, "live" off leaves it so too, as does any branch but main.
 # Nothing is built if the newest GOB's day isn't after the live build's, unless "anyway" is on
 # (goblin-rs builds next, tools/goblin-rs/src/builds.rs). About 4 hours, of the 6 a job may take.
@@ -10,7 +11,7 @@ name: Planet build
 
 on:
   schedule:
-    - cron: "7 5 * * 3"
+    - cron: "7 5 */2 * *"
   workflow_dispatch:
     inputs:
       anyway:
