@@ -1,14 +1,14 @@
 # Old planet builds, in R2 at site/goblin/ (#1464): deletes, daily, those there's no more need for.
 # Which ones is goblin-rs builds old's to say (tools/goblin-rs/src/builds.rs): older than the live
-# one, once that's been live for 48 hours (so that's how long we can go back), and what failed runs
-# left. Run by hand, it only lists them, unless "delete" is on. Their records
+# one, once that's been live for 24 hours (so that's how long we can go back: there's a new one every two
+# days, live by about 10:00 UTC), and what failed runs left. Run by hand, it only lists them, unless "delete" is on. Their records
 # (site/goblin-baselines/) stay: a name is never used again, as Cloudflare may still have the old
 # files.
 name: Old planet builds
 
 on:
   schedule:
-    - cron: "41 11 * * *"
+    - cron: "41 17 * * *"
   workflow_dispatch:
     inputs:
       delete:
@@ -44,7 +44,7 @@ jobs:
       - name: The old ones
         env:
           GH_TOKEN: ${{ github.token }}
-          HOURS: 48
+          HOURS: 24
         run: |
           set -euo pipefail
           tools/goblin/fetch-goblin-rs.sh
