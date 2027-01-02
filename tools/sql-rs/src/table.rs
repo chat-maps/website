@@ -432,6 +432,9 @@ impl Engine {
         let w = crate::named::STANDS_WITHIN;
         let near = (!whole).then(|| [b[0] - w, b[1] - w, b[2] + w, b[3] + w]);
         let Some(refs) = crate::named::refs_named(n, name, like, near, MOST, false)? else { return Ok(None) };
+        // (The index's names are as it looks them up: "Tim Horton's" is one of "Tim Hortons".
+        // A limit's rows are those SQLite keeps, of the name as written, #1520.)
+        let keep = &|r: &Row| keep(r) && r.tile.get(r.rec(), "name").is_some_and(|v| is_named(&v, name, like));
         if popular {
             return self.popular_by_refs(refs, by_box, whole, b, o, limit, keep);
         }
@@ -1629,6 +1632,17 @@ impl Cursor {
             }
         }
     }
+}
+
+/// Whether a name is one SQLite keeps, of name = NAME or (like) name LIKE NAME: a like the
+/// name index looks up (named::has_start), so no wildcard but a last %, ASCII case aside.
+fn is_named(v: &str, name: &str, like: bool) -> bool {
+    if !like {
+        return v == name;
+    }
+    let (start, open) = name.strip_suffix('%').map_or((name, false), |s| (s, true));
+    let head = if open { v.get(..start.len()) } else { Some(v).filter(|v| v.len() == start.len()) };
+    head.is_some_and(|h| h.eq_ignore_ascii_case(start))
 }
 
 #[derive(Clone, Copy)]
@@ -2914,6 +2928,18 @@ mod brief {
             }
         }
         assert!(starts(&Geom::Point([0.0, 0.0]), 5).is_none());
+    }    /// (The name index's "Tim Horton's" is one of "Tim Hortons": not SQLite's, #1520.)
+    #[test]
+    fn a_name_is_as_sqlite_compares_it() {
+        assert!(is_named("Tim Hortons", "Tim Hortons", false));
+        assert!(!is_named("Tim Horton's", "Tim Hortons", false));
+        assert!(!is_named("tim hortons", "Tim Hortons", false));
+        assert!(is_named("Tim Hortons", "tim horton%", true));
+        assert!(!is_named("Tim Horton's", "tim hortons%", true));
+        assert!(is_named("TIM HORTONS", "tim hortons", true));
+        assert!(!is_named("Tim Hortons Café", "tim hortons", true));
+        assert!(!is_named("Tim", "tim horton%", true));
+        assert!(!is_named("Éclair", "é%", true));
     }
 }
 
