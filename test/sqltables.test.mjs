@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { openSql } from "../tools/sql/index.mjs";
 import { TABLES as HELP, META } from "../js/sqlpage/help.js";
 import { labelPoint, geometryArea, lineLength } from "../js/shared/measure.js";
+import { boxOf } from "../js/goblin/tilesbin.js";
 import { served } from "./goblin.helper.mjs";
 
 const square = (x, y, d) => ({ type: "Polygon", coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
@@ -538,6 +539,31 @@ test("a match beside a name: by the name, not every row with the words", async (
     // (No more read than for the name alone.)
     const [name, both] = [await ask("name = 'CN Tower'"), await ask("name = 'CN Tower' and address match 'kitchener'")];
     assert.ok(both.bytes <= name.bytes, `${both.bytes} bytes, the name's alone ${name.bytes}`);
+  } finally { b.close(); }
+});
+
+// A match and a tag the by-kind copy has no kinds of, in most of the map's blocks: by the words, not
+// each block with the tag; and an or's other tags from the blocks already read.
+test("a match and a common tag: by the words, where that's less (#1566)", async () => {
+  // (Notes that don't pack down: blocks of a size that's worth choosing by.)
+  let seed = 7;
+  const note = () => Array.from({ length: 12 }, () => (seed = (seed * 48271) % 2147483647).toString(36)).join("");
+  const tiles = Array.from({ length: 45 }, (_, t) => {
+    const bbox = boxOf(8, 60 + t, 93), at = (i) => [bbox[0] + 0.1 + i / 2000, bbox[1] + 0.3];
+    return { tip: t + 1, zoom: 8, bbox, records: Array.from({ length: 1500 }, (_, i) => node(t * 10000 + i + 1, { note: note(), name: i ? `Thing ${i % 90}` : "John Macdonald", ...(i % 10 === 5 && { artwork_type: "statue" }), ...(!i && t < 2 && { artwork_type: "statue" }), ...(!i && t === 2 && { memorial: "statue" }) }, ...at(i))) };
+  });
+  const b = await served(tiles, { tagix: true, names: { bbox: [-100, 40, -20, 46], crossings: [] } });
+  const ask = async (where) => {
+    const e = await openSql({ goblin: b.url, names: `${b.url}/names`, cache: 0, budget: 100 });
+    try { return await e.query(`select osm from pois where name match 'john macdonald'${where} order by osm`); } finally { await e.close(); }
+  };
+  try {
+    const [name, tag, or] = [await ask(" and length(tags) > 0"), await ask(" and tags ->> 'artwork_type' = 'statue'"), await ask(" and (tags ->> 'artwork_type' = 'statue' or tags ->> 'memorial' = 'statue')")];
+    assert.equal(name.rows.length, 45);
+    assert.deepEqual(tag.rows, [["n1"], ["n10001"]]);
+    assert.deepEqual(or.rows, [["n1"], ["n10001"], ["n20001"]]);
+    // (To ask the tag's index what it'd take is a little more.)
+    for (const r of [tag, or]) assert.ok(r.bytes < name.bytes * 1.25, `${r.bytes} bytes, the name's alone ${name.bytes}`);
   } finally { b.close(); }
 });
 
