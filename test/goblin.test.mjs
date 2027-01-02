@@ -28,6 +28,17 @@ test("goblin: tags and kept geometry; the basemap's IDs none (#905)", async () =
   assert.equal(away.features.length, 0);
 });
 
+test("goblin themes: only noise is a point or land, not an address (#1531; themes.rs the same)", async () => {
+  const { themeOf } = await import("../js/goblin/themes.js");
+  const of = (t, tags) => themeOf({ t, tags });
+  assert.equal(of("n", { source: "IBGE" }), 3);
+  assert.equal(of("n", { created_by: "JOSM", "@town": "Lyon" }), 3);
+  assert.equal(of("w", { source: "Kartverket N50", "source:date": "1989" }), 4);
+  assert.equal(of("r", { source: "x" }), 4);
+  assert.equal(of("n", { "addr:street": "Main", source: "x" }), 2);
+  assert.equal(of("n", { amenity: "cafe", source: "x" }), 0);
+});
+
 test("goblin themes: a head's probes never rule out a theme that holds a match", async () => {
   const { headOf, themesFor, themeOf } = await import("../js/goblin/themes.js");
   const recs = [

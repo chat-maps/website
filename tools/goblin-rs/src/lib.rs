@@ -97,8 +97,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 use tile::{decode_tile, Str};
 
-/// Tags that say nothing about a feature: one with no others is left out, and one with others keeps
-/// them all (but geodesk:*, GeoDesk's own, on untagged nodes).
+/// Tags that say nothing about a feature: a feature with them keeps them all (but geodesk:*,
+/// GeoDesk's own, on untagged nodes), and one with no others is kept too, for what imports left
+/// behind, #1531 (themes.rs theme_of_tags puts it with the points or the land, not the addresses).
 /// As the regex ^(source|source:.*|.*:source|created_by|tiger:.*|attribution|import_uuid|nhd:.*|
 /// gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*|geodesk:.*)$,
 /// without one (it was ~2% of a build): its `.` is any character but a newline. (check_date*,
@@ -122,7 +123,8 @@ fn noise() -> &'static regex::Regex {
     R.get_or_init(|| regex::Regex::new(r"^(source|source:.*|.*:source|created_by|tiger:.*|attribution|import_uuid|nhd:.*|gnis:.*|canvec:.*|geobase:.*|lacounty:.*|yh:.*|osak:.*|ref:bag.*|massgis:.*|geodesk:.*)$").unwrap())
 }
 
-/// A feature's tags, all but GeoDesk's own, or None when they're all noise.
+/// A feature's tags, all but GeoDesk's own, or None when it has no others. (Before #1531, None
+/// when they were all noise.)
 fn clean(tags: &tile::Tags) -> Option<build::Tags> {
     if !tags.iter().any(|(k, _)| is_tag(k)) {
         return None;
@@ -130,9 +132,9 @@ fn clean(tags: &tile::Tags) -> Option<build::Tags> {
     Some(tags.iter().filter(|(k, _)| !k.is_empty() && junctions::is_tag(k)).cloned().collect())
 }
 
-/// A key that says something of its feature?
+/// A key that makes a feature of what has it: any but GeoDesk's own, noise too (#1531).
 fn is_tag(k: &str) -> bool {
-    !k.is_empty() && !is_noise(k)
+    junctions::is_tag(k)
 }
 
 fn env_num(k: &str, default: f64) -> f64 {
@@ -922,13 +924,17 @@ mod tests {
         assert_eq!(clean(&pier).unwrap(), v(&[("man_made", "pier")]));
     }
 
-    // A feature with something to say keeps every tag; one with only noise is left out.
+    // A feature keeps every tag; one with only noise is kept too (#1531), one with only GeoDesk's not.
     #[test]
     fn noise_kept_beside_other_tags() {
         let v = |kv: &[(&str, &str)]| -> Vec<(Str, Str)> { kv.iter().map(|(k, v)| (Str::from(*k), Str::from(*v))).collect() };
         let road = v(&[("highway", "residential"), ("source", "survey"), ("tiger:reviewed", "no"), ("maxspeed:source", "sign"), ("created_by", "JOSM")]);
         assert_eq!(clean(&std::sync::Arc::new(road.clone())).unwrap(), road);
-        assert!(clean(&std::sync::Arc::new(road[1..].to_vec())).is_none());
+        assert_eq!(clean(&std::sync::Arc::new(road[1..].to_vec())).unwrap(), road[1..].to_vec());
+        let left = v(&[("source", "Bing;USGS-LULC"), ("geodesk:duplicate", "yes")]);
+        assert_eq!(clean(&std::sync::Arc::new(left)).unwrap(), v(&[("source", "Bing;USGS-LULC")]));
+        assert!(clean(&std::sync::Arc::new(v(&[("geodesk:orphan", "yes")]))).is_none());
+        assert!(is_tag("source") && !is_tag("geodesk:duplicate") && !is_tag(""));
     }
 
     #[test]
