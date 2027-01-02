@@ -63,7 +63,7 @@ after(() => dir && rmSync(dir, { recursive: true, force: true }));
 test("a cut's edited and version are the build's, by its tiles, its copy and its ids; read from its tiles' alone", async () => {
   const c = await cutter(out), cut = join(dir, "cut");
   try {
-    await c.cut(REGION, cut, "--no-names");
+    await c.cut(REGION, cut, "--no-names", "--kind-index");
     assert.ok(!c.asked.some(([f]) => /kmeta/.test(f)), "the copy's not asked for");
     const rows = await rightCut(cut);
     assert.ok(rows.length < 16 * 1600 * 0.75, "trimmed");
@@ -72,11 +72,11 @@ test("a cut's edited and version are the build's, by its tiles, its copy and its
     for (const f of ["meta.bin", "meta.tiles.bin", "kmeta.bin", "kmeta.list.bin", "kmeta.top.bin"]) assert.ok(had[f] && existsSync(join(cut, f)), f);
     // Again, over it: the same.
     const was = readFileSync(join(cut, "meta.bin"));
-    await c.cut(REGION, cut, "--no-names");
+    await c.cut(REGION, cut, "--no-names", "--kind-index");
     assert.deepEqual(readFileSync(join(cut, "meta.bin")), was);
     // And less of it: what was trimmed, trimmed again.
     const less = [-80.7, 43.2, -80.4, 43.4];
-    await c.cut(less, cut, "--no-names");
+    await c.cut(less, cut, "--no-names", "--kind-index");
     const fewer = await rightCut(cut).catch((e) => { if (!/^\d+ rows$/.test(e.message)) throw e; return ask(cut, "select osm, edited, version from pois"); });
     right(fewer, 1000);
     assert.ok(fewer.length < rows.length);
@@ -88,14 +88,14 @@ test("a cut stopped part way and run again has them too", async () => {
   const c = await cutter(out, { answer: (path, range, res) => !!range && path.startsWith("/goblin/planet-1/") && ++n > most && !!res.writeHead(404).end() });
   try {
     const once = join(dir, "once");
-    await c.cut(REGION, once, "--no-names");
+    await c.cut(REGION, once, "--no-names", "--kind-index");
     const all = n;
     for (const share of [0.3, 0.7, 0.95]) {
       const at = join(dir, `part${share}`);
       [n, most] = [0, Math.floor(all * share)];
-      await assert.rejects(c.cut(REGION, at, "--no-names"));
+      await assert.rejects(c.cut(REGION, at, "--no-names", "--kind-index"));
       [n, most] = [0, Infinity];
-      await c.cut(REGION, at, "--no-names");
+      await c.cut(REGION, at, "--no-names", "--kind-index");
       for (const f of Object.keys(json(once, "region.json").files)) assert.deepEqual(readFileSync(join(at, f)), readFileSync(join(once, f)), `${share}: ${f}`);
     }
     await rightCut(join(dir, "part0.7"));
@@ -105,7 +105,7 @@ test("a cut stopped part way and run again has them too", async () => {
 test("null in a cut from before, whose index.json has the build's; and of a build without them", async () => {
   const c = await cutter(out), old = join(dir, "old");
   try {
-    await c.cut(REGION, old, "--no-names");
+    await c.cut(REGION, old, "--no-names", "--kind-index");
     const index = json(old, "index.json"), of = json(out, "index.json");
     delete index.region.edits;
     writeFileSync(join(old, "index.json"), JSON.stringify({ ...index, meta: of.meta }));
@@ -118,7 +118,7 @@ test("null in a cut from before, whose index.json has the build's; and of a buil
     const { meta, ...bare } = of;
     delete bare.kinds.meta;
     writeFileSync(join(out, "index.json"), JSON.stringify(bare));
-    await c.cut(REGION, join(dir, "bare"), "--no-names");
+    await c.cut(REGION, join(dir, "bare"), "--no-names", "--kind-index");
     await none(join(dir, "bare"));
     assert.ok(!json(dir, "bare", "index.json").region.edits);
     writeFileSync(join(out, "index.json"), JSON.stringify(of));

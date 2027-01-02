@@ -41,7 +41,7 @@ before(async () => {
   dir = mkdtempSync(join(tmpdir(), "latest-"));
   const out = await built(dir, tiles, { kinds: { BLOCK_KB: "16" }, edits: { at: new Date(AT).toISOString(), of: known.map((r) => [r.osm, r.version, r.time]) } });
   served = await cutter(out);
-  await served.cut([-81, 42.5, -79, 44], join(dir, "cut"), "--no-names");
+  await served.cut([-81, 42.5, -79, 44], join(dir, "cut"), "--no-names", "--kind-index");
 });
 const live = () => openSql({ goblin: `${served.site}/goblin/planet-1`, names: `${served.site}/goblin/planet-names-1`, cache: 0 });
 // (Each test's own: nothing held from the one before.)

@@ -39,7 +39,7 @@ test("region: a cut's by-kind copy, the region's blocks only, read as the build'
     assert.ok(JSON.parse(readFileSync(join(out, "index.json"))).kinds.cut.parts.length > 1, "the list in parts");
     const region = [-80.5, 43.0, -79.0, 44.0], cut = join(dir, "cut");
     c = await cutter(out);
-    const blocks = ({ notes }) => +/\((\d+) blocks of its copy/.exec(notes)[1], kept = blocks(await c.cut(region, cut, "--no-names"));
+    const blocks = ({ notes }) => +/\((\d+) blocks of its copy/.exec(notes)[1], kept = blocks(await c.cut(region, cut, "--no-names", "--kind-index"));
     assert.ok(kept > 0, "a copy");
     const index = JSON.parse(readFileSync(join(cut, "index.json")));
     const { tags, ...kinds } = index.kinds;
@@ -106,8 +106,34 @@ test("region: a cut's by-kind copy, the region's blocks only, read as the build'
     assert.ok(kept < 900 && fullBlocks > 0);
     // A rerun reads its blocks from the disk.
     c.asked.length = 0;
-    assert.equal(blocks(await c.cut(region, cut, "--no-names")), kept);
+    assert.equal(blocks(await c.cut(region, cut, "--no-names", "--kind-index")), kept);
     assert.equal(c.asked.filter(([f]) => /kinds\.\d+\.pack/.test(f)).length, 0, "no block read again");
+  } finally {
+    c?.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("region: a cut has no by-kind copy unless asked (--kind-index), and answers the same", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "region-nocopy-"));
+  let c;
+  try {
+    const out = await built(dir, [{ tip: 1, zoom: 5, bbox: boxOf(5, 8, 11), records }], { kinds: { BLOCK_KB: "1", DIR_KB: "0.3", ROOT: "2", TOP: "2", CUT_KB: "0.5", PART_MAX: "8000" } });
+    const region = [-80.5, 43.0, -79.0, 44.0], bare = join(dir, "bare"), kinds = join(dir, "kinds");
+    c = await cutter(out);
+    await c.cut(region, bare, "--no-names");
+    assert.equal(c.asked.filter(([f]) => /\/kinds\.|\/tags\.\d+\.bin/.test(f)).length, 0, "nothing of the copy read");
+    assert.equal(JSON.parse(readFileSync(join(bare, "index.json"))).kinds, undefined);
+    assert.ok(!existsSync(join(bare, "kinds.root.bin")));
+    await c.cut(region, kinds, "--no-names", "--kind-index");
+    const a = await openSql({ cut: bare }), b = await openSql({ cut: kinds });
+    try {
+      for (const q of ["select osm from pois where tags ->> 'amenity' = 'cafe' order by osm", "select osm from pois where tags ->> 'leisure' = 'park' order by osm", "select tags ->> 'amenity', count(*) from pois group by 1 order by 1"]) {
+        const x = (await a.query(q)).rows;
+        assert.ok(x.length > 0, q);
+        assert.deepEqual(x, (await b.query(q)).rows, q);
+      }
+    } finally { await a.close(); await b.close(); }
   } finally {
     c?.close();
     rmSync(dir, { recursive: true, force: true });
@@ -134,7 +160,7 @@ test("region: a cut's copy keeps the huge shapes its blocks list, or their outli
     const L = [[[-80.68, 43.2], [-80.51, 43.2], [-80.51, 43.33], [-80.34, 43.33], [-80.34, 43.44], [-80.68, 43.44], [-80.68, 43.2]]];
     const cutDir = join(dir, "cut");
     c = await cutter(out, { outline: { osm: "r1", name: "Ell", geometry: { type: "Polygon", coordinates: L } } });
-    assert.match((await c.cut("r1", cutDir, "--no-names")).said, /: 3 tiles, /, "not B's");
+    assert.match((await c.cut("r1", cutDir, "--no-names", "--kind-index")).said, /: 3 tiles, /, "not B's");
     const index = JSON.parse(readFileSync(join(cutDir, "index.json")));
     const park = { boxes: index.region.boxes, bbox: index.region.bbox, filter: layerFilter({ tags: { leisure: "park" } }) };
     // (folderFetch: a range the cut hasn't is an error.)
@@ -172,7 +198,7 @@ test("region: a cut has no neighbours, however it's read", async () => {
     // (A triangle: half its box is outside it. Its sides are at no record's own.)
     const ring = [[-80.53, 43.02], [-79.05, 43.02], [-79.05, 44.01], [-80.53, 43.02]], cut = join(dir, "cut");
     c = await cutter(out, { outline: { osm: "r1", name: "Tri", geometry: { type: "Polygon", coordinates: [ring] } } });
-    await c.cut("r1", cut);
+    await c.cut("r1", cut, "--kind-index");
     // In it: the records whose box meets it, its south-east corner under the long side.
     const box = (r) => r.b ?? (r.g ? [0, 1].map((k) => Math.min(...r.g.coordinates.flat(r.g.type === "Polygon" ? 1 : 0).map((p) => p[k]))).concat([0, 1].map((k) => Math.max(...r.g.coordinates.flat(r.g.type === "Polygon" ? 1 : 0).map((p) => p[k])))) : [...r.p, ...r.p]);
     const meets = (r) => { const [w, s, e, n] = box(r); return e >= -80.53 && w <= -79.05 && n >= 43.02 && s <= 44.01 && Math.max(s, 43.02) <= 43.02 + ((Math.min(e, -79.05) + 80.53) * 0.99) / 1.48; };
@@ -181,7 +207,7 @@ test("region: a cut has no neighbours, however it's read", async () => {
     sql = await openSql({ cut });
     assert.deepEqual((await sql.query("select region, region_osm from meta")).rows, [["Tri", "r1"]]);
     // (All of it: a cut with nothing outside it.)
-    await c.cut([-90, 41, -70, 48], join(dir, "all"));
+    await c.cut([-90, 41, -70, 48], join(dir, "all"), "--kind-index");
     whole = await openSql({ cut: join(dir, "all") });
     assert.equal((await whole.query("select count(*) from pois where lon between -180 and 180")).rows[0][0], linked.length);
     const count = async (where) => (await sql.query(`select count(*) from pois where ${where}`)).rows[0][0], any = "lon between -180 and 180";

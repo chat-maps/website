@@ -96,7 +96,7 @@ jobs:
         if: ${{ !steps.cut.outputs.cache-hit }}
       - name: The cut
         if: ${{ !steps.cut.outputs.cache-hit }}
-        run: $FURFLE cut -80.62,43.35,-80.37,43.53 out/cut
+        run: $FURFLE cut -80.62,43.35,-80.37,43.53 out/cut --kind-index
       - name: The engine before this, and this one as WASM
         run: |
           git worktree add out/before HEAD^1
