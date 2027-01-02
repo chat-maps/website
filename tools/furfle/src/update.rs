@@ -34,7 +34,7 @@ fn hash_of(b: &[u8]) -> String {
 }
 
 pub fn command(mut args: impl Iterator<Item = String>) -> Res<()> {
-    match args.next().as_deref() {
+    match args.find(|a| a != "--").as_deref() {
         None => {}
         Some("--help" | "-h") => {
             println!("{USAGE}");

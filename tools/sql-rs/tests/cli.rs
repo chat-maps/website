@@ -102,6 +102,17 @@ fn parameters_each_with_a_value() {
     assert_eq!(err(&["--param", "a", "select 1"]), "--param: name=value, not a\n");
 }
 #[test]
+fn a_query_that_begins_with_a_hyphen() {
+    for args in [&["-- one\nselect 1 a"][..], &["--a=b\nselect 1 a"], &["--", "select 1 a"], &["--format", "csv", "--", "-- one\nselect 1 a"]] {
+        assert_eq!(out(args), "a\r\n1\r\n", "{args:?}");
+    }
+    // (- is stdin, after it too; and an option there isn't one.)
+    assert_eq!(run(&["--", "-"], "-- one\nselect 1 a").1, "a\r\n1\r\n");
+    err(&["--", "--format"]);
+    assert!(err(&["--nope", "select 1"]).starts_with("--nope?"));
+}
+
+#[test]
 fn errors_on_stderr_and_exit_1() {
     assert_eq!(err(&["select nope"]), "no such column: nope\n");
     assert!(err(&["select 1; select 2"]).starts_with("one query at a time"));

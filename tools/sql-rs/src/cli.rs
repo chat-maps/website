@@ -79,8 +79,15 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
     let (mut budget, mut keep) = (5.0, 1024.0);
     let (mut cut, mut latest, mut format, mut params, mut sql) = (None, false, None, Vec::new(), None);
     let mut args = args;
+    // (After --, no more options.)
+    let mut ended = false;
     while let Some(a) = args.next() {
+        if a == "--" && !ended {
+            ended = true;
+            continue;
+        }
         let (flag, had) = match a.split_once('=') {
+            _ if ended => (String::new(), None),
             Some((f, v)) if f.starts_with("--") => (f.to_string(), Some(v.to_string())),
             _ => (a.clone(), None),
         };
@@ -98,7 +105,8 @@ pub fn run(name: &str, args: impl Iterator<Item = String>) -> Res<()> {
             "--param" => {
                 params.push(param(&value()?).map_err(|e| format!("--param: {e}"))?);
             }
-            f if f.starts_with("--") => return Err(format!("{f}?\n{}", usage())),
+            // (One of several lines is a query, its first a comment.)
+            f if f.starts_with("--") && !a.contains('\n') => return Err(format!("{f}?\n{}", usage())),
             _ => match &mut sql {
                 None => sql = Some(a),
                 // (.schema pois, with no quotes.)
