@@ -4,6 +4,7 @@
 //
 //   blog/posts/<slug>.md  →  blog/<slug>.html   (served at /blog/<slug>)
 //   all posts             →  blog.html          (served at /blog), blog/feed.xml
+//   the site's pages too  →  sitemap.xml        (robots.txt points to it)
 //
 // A post starts like this ("description" and "draft" are optional; a draft is
 // left out of the site):
@@ -169,6 +170,9 @@ ${body}
 </html>
 `;
 
+// The site's own pages, for sitemap.xml: it has these, then the posts.
+export const PAGES = ["/", "/map", "/sql", "/sql/help", "/help", "/about", "/blog"];
+
 // Every file the blog makes, as { path: contents }, from the posts given.
 export function build(posts, intro = "") {
   const shown = posts.filter((p) => !p.draft).sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
@@ -224,6 +228,12 @@ ${shown.map((p) => `  <entry>
 ${p.description ? `    <summary>${esc(p.description)}</summary>\n` : ""}    <content type="html">${esc(p.html)}</content>
   </entry>`).join("\n")}
 </feed>
+`;
+  files["sitemap.xml"] = `<?xml version="1.0" encoding="utf-8"?>
+<!-- ${GENERATED}. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${[...PAGES, ...shown.map((p) => `/blog/${p.slug}`)].map((p) => `  <url><loc>${SITE}${p}</loc></url>`).join("\n")}
+</urlset>
 `;
   return files;
 }
