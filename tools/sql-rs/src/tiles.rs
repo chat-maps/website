@@ -76,6 +76,9 @@ impl Tag {
 struct Index {
     format: String,
     themes: Vec<String>,
+    /// Its packs' dictionaries, by what they're of: each theme's, "heads", "kinds" (goblin-rs dicts.rs).
+    #[serde(default)]
+    dictionaries: HashMap<String, u32>,
     #[serde(default, rename = "kindKeys")]
     kind_keys: HashMap<String, kinds::Keys>,
     #[serde(default)]
@@ -252,20 +255,33 @@ impl TileAt {
 impl TileAt {
     /// Where the parts in `need` are, of those that may have something in the box, with its point in `points`.
     fn wanted(&self, need: u64, area: &Area, points: &[f64; 4]) -> Vec<(u64, u64)> {
-        let (mut at, mut out) = (self.offset + self.head + self.way_names, Vec::new());
+        self.wanted_of(need, area, points).0
+    }
+    /// And the themes they're of, as bits (a piece's, poi's).
+    fn wanted_of(&self, need: u64, area: &Area, points: &[f64; 4]) -> (Vec<(u64, u64)>, u64) {
+        let (mut at, mut out, mut themes) = (self.offset + self.head + self.way_names, Vec::new(), 0);
         for (th, parts) in self.parts.iter().enumerate() {
             for p in parts {
                 let bit = if th == 0 && self.pieces { THEMES + p.area } else { th };
                 if p.n > 0 && need >> bit & 1 != 0 && p.records.is_none_or(|b| area.meets(&b)) && (area.ring || p.points.is_none_or(|b| area.meets_in(points, &b))) {
                     out.push((at, p.n));
+                    themes |= 1 << th;
                 }
                 at += p.n;
             }
         }
-        out
+        (out, themes)
     }
 }
 
+/// The dictionaries a read of a pack's pieces needs, by its stem: the by-kind copy's (the tiles'
+/// are said as they're read, Data::dicts_next).
+fn stem_dicts(stem: &str) -> &'static [&'static str] {
+    match stem {
+        "kinds" => &["kinds"],
+        _ => &[],
+    }
+}
 /// A tile's part, read: which tile's, its huge shapes, its bytes, its metadata's block, where it starts.
 type PartRead = (usize, Arc<Bigs>, Vec<u8>, u64, u64);
 /// One still packed: which tile's, its metadata's block, where it starts, and its bytes.
@@ -513,6 +529,10 @@ pub struct Data {
     /// Whether its blocks say where their huge shapes are (goblin-15).
     placed: bool,
     dicts: Dicts,
+    /// The dictionaries by what they're of, and those the next read of the packs may need: read
+    /// with it, not after it (#1514).
+    dict_ids: HashMap<String, u32>,
+    dicts_next: Mutex<Vec<u32>>,
     zoom: u32,
     file: String,
     /// The tile list's pieces: a cell (none: the shallow tiles), where it starts, its length.
@@ -667,7 +687,7 @@ impl Data {
         let edits = if i.region.as_ref().is_some_and(|r| !r.edits) { lastedit::Edits::new(None, None) } else { lastedit::Edits::new(i.meta, kmeta) };
         let n = |v: Option<u64>| v.map_or_else(|| "?".to_string(), |n| n.to_string());
         let packs = format!("{}/{}", n(i.tiles.count), n(i.tiles.pieces.bytes));
-        Ok(Data { hide: Hide::default(), old: Vec::new(), packs, host, reach: i.reach.filter(|_| i.region.as_ref().is_none_or(|r| r.reach)), reach_had: Default::default(), placed: i.format != "goblin-14", format: i.format, dicts: Dicts::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), said: Default::default(), ahead: Default::default(), runs: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), lately: Default::default(), tags: tag_parts, tags_root: Once::default(), tagix: i.tagix, tagix_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), places: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], members: i.members, placed_at: Default::default(), all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
+        Ok(Data { hide: Hide::default(), old: Vec::new(), packs, host, reach: i.reach.filter(|_| i.region.as_ref().is_none_or(|r| r.reach)), reach_had: Default::default(), placed: i.format != "goblin-14", format: i.format, dicts: Dicts::default(), dict_ids: i.dictionaries, dicts_next: Default::default(), zoom, file: i.tiles.pieces.file, pieces, starts, kinds, columns: i.columns.and_then(|c| c.columns()), in_hand: Default::default(), said: Default::default(), ahead: Default::default(), runs: Default::default(), needs: Default::default(), huge: Default::default(), seen: Default::default(), taken: AtomicU64::new(0), lately: Default::default(), tags: tag_parts, tags_root: Once::default(), tagix: i.tagix, tagix_root: Once::default(), region: i.region, themes: i.themes, kind_keys: i.kind_keys, root: Once::default(), lists: Default::default(), places: Default::default(), asked: Default::default(), ids: [i.nodes, i.ways, i.relations], members: i.members, placed_at: Default::default(), all: Once::default(), looked: AtomicU64::new(0), whole: Once::default(), outlines: i.outlines, coarse: i.coarse.map(|c| c.metres), source: i.source, built: i.built.unwrap_or_default(), edits })
     }
     /// What its index says of the data: its source, its build, and a region's cut's own, with its box.
     pub fn about(&self) -> (&meta::Source, &meta::Built, Option<&meta::Cut>, Option<[f64; 4]>) {
@@ -727,7 +747,15 @@ impl Data {
         }
         let mine = want.len();
         want.extend(extra);
+        // (And the dictionaries it may need, said before it.)
+        let next = std::mem::take(&mut *self.dicts_next.lock().unwrap());
+        let dicts = self.dicts.missing(&[next, stem_dicts(stem).iter().filter_map(|n| self.dict_ids.get(*n).copied()).collect()].concat());
+        let extra_at = want.len();
+        want.extend(dicts.iter().map(|d| d.1.clone()));
         let mut got = self.host.read_all(&want)?;
+        for ((id, _), b) in dicts.iter().zip(got.split_off(extra_at)) {
+            self.dicts.put(*id, &b);
+        }
         let other = got.split_off(mine);
         self.dicts.ready(&*self.host, of.iter().map(|r| &got[r.start][..]))?;
         Ok((of.into_iter().map(|r| if r.len() == 1 { std::mem::take(&mut got[r.start]) } else { got[r].concat() }).collect(), other))
@@ -1993,9 +2021,27 @@ impl Data {
     }
     /// Of each list of tags, where each tile's parts that may have what's wanted are.
     fn parts_wanted(&self, tiles: &[TileAt], each: &[&[Tag]], area: &Area) -> Res<Vec<Vec<Vec<(u64, u64)>>>> {
+        Ok(self.parts_wanted_of(tiles, each, area)?.0)
+    }
+    /// And those to be read now: their themes' dictionaries read with them (#1514).
+    fn parts_to_read(&self, tiles: &[TileAt], each: &[&[Tag]], area: &Area) -> Res<Vec<Vec<Vec<(u64, u64)>>>> {
+        let (parts, themes) = self.parts_wanted_of(tiles, each, area)?;
+        for (th, name) in self.themes.iter().enumerate() {
+            if themes >> th & 1 != 0 {
+                self.dicts_next(name);
+            }
+        }
+        Ok(parts)
+    }
+    /// Which parts, and the themes they're of, as bits.
+    #[allow(clippy::type_complexity)]
+    fn parts_wanted_of(&self, tiles: &[TileAt], each: &[&[Tag]], area: &Area) -> Res<(Vec<Vec<Vec<(u64, u64)>>>, u64)> {
         let needs = self.needs(tiles, each)?;
         // (Those the columns can't say: by the tiles' heads.)
-        let heads = if needs.iter().all(Option::is_some) { Vec::new() } else { self.unpacked(&tiles.iter().map(|t| (t.offset, t.head)).collect::<Vec<_>>())? };
+        let heads = if needs.iter().all(Option::is_some) { Vec::new() } else {
+            self.dicts_next("heads");
+            self.unpacked(&tiles.iter().map(|t| (t.offset, t.head)).collect::<Vec<_>>())?
+        };
         let points = self.points_of(&area.bbox);
         needs.into_iter().zip(each).map(|(needs, tags)| {
             let needs = match needs {
@@ -2009,8 +2055,20 @@ impl Data {
                     heads.par_iter().map(|raw| Ok(parse::<Head>("a tile's head", raw)?.probes.iter().filter(|p| may(p)).fold(0, |m, p| m | p.3))).collect::<Res<_>>()?
                 }
             };
-            Ok(tiles.iter().zip(needs).map(|(t, need)| if need == 0 { Vec::new() } else { t.wanted(need, area, &points) }).collect())
-        }).collect()
+            let (mut all, mut out) = (0u64, Vec::new());
+            for (t, need) in tiles.iter().zip(needs) {
+                let (w, themes) = if need == 0 { (Vec::new(), 0) } else { t.wanted_of(need, area, &points) };
+                all |= themes;
+                out.push(w);
+            }
+            Ok((out, all))
+        }).collect::<Res<Vec<_>>>().map(|l| { let all = l.iter().fold(0, |a, x| a | x.1); (l.into_iter().map(|x| x.0).collect(), all) })
+    }
+    /// A dictionary (by what it's of) that the next read of the packs may need.
+    fn dicts_next(&self, of: &str) {
+        if let Some(&id) = self.dict_ids.get(of) {
+            self.dicts_next.lock().unwrap().push(id);
+        }
     }
     /// A block's huge shapes, as it says itself (tiledec.rs HUGE).
     fn bigs_in(&self, raw: &[u8]) -> Res<Bigs> {
@@ -2053,7 +2111,7 @@ impl Data {
     /// Of each list of tags, each tile's rows.
     fn in_tiles(&self, tiles: &[TileAt], each: &[&[Tag]], area: &Area, points: &[f64; 4]) -> Res<Vec<Vec<Vec<Row>>>> {
         let mut out = vec![vec![Vec::new(); tiles.len()]; each.len()];
-        let mut parts: Vec<_> = self.parts_wanted(tiles, each, area)?.into_iter().enumerate().collect();
+        let mut parts: Vec<_> = self.parts_to_read(tiles, each, area)?.into_iter().enumerate().collect();
         // (Of tiles but the squares' own: what reaches them, no more.)
         let all: Vec<Vec<(u64, u64)>> = (0..tiles.len()).map(|i| parts.iter().flat_map(|p| &p.1[i]).copied().collect::<BTreeSet<_>>().into_iter().collect()).collect();
         let reached = self.reached(area, tiles, &all)?;
@@ -2080,7 +2138,7 @@ impl Data {
     /// Of these tiles, the parts that may have what's wanted: which tile's, its huge shapes, its
     /// bytes, its metadata's block (lastedit.rs), and where it starts.
     pub fn parts_of(&self, tiles: &[TileAt], tags: &[Tag], area: &Area) -> Res<Vec<PartRead>> {
-        self.parts_read(tiles, &self.parts_wanted(tiles, &[tags], area)?.remove(0))
+        self.parts_read(tiles, &self.parts_to_read(tiles, &[tags], area)?.remove(0))
     }
     fn parts_read(&self, tiles: &[TileAt], parts: &[Vec<(u64, u64)>]) -> Res<Vec<PartRead>> {
         let each: Vec<(usize, (u64, u64))> = parts.iter().enumerate().flat_map(|(i, w)| w.iter().map(move |&p| (i, p))).collect();
@@ -2096,7 +2154,7 @@ impl Data {
     }
     /// The same parts, read together, but still packed.
     pub fn parts_packed(&self, tiles: &[TileAt], tags: &[Tag], area: &Area) -> Res<VecDeque<Packed>> {
-        let parts = self.parts_wanted(tiles, &[tags], area)?.remove(0);
+        let parts = self.parts_to_read(tiles, &[tags], area)?.remove(0);
         let list: Vec<(u64, u64)> = parts.iter().flatten().copied().collect();
         self.saw(TILES, &list);
         let of = parts.iter().enumerate().flat_map(|(i, w)| w.iter().map(move |p| (i, p.0)));
