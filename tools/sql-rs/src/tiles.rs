@@ -1234,7 +1234,7 @@ impl Data {
         // (Everywhere: what's rare is found by the index sooner than by going down the copy.)
         let anywhere = self.anywhere(area);
         if anywhere {
-            let found = self.by_index(&left.iter().map(|l| each[l.0]).collect::<Vec<_>>(), area, points, RARE, dates)?;
+            let found = self.by_index(&left.iter().map(|l| each[l.0]).collect::<Vec<_>>(), area, points, RARE.min(most / 2), dates)?;
             left = left.into_iter().zip(found).filter_map(|(l, rows)| { out[l.0] = rows; out[l.0].is_none().then_some(l) }).collect();
         }
         // (No tag, nor dates: neither the copy nor an index has less than the place's own tiles.)
@@ -1262,7 +1262,8 @@ impl Data {
                 Some(by) => if by_copy(&parts, PIECES, &root.picked(by, area), &mut with) {
                     walks.push(Walk { i, tags, by, parts, kinds: Vec::new(), refs: Vec::new(), blocks: Vec::new() });
                 },
-                None if anywhere => out[i] = self.by_index(&[tags], area, points, u64::MAX, dates)?.remove(0),
+                // (Of `most`, half its blocks' bytes: each is a request too, about as much again.)
+                None if anywhere => out[i] = self.by_index(&[tags], area, points, most / 2, dates)?.remove(0),
                 // (A small area's tiles, unless the complete index finds the blocks with the tag
                 // for less: worth its few reads.)
                 None if small => if let (Some(p), true) = (&parts, self.tagix().is_some() && dates.is_none()) {
@@ -1272,7 +1273,7 @@ impl Data {
                         out[i] = self.by_tagix(&[tags], area, points, most / 2)?.remove(0);
                     }
                 },
-                None if self.tagix().is_some() && dates.is_none() => out[i] = self.by_least(tags, area, points)?,
+                None if self.tagix().is_some() && dates.is_none() => out[i] = self.by_least(tags, area, points, most)?,
                 None => {
                     let most = self.cost(TILES, &self.parts_wanted(&self.tiles(area)?, &[tags], area)?.remove(0).concat());
                     // (The index's root alone may be a good part of that.)
@@ -1281,6 +1282,10 @@ impl Data {
                     }
                 }
             }
+        }
+        // (More than `most` by an index, or not known: then so is all of it.)
+        if most < u64::MAX && (0..each.len()).any(|i| out[i].is_none() && !walks.iter().any(|w| w.i == i)) {
+            return Ok(vec![None; each.len()]);
         }
         // (Down the copy a level at a time, all of theirs read together.)
         let found = self.refs(root, &walks.iter().map(|w| (w.by, w.tags)).collect::<Vec<_>>(), area, dates.is_some())?;
@@ -1701,8 +1706,8 @@ impl Data {
     }
     /// A big area's rows, by a tag the copy hasn't as a kind (brand=…): by whichever reads less, the
     /// tiles' blocks with it there, or the copy's anywhere (its index doesn't say where they are).
-    /// None: its tiles are less. (#1451)
-    fn by_least(&self, tags: &[Tag], area: &Area, points: &[f64; 4]) -> Res<Option<Vec<Row>>> {
+    /// None: its tiles are less (#1451), or it's more than `up_to` (#1566).
+    fn by_least(&self, tags: &[Tag], area: &Area, points: &[f64; 4], up_to: u64) -> Res<Option<Vec<Row>>> {
         let tiles = self.tiles(area)?;
         // (What the tiles would take: if only their heads say, they alone are as much as a
         // country's worth of an index, so not read unless it's more than them.)
@@ -1734,7 +1739,7 @@ impl Data {
         if by_heads && least > most {
             most = whole()?;
         }
-        if least > most {
+        if least > most.min(up_to) {
             return Ok(None);
         }
         match copy {

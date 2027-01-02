@@ -473,6 +473,11 @@ impl Words {
         let ranges = tiles.map(|t| self.ranges_of(t)).transpose()?.map(|r| r.into_iter().map(|(a, b)| (a * 2, b * 2)).collect::<Vec<_>>());
         Ok(Some(self.numbers(&q, ranges.as_deref())?.0.into_iter().map(|v| v >> 1).collect()))
     }
+    /// Whether where these features' blocks are is known already: its pages read.
+    pub fn placed(&self, nums: &[u32]) -> bool {
+        let had = self.blocks.lock().unwrap();
+        nums.iter().all(|&d| had.contains_key(&(self.ix.blocks.partition_point(|p| p.0 <= d as u64) - 1)))
+    }
     /// Their blocks.
     pub fn blocks_for(&self, nums: &[u32]) -> Res<Vec<[u64; 3]>> {
         self.blocks_of(nums)

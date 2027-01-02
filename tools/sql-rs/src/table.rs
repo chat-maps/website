@@ -646,7 +646,8 @@ impl Engine {
         // (By the tags, if that's less: first as the words' read is priced without its pages of
         // blocks, which may be much of it; then, if that's less than the tags' and it isn't,
         // as their blocks say. With a limit, below: the words' first blocks may meet it.)
-        let priced = limit.is_none().then(|| words.priced(&nums, crate::tiles::REQUEST)).flatten();
+        // (Nor if its pages are read: an or's next tag, its features' blocks maybe read too, #1566.)
+        let priced = (limit.is_none() && !words.placed(&nums)).then(|| words.priced(&nums, crate::tiles::REQUEST)).flatten();
         if let Some(most) = priced {
             if let Some(rows) = by_tags(most)? {
                 return Ok(rows);
