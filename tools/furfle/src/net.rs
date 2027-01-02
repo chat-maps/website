@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::File;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{atomic::{AtomicUsize, Ordering::Relaxed}, Arc, Mutex};
+use std::sync::{atomic::{AtomicU64, AtomicUsize, Ordering::Relaxed}, Arc, Mutex};
 use std::time::Duration;
 
 const SITE: &str = "https://files.furfle.com/site";
@@ -115,12 +115,19 @@ pub struct Net {
     http: reqwest::blocking::Client,
     pub base: String,
     pub names: String,
+    /// The requests made, and the bytes they answered, tries that failed too.
+    requests: AtomicU64,
+    bytes: AtomicU64,
 }
 impl Net {
     pub fn new(base: String, names: String) -> Res<Net> {
         // (Of each wait for more, as get reads a body piece by piece: a whole one may be slow.)
         let http = reqwest::blocking::Client::builder().user_agent(live::agent()).timeout(Duration::from_secs(30)).connect_timeout(Duration::from_secs(15)).build().map_err(|e| e.to_string())?;
-        Ok(Net { http, base, names })
+        Ok(Net { http, base, names, requests: AtomicU64::new(0), bytes: AtomicU64::new(0) })
+    }
+    /// The requests made so far, and the bytes read.
+    pub fn spent(&self) -> (u64, u64) {
+        (self.requests.load(Relaxed), self.bytes.load(Relaxed))
     }
     fn url(&self, file: &str) -> String {
         if file.starts_with("places/") || file.starts_with("boundaries/") {
@@ -138,9 +145,12 @@ impl Net {
             if let Some((at, n)) = span {
                 r = r.header("range", format!("bytes={at}-{}", at + n - 1));
             }
+            self.requests.fetch_add(1, Relaxed);
             let said = r.send().map_err(|e| e.without_url().to_string()).and_then(|mut r| {
                 let mut b = Vec::with_capacity(r.content_length().unwrap_or(0).min(1 << 26) as usize);
-                r.read_to_end(&mut b).map_err(|e| e.to_string())?;
+                let read = r.read_to_end(&mut b);
+                self.bytes.fetch_add(b.len() as u64, Relaxed);
+                read.map_err(|e| e.to_string())?;
                 Ok((r.status().as_u16(), b))
             });
             let why = match said {

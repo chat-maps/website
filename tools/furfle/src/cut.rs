@@ -311,7 +311,8 @@ fn tag_index(to: &Folder, index: &Value, tiles: &[TileAt], parts: &[u64]) -> Res
 fn cut(o: Options) -> Res<()> {
     let began = Instant::now();
     // (The live build, or FURFLE_BUILD's.)
-    let [goblin, names] = Live::open(0, 0, None)?.builds().clone();
+    let live = Live::open(0, 0, None)?;
+    let [goblin, names] = live.builds().clone();
     let url = |b: String| format!("{}/goblin/{b}", site());
     let net = Net::new(url(goblin), url(names))?;
 
@@ -491,6 +492,7 @@ fn cut(o: Options) -> Res<()> {
         made.insert("columns".into(), head_columns(&to, &tiles)?);
         write(made)?;
     }
+    let features: u64 = ["nodes", "ways", "relations"].iter().filter_map(|k| ids.get(*k)?["count"].as_u64()).sum();
     made.extend(ids);
     write(made)?;
     // (Last: that step writes index.json again, with its own.)
@@ -514,16 +516,16 @@ fn cut(o: Options) -> Res<()> {
     if o.names {
         progress("names", 0, 1);
         let ranks = ranks(&to.net, &region.bbox, &out)?;
-        if std::io::stderr().is_terminal() {
-            eprintln!(); // (The step says a line of its own.)
-        }
         let boxes: Vec<String> = region.boxes.iter().map(|b| b.map(|v| v.to_string()).join(",")).collect();
         step(&["names", &folder, &out.join("names").to_string_lossy()], &[("BBOX", &boxes.join(";")), ("QRANK", &ranks), ("AREAS", ""), ("CROSSINGS", "tiles"), ("NAMES_WITHOUT_NODE", "1")])?;
     }
     if std::io::stderr().is_terminal() {
         eprint!("\r\x1b[K");
     }
-    println!("{folder}: {} tiles, {outlines} outlines, {:.1} MB{}, in {:.0} s", tiles.len(), bytes as f64 / 1e6, if o.names { " and its names" } else { "" }, began.elapsed().as_secs_f64());
+    println!("{folder}: {} features, {} tiles, {outlines} outlines, {:.1} MB{}", goblin_rs::thousands(features as usize), tiles.len(), bytes as f64 / 1e6, if o.names { " and its names" } else { "" });
+    // (With live.js, which said the build.)
+    let (first, (requests, read)) = (furfle_sql::host::Host::spent(&live).unwrap_or_default(), to.net.spent());
+    println!("Downloaded {:.1} MB in {} requests, in {:.0} s", (first.bytes + read) as f64 / 1e6, goblin_rs::thousands((first.requests + requests) as usize), began.elapsed().as_secs_f64());
     if let Some(c) = &copy {
         eprintln!("({} blocks of its copy by kind.)", c.blocks);
     }

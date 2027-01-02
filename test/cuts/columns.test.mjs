@@ -48,7 +48,7 @@ test("region: a cut's head columns, of its tiles by the build's numbers, read as
     const out = await build(dir), cut = join(dir, "cut");
     c = await cutter(out);
     const go = () => c.cut(region, cut, "--no-names");
-    assert.ok(+/: (\d+) tiles/.exec((await go()).said)[1] < 64);
+    assert.ok(+/ (\d+) tiles/.exec((await go()).said)[1] < 64);
     const index = JSON.parse(readFileSync(join(cut, "index.json"))), { files } = JSON.parse(readFileSync(join(cut, "region.json")));
     for (const { file, parts } of Object.values(index.columns.pieces)) {
       for (const f of [file, ...parts.map((_, i) => file.replace("pieces.bin", `${i}.pack`))]) assert.ok(existsSync(join(cut, f)) && files[f], f);
