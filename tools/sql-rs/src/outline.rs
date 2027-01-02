@@ -113,6 +113,47 @@ fn said(mut left: &[u8]) -> (String, String, Vec<String>) {
     (osm, name, within)
 }
 
+/// What the id index says of a feature (data-places' tools/boundaries.mjs boundaryIndex): its
+/// osm, kind, admin level and Wikidata item, of its properties; and its area, in square degrees,
+/// as DuckDB's ST_Area says it, for which of an item's is best. (A region's cut writes its own, #1574.)
+pub fn listed(f: &[u8]) -> Option<(String, String, Option<i64>, String, f64)> {
+    const KIND: u16 = 3;
+    const ADMIN_LEVEL: u16 = 4;
+    const WIKIDATA: u16 = 5;
+    let root = Table(f, 0).at(0)?;
+    let (n, p) = root.vec(1)?;
+    let mut left = f.get(p..p + n)?;
+    let (mut osm, mut kind, mut level, mut item) = (String::new(), String::new(), None, String::new());
+    while let Some((col, rest)) = left.split_first_chunk::<2>() {
+        let col = u16::from_le_bytes(*col);
+        if col > WIKIDATA {
+            break;
+        }
+        let (from, n) = match (col, rest.first_chunk::<4>()) {
+            (ADMIN_LEVEL, _) => (0, 4),
+            (_, Some(n)) => (4, u32::from_le_bytes(*n) as usize),
+            _ => break,
+        };
+        let v = rest.get(from..from + n)?;
+        match col {
+            0 => osm = String::from_utf8_lossy(v).into_owned(),
+            KIND => kind = String::from_utf8_lossy(v).into_owned(),
+            ADMIN_LEVEL => level = Some(i32::from_le_bytes(v.try_into().ok()?) as i64),
+            WIKIDATA => item = String::from_utf8_lossy(v).into_owned(),
+            _ => {}
+        }
+        left = &rest[from + n..];
+    }
+    let ring = |r: &Vec<Pt>| r.windows(2).map(|w| w[0][0] * w[1][1] - w[1][0] * w[0][1]).sum::<f64>().abs() / 2.0;
+    let poly = |rings: &Vec<Vec<Pt>>| rings.first().map_or(0.0, ring) - rings.iter().skip(1).map(ring).sum::<f64>();
+    let area = match root.at(root.field(0)?)?.shape()? {
+        Shape::Polygon(p) => poly(&p),
+        Shape::Polygons(l) => l.iter().map(poly).sum(),
+        _ => 0.0,
+    };
+    Some((osm, kind, level, item, area))
+}
+
 fn absent(e: String, osm: &str) -> String {
     if e.contains(crate::host::NOT_IN_CUT) { format!("no outline for {osm} here") } else { e }
 }
