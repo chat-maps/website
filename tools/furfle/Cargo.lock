@@ -355,6 +355,7 @@ dependencies = [
  "flate2",
  "furfle-sql",
  "goblin-rs",
+ "libc",
  "rayon",
  "reqwest",
  "serde",

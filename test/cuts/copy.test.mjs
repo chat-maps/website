@@ -160,7 +160,7 @@ test("region: a cut's copy keeps the huge shapes its blocks list, or their outli
     const L = [[[-80.68, 43.2], [-80.51, 43.2], [-80.51, 43.33], [-80.34, 43.33], [-80.34, 43.44], [-80.68, 43.44], [-80.68, 43.2]]];
     const cutDir = join(dir, "cut");
     c = await cutter(out, { outline: { osm: "r1", name: "Ell", geometry: { type: "Polygon", coordinates: L } } });
-    assert.match((await c.cut("r1", cutDir, "--no-names", "--kind-index")).said, /: 3 tiles, /, "not B's");
+    assert.match((await c.cut("r1", cutDir, "--no-names", "--kind-index")).said, / features, 3 tiles, /, "not B's");
     const index = JSON.parse(readFileSync(join(cutDir, "index.json")));
     const park = { boxes: index.region.boxes, bbox: index.region.bbox, filter: layerFilter({ tags: { leisure: "park" } }) };
     // (folderFetch: a range the cut hasn't is an error.)

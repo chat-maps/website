@@ -9,6 +9,7 @@ description = "OpenStreetMap on your own disk: cut a region out of furfle.com's 
 furfle-sql = { path = "../sql-rs" }
 goblin-rs = { path = "../goblin-rs" }
 flate2 = "1"
+libc = "0.2"
 serde = { version = "1", features = ["derive"] }
 rayon = "1"
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "http2", "rustls-tls-native-roots"] }

@@ -300,7 +300,7 @@ fn segmenter() -> Option<Segmenter> {
         }
     }
 }
-fn thousands(n: usize) -> String {
+pub fn thousands(n: usize) -> String {
     let d = n.to_string();
     d.as_bytes().rchunks(3).rev().map(|c| std::str::from_utf8(c).unwrap()).collect::<Vec<_>>().join(",")
 }
@@ -3902,11 +3902,12 @@ pub fn run(src: &str, out: &str) {
     std::fs::write(format!("{out}/index.json"), j).unwrap_or_else(|e| fail(&format!("names: {out}/index.json: {e}")));
     // (The word index, #1331.)
     if let Some(spill) = WORDS.get() {
-        eprintln!("{}", spill.finish().unwrap_or_else(|e| fail(&format!("names: {out}/words: {e}"))));
+        println!("{}", spill.finish().unwrap_or_else(|e| fail(&format!("names: {out}/words: {e}"))));
     }
     if let Some((n, why)) = by_spaces_alone() {
-        // (stderr: furfle cut shows only that of its steps.)
-        eprintln!("names: {} CJK names found, and no node to find their words ({why}): the name index will be inaccurate for these entries", thousands(n));
+        // (stderr: furfle cut shows only that of its steps, over its progress's line.)
+        let over = if std::io::IsTerminal::is_terminal(&std::io::stderr()) { "\r\x1b[K" } else { "" };
+        eprintln!("{over}names: {} CJK names found, and no node to find their words ({why}): the name index will be inaccurate for these entries", thousands(n));
     }
     println!("done in {:.0} s", t0.elapsed().as_secs_f64());
 }

@@ -13,11 +13,11 @@
 //! (#1057), files of where each OSM id is (#1053), and lists of what reaches each square (#1391) are
 //! made here, of its own tiles, by goblin-rs, as the build makes its own. And its places' index (placeindex.rs), outlines (outlines.rs), and
 //! names (names/: goblin-rs names, of its tiles; its ranks the build's, from its qrank.bin, #596).
-use crate::net::{each, in_parts, part_at, runs, site, Folder, Net, RUN_MAX};
+use crate::net::{each, in_parts, on_disk, part_at, runs, site, Folder, Net, RUN_MAX};
 use crate::trim::Trimmer;
 use crate::reach::{meet, part_boxes, polygons, reaches, union, widened, Box4, NONE};
 use crate::{copy, outlines, placeindex};
-use furfle_sql::{live::Live, mercator, outline, places, shapes::{Place, Shape}, tiles::{first, tiles_of, TileAt, FORMATS}, unpack::{unpack, Dicts}, Res};
+use furfle_sql::{live::{mb, Live}, mercator, outline, places, shapes::{Place, Shape}, tiles::{first, tiles_of, TileAt, FORMATS}, unpack::{unpack, Dicts}, Res};
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::{IsTerminal, Write};
@@ -311,7 +311,8 @@ fn tag_index(to: &Folder, index: &Value, tiles: &[TileAt], parts: &[u64]) -> Res
 fn cut(o: Options) -> Res<()> {
     let began = Instant::now();
     // (The live build, or FURFLE_BUILD's.)
-    let [goblin, names] = Live::open(0, 0, None)?.builds().clone();
+    let live = Live::open(0, 0, None)?;
+    let [goblin, names] = live.builds().clone();
     let url = |b: String| format!("{}/goblin/{b}", site());
     let net = Net::new(url(goblin), url(names))?;
 
@@ -493,6 +494,7 @@ fn cut(o: Options) -> Res<()> {
         made.insert("columns".into(), head_columns(&to, &tiles)?);
         write(made)?;
     }
+    let features: u64 = ["nodes", "ways", "relations"].iter().filter_map(|k| ids.get(*k)?["count"].as_u64()).sum();
     made.extend(ids);
     write(made)?;
     // (Last: that step writes index.json again, with its own.)
@@ -525,11 +527,15 @@ fn cut(o: Options) -> Res<()> {
     if std::io::stderr().is_terminal() {
         eprint!("\r\x1b[K");
     }
-    println!("{folder}: {} tiles, {outlines} outlines, {:.1} MB{}, in {:.0} s", tiles.len(), bytes as f64 / 1e6, if o.names { " and its names" } else { "" }, began.elapsed().as_secs_f64());
+    let size = on_disk(&out).map_err(fail)?;
+    println!("{folder}: {} features, {} tiles, {outlines} outlines, {} on disk", goblin_rs::thousands(features as usize), tiles.len(), mb(size));
+    // (With live.js, which said the build.)
+    let (first, (requests, read)) = (furfle_sql::host::Host::spent(&live).unwrap_or_default(), to.net.spent());
+    println!("Downloaded {} in {} requests, in {:.0} s", mb(first.bytes + read), goblin_rs::thousands((first.requests + requests) as usize), began.elapsed().as_secs_f64());
     if let Some(c) = &copy {
         eprintln!("({} blocks of its copy by kind.)", c.blocks);
     }
-    println!("Ask it: furfle sql --cut {folder} \"select name from pois where tags->>'amenity' = 'cafe' limit 5\"");
+    println!("\nAsk it: furfle sql --cut {folder} \"select name from pois where tags->>'amenity' = 'cafe' limit 5\"");
     println!("\n{}\n(And in {folder}/LICENSE.txt.)", goblin_rs::licence::NOTICE);
     Ok(())
 }

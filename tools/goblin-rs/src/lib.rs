@@ -64,6 +64,7 @@ mod lossy;
 mod mercator;
 pub mod meta;
 mod names;
+pub use names::thousands;
 mod onefile;
 pub mod pack;
 mod packparts;

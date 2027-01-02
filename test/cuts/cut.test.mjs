@@ -40,7 +40,9 @@ test("cut: a box's answers as the build in it, reads nothing outside it, and cut
   const out = await built(dir, [tileOf(near, 8, 70, 93), tileOf(far, 8, 135, 86, 2)]);
   const c = await serve(out, { places: ["r1\tKitchener\t8\tOntario, Canada\t-80.56,43.37,0.16,0.11\t40\t50", "r2\tBerlin\t8\tGermany\t13.09,52.34,0.67,0.34\t60\t65"] });
   const at = join(dir, "cut");
-  assert.match((await c.cut(region, at)).said, /: 1 tiles, /);
+  const { said } = await c.cut(region, at);
+  assert.match(said, /: 200 features, 1 tiles, /);
+  assert.equal(+/ in (\d+) requests/.exec(said)[1], c.asked.length);
   // (Each request says what's asking: the program, and the commit it's built from.)
   for (const [path, , agent] of c.asked) assert.match(agent, /^furfle-cli 20\d{6}-[0-9a-f]{7,}$/, path);
   // Its places: those in its box alone.
@@ -161,7 +163,7 @@ test("cut: a place's, the tiles its outline meets, each part's box its own", () 
   const places = ["r1\tKitchener\t8\tOntario, Canada\t-80.6,43.3,0.06,0.06\t40\t50", "r2\tIsleton\t8\tGermany\t9.9,50.42,0.02,0.02\t60\t65", "r3\tMidway\t8\tFrance\t-1,47,0.1,0.1\t60\t65"];
   const c = await serve(out, { places, outline: { osm: "r1", name: "Ell", geometry: { type: "MultiPolygon", coordinates: [L, island] } } });
   const cutDir = join(dir, "cut"), { said, notes } = await c.cut("r1", cutDir);
-  assert.match(said, /: 4 tiles, 1 outlines/, "not B's");
+  assert.match(said, /: [\d,]+ features, 4 tiles, 1 outlines/, "not B's");
   assert.match(notes, /^Ell \(r1\), to /);
   const town = townsOf(cutDir);
   assert.deepEqual([await town("kitchener"), await town("isleton"), await town("midway")], [["r1"], ["r2"], []]);
