@@ -29,6 +29,10 @@ struct Index {
     /// cache, missing a range, reads its file from the start (#339). None: each file whole.
     #[serde(default)]
     parts: std::collections::HashMap<String, Vec<u64>>,
+    /// Whether an address word's number says if its feature's in more than one block (#1561).
+    /// Without it, each address match's feature is looked up to count it once.
+    #[serde(default)]
+    split_addresses: bool,
 }
 /// A count (Words::counted): how many are sure; the others, and their blocks.
 pub type Counted = (usize, Vec<(u8, i64)>, Vec<[u64; 3]>);
@@ -417,8 +421,12 @@ impl Words {
         }
         // (A value: twice the feature's number, and 1 more if one of its words asked isn't
         // sure of it.)
-        let mut sure = vals.iter().filter(|v| *v & 1 == 0).count();
-        let nums: Vec<u32> = vals.iter().filter(|v| *v & 1 == 1).map(|v| v >> 1).collect();
+        // (An address's words are all sure of it, but a feature of more than one block is numbered
+        // once in each, to count once, #1561: one to check, as its words say; or, of an older
+        // build's, every one.)
+        let every = q.address && !self.ix.split_addresses;
+        let mut sure = if every { 0 } else { vals.iter().filter(|v| *v & 1 == 0).count() };
+        let nums: Vec<u32> = vals.iter().filter(|v| every || *v & 1 == 1).map(|v| v >> 1).collect();
         let checks = self.checks(&nums)?;
         // (Of one name, but in more than one block: each once, by its id.)
         let flags = if any { words::MANY | words::LIST } else { words::MANY | words::LIST | words::UNNAMED };
@@ -433,7 +441,7 @@ impl Words {
             // (What its flags say, #1405: of one word, any of its names has it; its name tag
             // hasn't, if it has none, or the word's of its others alone (MANY, and nothing else
             // to doubt it for); a list's has it, of one word, unless it's of the others'.)
-            let fits = if f & flags == 0 {
+            let fits = if f & flags == 0 || q.address {
                 Some(true)
             } else if any {
                 one.then_some(true)

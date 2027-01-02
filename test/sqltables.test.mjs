@@ -674,6 +674,30 @@ test("pois by name, by address and crossings", async () => {
   } finally { await named.close(); b.close(); }
 });
 
+test("an address match's count: a building in two tiles' blocks once (#1561)", async () => {
+  const addr = { "addr:housenumber": "35", "addr:street": "Dekay Street" };
+  // (Across two zoom 10 tiles' edge, x = -80.50781: in each one's records.)
+  const { boxOf } = await import("../js/goblin/tilesbin.js");
+  const big = way(40, { building: "yes", ...addr }, square(-80.5098, 43.45, 0.004), { p: [-80.5078, 43.452] });
+  const west = [big, node(41, { ...addr }, -80.52, 43.45), node(30, { place: "city", name: "Kitchener" }, -80.52, 43.451)];
+  const east = [big, node(42, { ...addr }, -80.49, 43.45)];
+  const b = await served([{ tip: 1, zoom: 10, bbox: boxOf(10, 282, 374), records: west }, { tip: 2, zoom: 10, bbox: boxOf(10, 283, 374), records: east }], { names: { bbox: [-80.6, 43.3, -80.3, 43.6], crossings: [] } });
+  const named = await openSql({ goblin: b.url, names: `${b.url}/names`, cache: 0 });
+  try {
+    const q = "from pois where address match '35 dekay st'";
+    assert.deepEqual((await named.query(`select osm ${q} order by 1`)).rows, [["n41"], ["n42"], ["w40"]]);
+    assert.deepEqual((await named.query(`select count(*) ${q}`)).rows, [[3]]);
+    // (Of a build without split_addresses: each looked up.)
+    const { readFileSync, writeFileSync } = await import("node:fs");
+    const words = `${b.dir}/names/words.json`, j = JSON.parse(readFileSync(words));
+    assert.equal(j.split_addresses, true);
+    delete j.split_addresses;
+    writeFileSync(words, JSON.stringify(j));
+    const old = await openSql({ goblin: b.url, names: `${b.url}/names`, cache: 0 });
+    try { assert.deepEqual((await old.query(`select count(*) ${q}`)).rows, [[3]]); } finally { await old.close(); }
+  } finally { await named.close(); b.close(); }
+});
+
 test("a query that keeps too much stops, and says what to do", async () => {
   const own = await openSql({ goblin: build.url, names: `${build.url}/names`, cache: 0 });
   const kept = (n) => own.query(`with recursive n(i) as (select 1 union all select i + 1 from n where i < ${n}), k as materialized (select i, zeroblob(1000000) as b from n) select count(*) from k`);
