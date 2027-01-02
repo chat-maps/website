@@ -1,0 +1,49 @@
+# Furfle
+
+> Furfle lets you query all of OpenStreetMap with SQL, for anywhere in the world. It's free, with no account or API key. If it gets abused, that may change.
+
+There's no server that runs queries. The `furfle` command line tool runs your query on your computer, and fetches only the pieces of map data it needs. So write queries that need little data: say what and where.
+
+If you're an agent, prefer to use the command line tool.
+
+## Install
+
+Linux or Mac:
+
+```
+curl -fL --create-dirs -o ~/.local/bin/furfle "https://github.com/furflehq/website/releases/download/furfle/furfle-$(uname -s | sed 's/Linux/linux/;s/Darwin/macos/')-$(uname -m | sed s/aarch64/arm64/)"
+chmod +x ~/.local/bin/furfle
+```
+
+## Query
+
+```
+furfle sql --format json "select osm, name, lon, lat from pois where tags ->> 'amenity' = 'cafe' and within(geom, 'Kitchener')"
+furfle sql --format json "select osm, name, lon, lat from pois where name match 'tim hortons' and within(geom, 'Kitchener')"
+furfle sql --format json "select address, lon, lat from pois where address match '327 northlake dr waterloo'"
+furfle sql --format json "select name, round(area(shape)) as m2 from pois where tags ->> 'leisure' = 'park' and within(geom, 'Waterloo, Ontario') order by m2 desc limit 10"
+```
+
+- The SQL is SQLite's. Nearly everything is in one table, `pois`: cafes, roads, parks, bus routes, borders.
+- The columns you'll use most: `osm` (an id, like n54, w5013364 or r7444), `name`, `tags` (JSON), `lon`, `lat`, `geom` (a point) and `shape` (the whole outline or line). `geom` and `shape` are GeoJSON.
+- These limit what's downloaded: `tags ->> 'key' = 'value'`, `within(geom, 'a place')`, `name =` or `name match`, `address match`, `osm =`. Use at least one, and preferably a place too. Other conditions are checked after the data is fetched.
+- To find what's in a city, use `within(geom, 'Kitchener')`, not the `addr:city` tag, which is often missing.
+- If a place's name is ambiguous, say more: 'Waterloo' alone isn't the one in Ontario, 'Waterloo, Ontario' is. A place's OSM id works too: 'r2062153'.
+- For what's near a point, use `within(geom, around(point, metres))` or the `nearest()` table.
+
+## Limits
+
+- A query that needs to download more than 5 MB stops with an error. Try narrowing it first. If it really needs more, raise the limit: `--budget 100`.
+- What's fetched is cached on disk, so running a query again is cheap.
+- For many queries about one area, run `furfle cut "Region of Waterloo"` once, then query that copy offline: `furfle sql --cut region-of-waterloo "select …"`.
+- The data is from a recent copy of OpenStreetMap: `select osm_timestamp from meta` says when. Add `--latest` to include edits up to the last few minutes.
+
+## Docs
+
+- [SQL help](https://www.furfle.com/sql/help): every column and function, with many example queries
+- [The furfle command line tool](https://www.furfle.com/blog/furfle-cli): output formats, the cache, and local copies
+- [Source code](https://github.com/furflehq/website)
+
+## Credit
+
+The data is © OpenStreetMap contributors, under the [Open Database License](https://www.openstreetmap.org/copyright). Credit them wherever you show it.
