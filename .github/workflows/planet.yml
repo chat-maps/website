@@ -1,5 +1,7 @@
-# A planet build (tools/goblin/pipeline.sh) on a free ARM runner, uploaded beside the others: it
-# doesn't go live by itself (js/shared/live.js, in a pull request). Weekly, and by hand. #1463.
+# A planet build (tools/goblin/pipeline.sh) on a free ARM runner, uploaded beside the others, then
+# made live if it checks out (tools/goblin/go-live.sh, #1466: a commit to main, to revert to go
+# back). Weekly, and by hand. #1463. If a check fails, so does the run, and the build stays as it is:
+# uploaded, not live. By hand, "live" off leaves it so too, as does any branch but main.
 # Nothing is built if the newest GOB's day isn't after the live build's, unless "anyway" is on
 # (goblin-rs builds next, tools/goblin-rs/src/builds.rs). About 4 hours, of the 6 a job may take.
 # At about 05:00 UTC, as the GOB is replaced around 02:00: the build reads some of it again hours
@@ -15,6 +17,10 @@ on:
         description: Build even if the live build is as new (the code has changed, say)
         type: boolean
         default: false
+      live:
+        description: Make it live, if it checks out (from main only)
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -99,7 +105,7 @@ jobs:
           bash "$HOME/watch.sh" "$w" & k=$!
           s=0; SMALL_DISK=1 WORK=$w tools/goblin/pipeline.sh planet "$NAME" || s=$?
           kill $k || true
-          { [ $s = 0 ] && echo "Built and uploaded, not live: https://www.furfle.com/?goblin=$NAME&names=planet-names-${NAME#planet-}" || echo "Failed: $NAME"; echo; echo '```'; cat "$w/steps.log" || true; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          { [ $s = 0 ] && echo "Built and uploaded: https://www.furfle.com/?goblin=$NAME&names=planet-names-${NAME#planet-}" || echo "Failed: $NAME"; echo; echo '```'; cat "$w/steps.log" || true; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
           exit $s
       - name: Logs
         if: always()
@@ -113,3 +119,26 @@ jobs:
           name: planet-logs
           path: ~/logs
           retention-days: 14
+
+  live:
+    needs: [which, planet]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.live)
+    # (x86-64: the furfle most download.)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Checked, and made live
+        env:
+          NAME: ${{ needs.which.outputs.name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          s=0; tools/goblin/go-live.sh "$NAME" > /tmp/said 2>&1 || s=$?
+          cat /tmp/said
+          { [ $s = 0 ] && echo "Live: $NAME" || echo "Not as it should be: $NAME"; echo; echo '```'; cat /tmp/said; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $s
