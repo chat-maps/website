@@ -1,8 +1,9 @@
-# Old planet builds, in R2 at site/goblin/ (#1464): lists, daily, those there's no more need for.
+# Old planet builds, in R2 at site/goblin/ (#1464): deletes, daily, those there's no more need for.
 # Which ones is goblin-rs builds old's to say (tools/goblin-rs/src/builds.rs): older than the live
-# one, once that's been live for 48 hours, and what failed runs left. It deletes them only when run
-# by hand with "delete" on. Their records (site/goblin-baselines/) stay: a name is never used again,
-# as Cloudflare may still have the old files.
+# one, once that's been live for 48 hours (so that's how long we can go back), and what failed runs
+# left. Run by hand, it only lists them, unless "delete" is on. Their records
+# (site/goblin-baselines/) stay: a name is never used again, as Cloudflare may still have the old
+# files.
 name: Old planet builds
 
 on:
@@ -58,15 +59,9 @@ jobs:
           tools/goblin-rs/target/release/goblin-rs builds old "$live" "$names" "$since" "$HOURS" < /tmp/files > /tmp/old 2> /tmp/why || { cat /tmp/why; exit 1; }
           { echo "Live: $live, since $since"; echo; echo '```'; cat /tmp/why; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Deleted
-        if: github.event_name == 'workflow_dispatch' && inputs.delete
+        if: github.event_name == 'schedule' || inputs.delete
         run: |
-          set -euo pipefail
-          while read -r n; do
-            [[ "$n" =~ ^planet-(names-)?[0-9]{8}[a-z]?$ ]] || { echo "::error::not a planet build's name: '$n'"; exit 1; }
-            at=:s3:chat-maps/site
-            # (Its name kept as used, in its record; then index.json first, so what a stopped run leaves counts as never finished.)
-            [[ "$n" == planet-names-* ]] || date -u +%FT%TZ | rclone rcat "$at/goblin-baselines/$n/deleted.txt"
-            rclone deletefile "$at/goblin/$n/index.json" || true
-            rclone purge "$at/goblin/$n"
-            echo "deleted: $n" | tee -a "$GITHUB_STEP_SUMMARY"
-          done < /tmp/old
+          s=0; tools/goblin/delete-builds.sh < /tmp/old > /tmp/said 2>&1 || s=$?
+          cat /tmp/said
+          { echo; echo '```'; cat /tmp/said; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $s
