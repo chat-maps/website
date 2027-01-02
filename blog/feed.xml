@@ -14,6 +14,7 @@
     <updated>2026-12-26T00:00:00Z</updated>
     <summary>Query OSM data using SQL from the command line, with no database server.</summary>
     <content type="html">&lt;p&gt;&lt;a href=&quot;https://www.furfle.com/sql&quot;&gt;Furfle SQL&lt;/a&gt; can be used in the browser. You may also want to use it from the command line, for example, as part of a script.&lt;/p&gt;
+&lt;p&gt;&lt;em&gt;To learn more about the SQL schema and how to query the data, read the &lt;a href=&quot;https://www.furfle.com/sql/help&quot;&gt;Furfle SQL guide&lt;/a&gt;.&lt;/em&gt;&lt;/p&gt;
 &lt;h2 id=&quot;install&quot;&gt;Install&lt;/h2&gt;
 &lt;p&gt;To install on Linux or Mac:&lt;/p&gt;
 &lt;pre&gt;&lt;code class=&quot;language-bash&quot;&gt;curl -fL --create-dirs -o ~/.local/bin/furfle &amp;quot;https://github.com/furflehq/website/releases/download/furfle/furfle-$(uname -s | sed &amp;#39;s/Linux/linux/;s/Darwin/macos/&amp;#39;)-$(uname -m | sed s/aarch64/arm64/)&amp;quot;
