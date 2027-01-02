@@ -128,10 +128,13 @@ function start() {
   map.addControl({ onAdd: () => zoomed, onRemove: () => zoomed.remove() }, "top-right");
   map.on("zoom", showZoom);
   showZoom();
+  // Where you are: a dot, and the map there, once. (Not trackUserLocation: that takes the map from
+  // a query's results back to you. In the browser alone: only the map's tiles are asked for.)
+  map.addControl(new maplibregl.GeolocateControl(), "top-right");
   // :viewport (#717): the map's view when a query runs; a link's own box, exactly, until
-  // the map is moved by hand (fitting the map to it shows a little more).
+  // the map is moved by hand, or to where you are (fitting the map to it shows a little more).
   let linkView = null;
-  map.on("movestart", (e) => { if (e.originalEvent) linkView = null; });
+  map.on("movestart", (e) => { if (e.originalEvent || e.geolocateSource) linkView = null; });
   const viewNow = () => linkView || viewportBox(map.getBounds().toArray().flat());
   // (A link's or an example's :viewport, "w,s,e,n": the map there, and that box used.)
   const viewTo = (text) => { const box = viewportOf(text); if (box) { linkView = box; map.fitBounds([box.slice(0, 2), box.slice(2)], { duration: 0 }); } return !!box; };
