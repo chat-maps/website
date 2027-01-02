@@ -11,6 +11,7 @@
 // members, ways that share a node with a changed one (junctions), its parent relations. Each in the
 // smallest of the old GOB's tiles that holds it. OUT.gob.only: the changed ones (type << 60 | id, u64s:
 // ONLY=… for goblin-rs themed and kinds packs just them); OUT.gob.hide: what of the old build they, or their going, replace.
+use crate::parts;
 use crate::replay::{flag, get, parse, Ev, Tags, Way};
 use crate::since::{Old, Since};
 use crate::tile::Str;
@@ -56,10 +57,10 @@ pub fn fresh<'a>(tag: impl Fn(&str) -> Option<&'a str>, groups: bool) -> bool {
 fn is_fresh(ms: &[(u64, Str)], tags: &Tags) -> bool { fresh(|k| get(tags, k), inner(ms).next().is_some()) }
 
 /// A feature to write.
-struct F { key: u64, tags: Tags, area: bool, bx: [i64; 4], pts: Vec<(i32, i32)>, nodes: Vec<u64>, members: Vec<(u64, Str)>, parents: Vec<u64> }
+pub struct F { pub key: u64, pub tags: Tags, pub area: bool, pub bx: [i64; 4], pub pts: Vec<(i32, i32)>, pub nodes: Vec<u64>, pub members: Vec<(u64, Str)>, pub parents: Vec<u64> }
 
 /// A tile's bytes, as decode_tile reads them: its features (by type, then id), each exported at its place among them.
-fn tile(fs: &[&F], at: &FxHashMap<u64, (u32, u32)>, global: &FxHashMap<&str, u64>, min: (i64, i64)) -> Vec<u8> {
+pub fn tile(fs: &[&F], at: &FxHashMap<u64, (u32, u32)>, global: &FxHashMap<&str, u64>, min: (i64, i64)) -> Vec<u8> {
     let mut o = vec![];
     put(&mut o, fs.len() as u64);
     let (mut ty, mut prev) = (0, 0);
@@ -127,7 +128,7 @@ fn tile(fs: &[&F], at: &FxHashMap<u64, (u32, u32)>, global: &FxHashMap<&str, u64
     for i in 0..fs.len() as u64 { put(&mut o, i + 1) }
     o
 }
-fn seal(b: &[u8]) -> Vec<u8> {
+pub fn seal(b: &[u8]) -> Vec<u8> {
     let mut o = (b.len() as u32).to_le_bytes().to_vec();
     o.extend(crc32c::crc32c(b).to_le_bytes());
     let mut c = flate2::write::DeflateEncoder::new(o, flate2::Compression::fast());
@@ -311,24 +312,23 @@ pub fn run(old: &str, osc: &str, out: &str, since: Option<&str>) {
     hide.extend(dn.keys().filter(|i| old_tags.contains_key(i))); hide.extend(dw.keys().filter(|i| was.contains_key(i)).map(|i| 1 << T | i)); hide.extend(dr.keys().filter(|i| rs.was.contains_key(i)).map(|i| 2 << T | i));
     let parts = Parts { ways, nodes, rels: rs.now, whole: seen, only, hide };
     if let Some(mut w) = replaced {
-        parts.save(&format!("{out}.parts"));
         // (A cut's: not another place's nodes, which are among the edits since.)
         w.only.retain(|k| parts.hide.contains(k) && (k >> T > 0 || here(w.nodes[k].0)));
         let only = w.only.clone();
-        let w = w.just(only);
-        w.save(&format!("{out}.was.parts"));
-        w.write(&g, &format!("{out}.was"));
+        w.just(only).write(&g, &format!("{out}.was"));
     }
     parts.write(&g, out);
+    // (Not one to be joined.)
+    if since.is_none() { for x in ["parts", "parts.at"] { let _ = std::fs::remove_file(format!("{out}.{x}")); } }
     p.done();
     old.said();
 }
 
 /// A way with no tags but GeoDesk's own.
-fn bare(w: &Way) -> bool { w.tags.iter().all(|t| !crate::junctions::is_tag(&t.0)) }
-fn boxed(ps: &[(i32, i32)]) -> [i64; 4] { ps.iter().fold([i64::MAX, i64::MAX, i64::MIN, i64::MIN], |b, p| [b[0].min(p.0 as i64), b[1].min(p.1 as i64), b[2].max(p.0 as i64), b[3].max(p.1 as i64)]) }
+pub fn bare(w: &Way) -> bool { w.tags.iter().all(|t| !crate::junctions::is_tag(&t.0)) }
+pub fn boxed(ps: &[(i32, i32)]) -> [i64; 4] { ps.iter().fold([i64::MAX, i64::MAX, i64::MIN, i64::MIN], |b, p| [b[0].min(p.0 as i64), b[1].min(p.1 as i64), b[2].max(p.0 as i64), b[3].max(p.1 as i64)]) }
 /// The smallest of a GOB's tiles that holds a box.
-fn homes(g: &crate::archive::Archive) -> impl Fn(&[i64; 4]) -> u32 {
+pub fn homes(g: &crate::archive::Archive) -> impl Fn(&[i64; 4]) -> u32 {
     let by: FxHashMap<(u32, i64, i64), u32> = g.info.values().map(|t| ((t.zoom, t.col, t.row), t.tip)).collect();
     let mut zooms: Vec<u32> = by.keys().map(|k| k.0).collect(); zooms.sort_unstable(); zooms.dedup(); zooms.reverse();
     move |b| { for &z in &zooms { let c = (crate::mercator::column_from_x(b[0], z), crate::mercator::row_from_y(b[3], z)); if c == (crate::mercator::column_from_x(b[2], z), crate::mercator::row_from_y(b[1], z)) { if let Some(t) = by.get(&(z, c.0, c.1)) { return *t } } } 1 }
@@ -345,16 +345,6 @@ pub struct Parts {
     pub only: FxHashSet<u64>, pub hide: FxHashSet<u64>,
 }
 impl Parts {
-    /// A later layer's over it: what that one hides is gone, and what it has is as it has it.
-    fn over(&mut self, b: Parts) {
-        for k in &b.hide {
-            let i = k & ((1 << T) - 1);
-            match k >> T { 0 => { self.nodes.remove(&i); } 1 => { self.ways.remove(&i); } _ => { self.rels.remove(&i); self.whole.remove(&i); } }
-            self.only.remove(k);
-        }
-        self.ways.extend(b.ways); self.nodes.extend(b.nodes); self.rels.extend(b.rels);
-        self.whole.extend(b.whole); self.only.extend(b.only); self.hide.extend(b.hide);
-    }
     /// These of what changed, and what those that are relations are of; nothing else beside them.
     fn just(mut self, keep: FxHashSet<u64>) -> Parts {
         let (mut has, mut next): (_, Vec<u64>) = (keep.clone(), keep.iter().copied().collect());
@@ -365,135 +355,55 @@ impl Parts {
         self.whole.retain(|i| has.contains(&(2 << T | i)));
         Parts { only: keep, hide: FxHashSet::default(), ..self }
     }
-    /// An earlier layer's stays as it is: this adds what it hasn't.
-    fn under(&mut self, b: Parts) {
-        for (i, v) in b.ways { self.ways.entry(i).or_insert(v); }
-        for (i, v) in b.nodes { self.nodes.entry(i).or_insert(v); }
-        for (i, v) in b.rels { self.rels.entry(i).or_insert(v); }
-        self.whole.extend(b.whole); self.only.extend(b.only);
+    /// To a file, and the GOB of it: OUT.gob, and its .only and .hide. (Its nodes and ways are let go between.)
+    fn write(self, g: &crate::archive::Archive, out: &str) {
+        let path = format!("{out}.parts");
+        let Parts { ways, nodes, rels, whole, only, hide } = self;
+        let (only, hide) = (parts::sorted(only.into_iter()), parts::sorted(hide.into_iter()));
+        let mut o = parts::Out::new(&path);
+        o.nodes(&nodes); o.ways(&ways); let rels = parts::Rels::of(rels, whole);
+        o.rels(&rels); o.ids(&only); o.ids(&hide);
+        o.done();
+        drop((nodes, ways));
+        parts::write(&path, rels, &only, &hide, g, out);
     }
-    fn save(&self, path: &str) {
-        let some = |ids: &FxHashSet<u64>| ids.iter().map(|i| (*i, Some(()))).collect::<FxHashMap<_, _>>();
-        let mut o = vec![];
-        crate::since::each(&mut o, self.nodes.iter().map(|(i, v)| (*i, Some(v))), |o, v| crate::since::put_node(o, v));
-        crate::since::each(&mut o, self.ways.iter().map(|(i, v)| (*i, Some(v))), |o, v| crate::since::put_way(o, v));
-        crate::since::each(&mut o, self.rels.iter().map(|(i, v)| (*i, Some(v))), |o, v| crate::state::put_rel(o, v));
-        for s in [&self.whole, &self.only, &self.hide] { crate::since::each(&mut o, some(s).iter().map(|(i, v)| (*i, v.as_ref())), |_, _| {}) }
-        std::fs::write(path, zstd::bulk::compress(&o, 1).unwrap()).unwrap();
+}
+pub fn join(old: &str, out: &str, of: &[String]) { parts::join(&Old::open(old, None).head(), out, of) }
+
+/// What a layer replaces of the build, and of each of the layers it's over, as they were there: OUT.gob.old, OUT.gob.old.1, ….
+/// Not what a layer between has replaced already: furfle-sql takes each away once.
+///   goblin-rs layer over OLD OUT.gob A.gob [B.gob …]    (each over those before it, OUT.gob over them all)
+pub fn over(old: &str, out: &str, under: &[String]) { parts::over(&Old::open(old, None).head(), out, under) }
+
+#[cfg(test)]
+impl Parts {
+    /// As a layer's, but the GOB.
+    fn save(&self, out: &str) {
+        let list = |s: &FxHashSet<u64>| parts::sorted(s.iter().copied());
+        let mut o = parts::Out::new(&format!("{out}.parts"));
+        o.nodes(&self.nodes); o.ways(&self.ways); o.rels(&parts::Rels::of(self.rels.clone(), self.whole.clone())); o.ids(&list(&self.only)); o.ids(&list(&self.hide));
+        o.done();
+        for (x, s) in [("only", &self.only), ("hide", &self.hide)] { std::fs::write(format!("{out}.{x}"), list(s).iter().flat_map(|k| k.to_le_bytes()).collect::<Vec<u8>>()).unwrap() }
     }
     fn open(path: &str) -> Parts {
-        let b = zstd::decode_all(std::fs::File::open(path).unwrap_or_else(|e| panic!("{path}: {e}"))).unwrap();
+        let b = zstd::decode_all(std::fs::File::open(path).unwrap()).unwrap();
         let (b, p) = (&b[..], &mut 0);
         fn all<V>(b: &[u8], p: &mut usize, f: impl Fn(&[u8], &mut usize) -> V) -> FxHashMap<u64, V> { crate::since::read(b, p, f).into_iter().filter_map(|(i, v)| Some((i, v?))).collect() }
         let (nodes, ways, rels) = (all(b, p, crate::since::get_node), all(b, p, crate::since::get_way), all(b, p, crate::state::get_rel));
         let mut ids = || all(b, p, |_, _| ()).into_keys().collect();
         Parts { nodes, ways, rels, whole: ids(), only: ids(), hide: ids() }
     }
-    /// The GOB: OUT.gob, and its .only and .hide.
-    fn write(self, g: &crate::archive::Archive, out: &str) {
-        let Parts { ways, nodes, rels, whole: mut seen, only, hide } = self;
-        let home = homes(g);
-        let mut fs: FxHashMap<u64, F> = FxHashMap::default();
-        let plain: FxHashSet<u64> = ways.iter().filter(|(_, w)| bare(w)).map(|(i, _)| 1 << T | i).collect();
-        for (i, mut w) in ways {
-            let b = boxed(&w.pts);
-            if w.area { w.pts.pop(); w.nodes.pop(); }
-            fs.insert(1 << T | i, F { key: 1 << T | i, tags: w.tags, area: w.area, bx: b, pts: w.pts, nodes: w.nodes, members: vec![], parents: vec![] });
-        }
-        for (n, (p, g)) in nodes { fs.insert(n, F { key: n, tags: g, area: false, bx: boxed(&[p]), pts: vec![p], nodes: vec![], members: vec![], parents: vec![] }); }
-        // (Parents: of the changed ones, and of untagged ways, which are theirs to share. One not here already: with those of its members
-        // that are, as a line, which any of an area's ways are.)
-        let line = |g: &Tags, area: bool| if area { g.iter().map(|(k, v)| (k.clone(), if &**k == "type" { Str::from("route") } else { v.clone() })).collect() } else { g.clone() };
-        for (i, r) in &rels { let k = 2 << T | i; let mut is = false; for (m, _) in &r.0 { if only.contains(m) { if m >> T < 2 { if let Some(f) = fs.get_mut(m) { f.parents.push(k); is = true } } else { is = true } } else if plain.contains(m) { is = true } } if is && !seen.contains(i) { seen.insert(*i); fs.insert(k, F { key: k, tags: line(&r.1, r.2), area: false, bx: [i64::MAX, i64::MAX, i64::MIN, i64::MIN], pts: vec![], nodes: vec![], members: r.0.clone(), parents: vec![] }); } }
-        for i in &seen { let r = &rels[i]; let k = 2 << T | i; let whole = !fs.contains_key(&k); fs.entry(k).or_insert(F { key: k, tags: r.1.clone(), area: r.2, bx: [i64::MAX, i64::MAX, i64::MIN, i64::MIN], pts: vec![], nodes: vec![], members: if whole { r.0.clone() } else { vec![] }, parents: vec![] }); }
-        let inside: Vec<u64> = seen.iter().filter(|i| only.contains(&(2 << T | **i))).copied().collect();
-        let mut up: FxHashMap<u64, Vec<u64>> = FxHashMap::default();
-        for (i, r) in &rels { for (m, _) in &r.0 { if m >> T == 2 { up.entry(*m).or_default().push(2 << T | i) } } }
-        for i in inside { if let Some(ps) = up.get(&(2 << T | i)) { let ps: Vec<u64> = ps.iter().filter(|p| fs.contains_key(p)).copied().collect(); fs.get_mut(&(2 << T | i)).unwrap().parents = ps; } }
-        let keys: FxHashSet<u64> = fs.keys().copied().collect();
-        // (Members that aren't here, a cut's or too far down: so its box is at least what it was.)
-        for f in fs.values_mut() { if f.key >> T == 2 && (only.contains(&f.key) || seen.contains(&(f.key & ((1 << T) - 1)))) && f.members.iter().any(|m| !keys.contains(&m.0)) { if let Some(b) = rels[&(f.key & ((1 << T) - 1))].3 { f.bx = b } } }
-        for f in fs.values_mut() { f.members.retain(|m| keys.contains(&m.0)); f.parents.sort(); f.parents.dedup(); }
-        // (Relations' boxes: their members', and so on down.)
-        for _ in 0..8 { let next: Vec<(u64, [i64; 4])> = fs.values().filter(|f| f.key >> T == 2 && !f.members.is_empty()).map(|f| (f.key, f.members.iter().map(|m| fs[&m.0].bx).filter(|b| b[0] <= b[2]).fold(f.bx, |a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]))).collect(); let mut same = true; for (k, b) in next { let f = fs.get_mut(&k).unwrap(); if f.bx != b { f.bx = b; same = false } } if same { break } }
-        for f in fs.values_mut() { if f.bx[0] > f.bx[2] { f.bx = [0; 4] } }
-
-        // Each to the smallest tile that holds it.
-        let mut tiles: FxHashMap<u32, Vec<&F>> = FxHashMap::default();
-        for f in fs.values() { tiles.entry(home(&f.bx)).or_default().push(f) }
-        let mut at: FxHashMap<u64, (u32, u32)> = FxHashMap::default();
-        for (t, v) in &mut tiles { v.sort_by_key(|f| f.key); for (i, f) in v.iter().enumerate() { at.insert(f.key, (*t, i as u32)); } }
-        let global: FxHashMap<&str, u64> = g.meta.strings.iter().enumerate().map(|(i, s)| (s.as_str(), i as u64)).collect();
-        let made: FxHashMap<u32, Vec<u8>> = tiles.par_iter().map(|(t, v)| { let b = g.info[t].bounds; (*t, seal(&tile(v, &at, &global, (b.min_x, b.min_y)))) }).collect();
-        let n = g.header.tile_count as usize;
-        let mut head = vec![0u8; 64 + 8 * n + 4 + g.header.metadata_chunk_size as usize];
-        std::os::unix::fs::FileExt::read_exact_at(&g.file, &mut head, 0).unwrap();
-        for (i, t) in g.order.iter().enumerate() { head[68 + 8 * i..72 + 8 * i].copy_from_slice(&(made.get(t).map_or(0, |b| b.len() as u32)).to_le_bytes()) }
-        let crc = crc32c::crc32c(&head[..64 + 8 * n]); head[64 + 8 * n..68 + 8 * n].copy_from_slice(&crc.to_le_bytes());
-        let mut f = std::io::BufWriter::new(std::fs::File::create(out).unwrap());
-        f.write_all(&head).unwrap();
-        for t in &g.order { if let Some(b) = made.get(t) { f.write_all(b).unwrap() } }
-        f.flush().unwrap();
-        let lost: usize = made.keys().filter(|t| !g.tiles.contains_key(t)).count(); assert_eq!(lost, 0, "tiles not in the catalog");
-        for (name, set) in [("only", &only), ("hide", &hide)] { let mut v: Vec<u64> = set.iter().copied().collect(); v.sort_unstable(); std::fs::write(format!("{out}.{name}"), v.iter().flat_map(|k| k.to_le_bytes()).collect::<Vec<u8>>()).unwrap();
-            // (As furfle-sql reads it, latest.rs's Hide.)
-            if name == "hide" { let (mut o, mut last) = (vec![], 0); for k in v { put(&mut o, k - last); last = k } std::fs::write(format!("{out}.hide.bin"), zstd::bulk::compress(&o, 19).unwrap()).unwrap() }
-        }
-        println!("{} features, {} of them changed, in {} tiles: {} bytes", fs.len(), only.len(), made.len(), std::fs::metadata(out).unwrap().len());
-    }
 }
-pub fn join(old: &str, out: &str, of: &[String]) {
-    let g = Old::open(old, None).head();
-    let write = |parts: Parts, out: &str| { parts.save(&format!("{out}.parts")); parts.write(&g, out) };
-    // (One, then the other: a day's of the planet are 3 GB each.)
-    let p = crate::Phase::start("the layers joined");
-    let mut all = Parts::default();
-    for f in of { all.over(Parts::open(&format!("{f}.parts"))) }
-    write(all, out);
-    p.done();
-    // (What they replace: as it was before the first that did.)
-    let p = crate::Phase::start("what they replace joined");
-    let (mut was, mut done) = (Parts::default(), FxHashSet::default());
-    for f in of {
-        let b = Parts::open(&format!("{f}.was.parts"));
-        let keep = b.only.difference(&done).copied().collect();
-        was.under(b.just(keep));
-        done.extend(touched(f));
-    }
-    write(was, &format!("{out}.was"));
-    p.done();
-}
-
-fn ids(f: &str) -> FxHashSet<u64> { std::fs::read(f).unwrap_or_else(|e| panic!("{f}: {e}")).chunks_exact(8).map(|b| u64::from_le_bytes(b.try_into().unwrap())).collect() }
-/// What a layer hides or has: new ones too, which aren't what a build before it has.
-fn touched(f: &str) -> FxHashSet<u64> { let mut v = ids(&format!("{f}.hide")); v.extend(ids(&format!("{f}.only"))); v }
-
-/// What a layer replaces of the build, and of each of the layers it's over, as they were there: OUT.gob.old, OUT.gob.old.1, ….
-/// Not what a layer between has replaced already: furfle-sql takes each away once.
-///   goblin-rs layer over OLD OUT.gob A.gob [B.gob …]    (each over those before it, OUT.gob over them all)
-pub fn over(old: &str, out: &str, under: &[String]) {
-    let p = crate::Phase::start("what's under it read");
-    let g = Old::open(old, None).head();
-    let mut left = ids(&format!("{out}.hide"));
-    let mut made = vec![];
-    for (i, f) in under.iter().enumerate().rev() {
-        let parts = Parts::open(&format!("{f}.parts"));
-        made.push((format!("{out}.old.{}", i + 1), once(parts, &left)));
-        for k in touched(f) { left.remove(&k); }
-    }
-    made.push((format!("{out}.old"), once(Parts::open(&format!("{out}.was.parts")), &left)));
-    p.done();
-    for (out, parts) in made { parts.write(&g, &out) }
-}
-/// Of what a build or layer has, those hidden first by the layer asked of.
-fn once(parts: Parts, left: &FxHashSet<u64>) -> Parts {
-    let keep = parts.only.intersection(left).copied().collect();
-    parts.just(keep)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// A folder while it's used.
+    struct Dir(std::path::PathBuf);
+    impl Dir {
+        fn new(name: &str) -> Dir { let d = std::env::temp_dir().join(format!("layer-{name}-{}", std::process::id())); let _ = std::fs::remove_dir_all(&d); std::fs::create_dir_all(&d).unwrap(); Dir(d) }
+        fn of(&self, f: &str) -> String { self.0.join(f).to_str().unwrap().into() }
+    }
+    impl Drop for Dir { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); } }
     use crate::replay::sorted;
     use crate::tile::{decode_tile, MemberRef};
 
@@ -508,7 +418,10 @@ mod tests {
         p.whole = [7, 8, 9].into_iter().collect();
         p.only = [1, 5, 2 << T | 7].into_iter().collect();
         // (4's hidden, but only beside: not this layer's own.)
-        let p = once(p, &[1, 4, 2 << T | 7].into_iter().collect());
+        let dir = Dir::new("taken");
+        p.save(&dir.of("a"));
+        parts::taken(&dir.of("a.parts"), parts::ids_in(&dir.of("a.only")), &[1, 4, 2 << T | 7], &dir.of("b.parts"));
+        let p = Parts::open(&dir.of("b.parts"));
         assert_eq!(ids(&mut p.nodes.keys()), [1, 2, 3]);
         assert_eq!(ids(&mut p.rels.keys()), [7, 8]);
         assert_eq!(ids(&mut p.whole.iter()), [7, 8]);
@@ -542,13 +455,15 @@ mod tests {
         b.ways.extend([(1, way("b")), (4, way("b"))]);
         b.nodes.insert(8, ((7, 8), vec![]));
         b.rels.insert(2, rel(4));
-        a.over(b);
-        let path = std::env::temp_dir().join(format!("parts-{}", std::process::id()));
-        let path = path.to_str().unwrap();
-        a.save(path);
-        let c = Parts::open(path);
-        std::fs::remove_file(path).unwrap();
-        for p in [a, c] {
+        let dir = Dir::new("joined");
+        (a.save(&dir.of("a")), b.save(&dir.of("b")));
+        let of = [dir.of("a"), dir.of("b")];
+        // (And of files from before they had frames: one, all of it.)
+        for old in [false, true] {
+            if old { for f in &of { let b = zstd::decode_all(std::fs::File::open(format!("{f}.parts")).unwrap()).unwrap(); std::fs::write(format!("{f}.parts"), zstd::bulk::compress(&b, 1).unwrap()).unwrap(); std::fs::remove_file(format!("{f}.parts.at")).unwrap(); } }
+            let (rels, only, hide) = parts::joined(&dir.of("c.parts"), &of);
+            let p = Parts::open(&dir.of("c.parts"));
+            assert!(parts::Rels::of(p.rels.clone(), p.whole.clone()).rels == rels.rels && p.whole == rels.whole && p.only == set(&only) && p.hide == set(&hide));
             assert!(p.ways == FxHashMap::from_iter([(1, way("b")), (2, way("a")), (4, way("b"))]));
             assert!(p.nodes == FxHashMap::from_iter([(7, ((5, 6), vec![])), (8, ((7, 8), vec![]))]) && p.rels == FxHashMap::from_iter([(2, rel(4))]));
             assert_eq!((p.only, p.hide, p.whole), (set(&[7, 8, w(1), w(2), r(2)]), set(&[8, w(1), w(2), w(3), w(9), r(1)]), set(&[2])));
